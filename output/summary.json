@@ -1,7 +1,7 @@
 {
   "project": "Cloudflare-IP-Auto",
   "version": "4.0",
-  "generated_at": "2026-11-28T03:48:20+00:00",
+  "generated_at": "2026-11-28T18:04:10+00:00",
   "schedule": "0 10,22 * * * (UTC)",
   "ip_family": "IPv4 + IPv6 domestic carrier verification",
   "ports": [
@@ -14,7 +14,7 @@
       "egress_check": {
         "available": true,
         "target": "1.1.1.1:443",
-        "connect_ms": 1.48
+        "connect_ms": 6.75
       },
       "network_count": 15,
       "candidate_count": 2048,
@@ -22,12 +22,12 @@
       "tcp_tls_http_pass_count": 409,
       "usable_count": 105,
       "speed_tested_count": 50,
-      "china_verified_count": 82,
-      "china_qualified_count": 82,
-      "china_three_carrier_qualified_count": 70,
+      "china_verified_count": 83,
+      "china_qualified_count": 83,
+      "china_three_carrier_qualified_count": 66,
       "china_carrier_counts": {
-        "CT": 90,
-        "CU": 98,
+        "CT": 86,
+        "CU": 99,
         "CM": 88
       },
       "china_probe_isps": [
@@ -44,7 +44,7 @@
         "max_median_tcp_rtt_ms": 300,
         "three_carrier_is_bonus": true
       },
-      "ranked_count": 82,
+      "ranked_count": 83,
       "region_targets": {
         "HK": 15,
         "US": 15,
@@ -56,8 +56,9 @@
         "CA": 60
       },
       "colo_counts": {
-        "SJC": 72,
-        "ORD": 33
+        "SEA": 6,
+        "PDX": 66,
+        "DEN": 33
       },
       "geoip_note": "GeoIP is approximate; colo is observed from Cloudflare /cdn-cgi/trace.",
       "top_ip": "162.159.45.44",
@@ -73,11 +74,11 @@
         "WeTest",
         "CMLiu"
       ],
-      "candidate_count": 26,
-      "qualified_count": 1,
+      "candidate_count": 25,
+      "qualified_count": 2,
       "carrier_qualified_counts": {
         "CT": 10,
-        "CU": 11,
+        "CU": 10,
         "CM": 2
       },
       "domestic_gate": {
@@ -97,7 +98,7 @@
         "china-cu-cm.txt"
       ],
       "subscription_format": "[IPv6]:443",
-      "three_carrier_qualified_count": 1,
+      "three_carrier_qualified_count": 2,
       "note": "IPv6 is probed before IPv4 to protect its Globalping quota; verified IPv6 results are merged after IPv4 outputs are written."
     }
   }
