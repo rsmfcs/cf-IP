@@ -260,6 +260,8 @@ def select_probe_targets(
             key=key,
         )
         selected.extend(remainder[:budget - len(selected)])
+    # Keep the 50/50 exploration quotas, but execute the oldest measurements first.
+    selected.sort(key=key)
     return selected[:budget]
 
 
