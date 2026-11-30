@@ -1194,6 +1194,7 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
     region_counts: dict[str, int] = {}
     colo_counts: dict[str, int] = {}
     china_edge_region_counts: dict[str, int] = {}
+    china_edge_region_qualified_counts: dict[str, int] = {}
     for item in ranked:
         code = str(item.get("country_code") or "ZZ")
         region_counts[code] = region_counts.get(code, 0) + 1
@@ -1203,6 +1204,10 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         edge_region = str(item.get("china_edge_region") or "")
         if edge_region:
             china_edge_region_counts[edge_region] = china_edge_region_counts.get(edge_region, 0) + 1
+            if item.get("china_mobile_unicom_qualified"):
+                china_edge_region_qualified_counts[edge_region] = (
+                    china_edge_region_qualified_counts.get(edge_region, 0) + 1
+                )
     top_n = [int(value) for value in scan["top_n"]]
     write_family_outputs(4, ranked, top_n)
 
@@ -1234,6 +1239,7 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         "region_counts": region_counts,
         "colo_counts": colo_counts,
         "china_probe_edge_region_counts": china_edge_region_counts,
+        "china_probe_edge_region_qualified_counts": china_edge_region_qualified_counts,
         "geoip_note": "GeoIP is approximate; subscription HK/US labels require corroborated colo observations from mainland China probes.",
         "top_ip": next((item["ip"] for item in ranked if item.get("china_qualified")), None),
         "failure_reasons": failure_reasons,
