@@ -162,6 +162,39 @@ def test_globalping_budget_reserves_ipv6_and_safety_credits():
 
 
 
+def test_probe_target_selection_explores_general_pool_each_run():
+    from datetime import datetime, timezone, timedelta
+    from src.china_probe import select_probe_targets
+
+    now = datetime(2026, 11, 30, tzinfo=timezone.utc)
+    candidates = [
+        {"ip": f"104.16.0.{index}", "priority_ipv4": True, "score": 99}
+        for index in range(1, 9)
+    ] + [
+        {"ip": f"198.51.100.{index}", "priority_ipv4": False, "score": 10}
+        for index in range(1, 9)
+    ]
+    selected = select_probe_targets(candidates, {}, now - timedelta(days=1), 8)
+
+    assert len(selected) == 8
+    assert sum(bool(item.get("priority_ipv4")) for item in selected) == 4
+    assert sum(not item.get("priority_ipv4") for item in selected) == 4
+
+
+def test_probe_target_selection_prefers_oldest_test_before_seed_priority():
+    from datetime import datetime, timezone, timedelta
+    from src.china_probe import select_probe_targets
+
+    now = datetime(2026, 11, 30, tzinfo=timezone.utc)
+    candidates = [
+        {"ip": "104.16.0.1", "priority_seed": True, "priority_ipv4": True},
+        {"ip": "198.51.100.1", "priority_ipv4": False},
+    ]
+    last_tested = {"104.16.0.1": now - timedelta(hours=1)}
+    selected = select_probe_targets(candidates, last_tested, now - timedelta(days=1), 2)
+    assert selected[0]["ip"] == "198.51.100.1"
+
+
 def test_mainland_observed_colo_region_requires_two_observations():
     from src.china_probe import _edge_region_from_colos
 
