@@ -84,6 +84,17 @@ def test_select_region_candidates_applies_region_quotas_and_fallback():
     assert counts == {"HK": 4, "US": 4, "SG": 2, "JP": 2, "CA": 3}
 
 
+def test_spread_candidates_samples_across_the_address_range():
+    candidates = [
+        {"ip": f"198.51.100.{index}", "country_code": "CA"}
+        for index in range(1, 21)
+    ]
+    selected = main._spread_candidates(candidates, 4)
+    assert [item["ip"] for item in selected] == [
+        "198.51.100.1", "198.51.100.7", "198.51.100.13", "198.51.100.20"
+    ]
+
+
 def test_parse_colo_code_from_cloudflare_trace():
     assert main.parse_colo_code("fl=abc\nh=www.cloudflare.com\ncolo=HKG\n") == "HKG"
     assert main.parse_colo_code("fl=abc\ncolo=\n") is None
