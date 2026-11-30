@@ -31,7 +31,7 @@
 
 ## 检测与数据说明
 
-- IPv4：从 Cloudflare 官方 IPv4 网段采样，并额外纳入 `config/config.yaml` 中的 `custom_ipv4` 精确候选地址（当前包含 8 个 CFData-WEB 导入的地址）；所有候选统一执行 TCP 443、TLS、HTTP、稳定性和速度检测，再进行中国大陆运营商验证。额外候选不会绕过验证门槛，也不会因 CFData-WEB 的地区或丢包标记直接进入订阅。
+- IPv4：从 Cloudflare 官方 IPv4 网段采样；`104.16.0.0/13`、`104.24.0.0/14`、`172.64.0.0/13` 三个优先网段每段抽样 300 个，其余网段继续常规抽样，全部受 `max_candidates_per_family` 总候选上限约束。另纳入 `config/config.yaml` 中的 `custom_ipv4` 精确候选地址（当前包含 8 个 CFData-WEB 导入地址；用户本机测速反馈最低下载速度约 0.5 MB/s）；所有候选统一执行 TCP 443、TLS、HTTP、稳定性和速度检测，再进行中国大陆运营商验证。额外候选不会绕过验证门槛，也不会因本机测速、CFData-WEB 的地区或丢包标记直接进入订阅。
 - IPv6：汇总 HostMonit、WeTest、CMLiu 等候选源，并通过 Cloudflare 官方 IPv6 CIDR 清单校验；候选源本身不代表可用，必须再通过 Globalping 国内 IPv6 实测。
 - GeoIP 仅用于订阅中的地区文字标注，不代表每位用户实际连接到的 Cloudflare 边缘机房。
 - Globalping 每轮探针分配受公共额度、Token 额度和探针在线情况影响；不满足验证门槛时宁可不发布。

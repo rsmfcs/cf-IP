@@ -17,6 +17,12 @@ scan:
   - 200
   - 400
   samples_per_network: 160
+  # 用户本机测速表现较好的三个官方 IPv4 网段优先抽样；优先段每段抽样 300 个，仍受总候选上限约束。
+  priority_ipv4_networks:
+  - 104.16.0.0/13
+  - 104.24.0.0/14
+  - 172.64.0.0/13
+  priority_samples_per_network: 300
   region_target_counts:
     HK: 15
     US: 15

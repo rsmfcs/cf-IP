@@ -1,5 +1,6 @@
 from pathlib import Path
 import sys
+import ipaddress
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -256,3 +257,53 @@ def test_ipv4_outputs_create_individual_and_dual_carrier_files(tmp_path, monkeyp
     assert "1.1.1.1:443" in dual
     assert "1.0.0.1:443" not in dual
     assert not (tmp_path / "best-cf-ip-scanned-top20.txt").exists()
+
+def test_priority_ipv4_ranges_receive_extra_samples_and_keep_seed_ips(monkeypatch):
+    priority_ranges = ["104.16.0.0/13", "104.24.0.0/14", "172.64.0.0/13"]
+    seed_ips = ["172.65.235.78", "104.25.243.161", "104.25.246.22",
+                "104.25.247.242", "104.21.85.45", "104.25.241.25",
+                "104.25.242.228", "104.21.84.237"]
+    monkeypatch.setattr(
+        main,
+        "fetch_text",
+        lambda url: chr(10).join([
+            "104.16.0.0/13", "104.24.0.0/14", "172.64.0.0/13",
+            "103.21.244.0/22", "103.22.200.0/22",
+        ]) + chr(10),
+    )
+    networks = main.fetch_networks(4, seed_ips)
+    candidates = main.candidate_ips(
+        networks,
+        limit=2048,
+        samples_per_network=160,
+        priority_networks=priority_ranges,
+        priority_samples_per_network=300,
+    )
+
+    assert len(candidates) <= 2048
+    assert set(seed_ips).issubset(set(candidates))
+    assert sum(ipaddress.ip_address(ip) in ipaddress.ip_network("104.16.0.0/13") for ip in candidates) >= 300
+    assert sum(ipaddress.ip_address(ip) in ipaddress.ip_network("104.24.0.0/14") for ip in candidates) >= 300
+    assert sum(ipaddress.ip_address(ip) in ipaddress.ip_network("172.64.0.0/13") for ip in candidates) >= 300
+    assert any(ipaddress.ip_address(ip) in ipaddress.ip_network("103.21.244.0/22") for ip in candidates)
+
+
+def test_priority_sampling_respects_total_candidate_limit():
+    networks = [
+        ipaddress.ip_network("104.16.0.0/13"),
+        ipaddress.ip_network("104.24.0.0/14"),
+        ipaddress.ip_network("172.64.0.0/13"),
+        ipaddress.ip_network("103.21.244.0/22"),
+    ]
+    candidates = main.candidate_ips(
+        networks,
+        limit=100,
+        samples_per_network=24,
+        priority_networks=["104.16.0.0/13", "104.24.0.0/14", "172.64.0.0/13"],
+        priority_samples_per_network=300,
+    )
+    assert len(candidates) == 100
+    assert all(ipaddress.ip_address(ip) in ipaddress.ip_network("104.16.0.0/13")
+               or ipaddress.ip_address(ip) in ipaddress.ip_network("104.24.0.0/14")
+               or ipaddress.ip_address(ip) in ipaddress.ip_network("172.64.0.0/13")
+               for ip in candidates)

@@ -447,14 +447,35 @@ def candidate_ips(
     networks: list[ipaddress._BaseNetwork],
     limit: int,
     samples_per_network: int = 24,
+    priority_networks: list[str] | None = None,
+    priority_samples_per_network: int = 300,
 ) -> list[str]:
-    """Select a deterministic, evenly distributed sample without enumerating large ranges."""
+    """Sample priority ranges first, then distribute the remaining budget across other ranges."""
     if limit <= 0:
         return []
-    candidates: list[str] = []
-    per_network = max(1, min(samples_per_network, math.ceil(limit / max(1, len(networks)))))
+
+    priority = [
+        ipaddress.ip_network(value, strict=False)
+        for value in (priority_networks or [])
+    ]
+    priority = [network for network in priority if network.version == 4]
+    priority_candidates: list[str] = []
+    regular_networks: list[ipaddress._BaseNetwork] = []
 
     for network in networks:
+        parent = next(
+            (item for item in priority if network.version == item.version and network.subnet_of(item)),
+            None,
+        )
+        if parent is not None:
+            # Keep exact custom /32 seed addresses, while the parent CIDR supplies
+            # the larger deterministic sample below.
+            if network.prefixlen == network.max_prefixlen:
+                priority_candidates.extend(str(address) for address in network.hosts() if address.is_global)
+        else:
+            regular_networks.append(network)
+
+    def sample_network(network: ipaddress._BaseNetwork, sample_count: int) -> list[str]:
         if network.num_addresses <= 2:
             addresses = list(network.hosts())
         else:
@@ -462,8 +483,8 @@ def candidate_ips(
             last = int(network.broadcast_address) - (1 if network.version == 4 else 0)
             count = max(0, last - first + 1)
             if count <= 0:
-                continue
-            sample_count = min(per_network, count)
+                return []
+            sample_count = min(max(1, sample_count), count)
             if sample_count == 1:
                 selected = [first + (count - 1) // 2]
             else:
@@ -472,25 +493,41 @@ def candidate_ips(
                     for index in range(sample_count)
                 })
             addresses = [ipaddress.ip_address(number) for number in selected]
+        return [str(address) for address in addresses if address.is_global]
 
-        for address in addresses:
-            if address.is_global:
-                candidates.append(str(address))
+    for network in priority:
+        if any(network == existing for existing in networks):
+            priority_candidates.extend(sample_network(network, priority_samples_per_network))
 
-    # Preserve order while de-duplicating.
-    candidates = list(dict.fromkeys(candidates))
-    if len(candidates) > limit:
-        # Evenly downsample the union to maintain reproducibility and range coverage.
-        if limit == 1:
-            candidates = [candidates[len(candidates) // 2]]
+    priority_candidates = list(dict.fromkeys(priority_candidates))
+    if len(priority_candidates) >= limit:
+        return priority_candidates[:limit]
+
+    remaining_budget = limit - len(priority_candidates)
+    regular_candidates: list[str] = []
+    if regular_networks and remaining_budget > 0:
+        per_network = max(
+            1,
+            min(samples_per_network, math.ceil(remaining_budget / len(regular_networks))),
+        )
+        for network in regular_networks:
+            regular_candidates.extend(sample_network(network, per_network))
+
+    regular_candidates = list(dict.fromkeys(
+        ip for ip in regular_candidates if ip not in set(priority_candidates)
+    ))
+    if len(regular_candidates) > remaining_budget:
+        if remaining_budget == 1:
+            regular_candidates = [regular_candidates[len(regular_candidates) // 2]]
         else:
-            last = len(candidates) - 1
+            last = len(regular_candidates) - 1
             indexes = sorted({
-                (index * last) // (limit - 1)
-                for index in range(limit)
+                (index * last) // (remaining_budget - 1)
+                for index in range(remaining_budget)
             })
-            candidates = [candidates[index] for index in indexes]
-    return candidates
+            regular_candidates = [regular_candidates[index] for index in indexes]
+
+    return priority_candidates + regular_candidates
 
 
 def make_socket(ip: str, port: int, version: int, timeout: float) -> socket.socket:
@@ -999,8 +1036,13 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         networks,
         int(scan["max_candidates_per_family"]),
         int(scan["samples_per_network"]),
+        scan.get("priority_ipv4_networks", []),
+        int(scan.get("priority_samples_per_network", 300)),
     )
-    print(f"IPv4: {len(networks)} networks, {len(candidates)} candidate addresses; TCP 443 only")
+    print(
+        f"IPv4: {len(networks)} networks, {len(candidates)} candidate addresses "
+        f"(priority ranges: {', '.join(scan.get('priority_ipv4_networks', []))}); TCP 443 only"
+    )
 
     # Stages 1-3: progressively require TCP, verified TLS, and HTTP success.
     failure_reasons: dict[str, int] = {}
