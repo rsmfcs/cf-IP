@@ -127,6 +127,29 @@ def enrich_country_info(results: list[dict[str, Any]]) -> None:
         item["region_zh"] = region_label(item)
         
 
+def _spread_candidates(items: list[dict[str, Any]], count: int) -> list[dict[str, Any]]:
+    """Choose a deterministic, address-space-wide sample instead of the first completed probes."""
+    unique: dict[str, dict[str, Any]] = {}
+    for item in items:
+        ip = str(item.get("ip") or "")
+        try:
+            address = ipaddress.ip_address(ip)
+        except ValueError:
+            continue
+        unique[ip] = item
+    ordered = sorted(unique.values(), key=lambda item: int(ipaddress.ip_address(str(item["ip"]))))
+    count = max(0, int(count))
+    if count == 0:
+        return []
+    if len(ordered) <= count:
+        return ordered
+    if count == 1:
+        return [ordered[len(ordered) // 2]]
+    last = len(ordered) - 1
+    indexes = sorted({(index * last) // (count - 1) for index in range(count)})
+    return [ordered[index] for index in indexes]
+
+
 def select_region_candidates(
     candidates: list[dict[str, Any]],
     region_targets: dict[str, int],
@@ -136,20 +159,20 @@ def select_region_candidates(
     priority_per_network: int = 30,
     priority_ips: list[str] | None = None,
 ) -> list[dict[str, Any]]:
-    """Keep an expanded sample for each target GeoIP region plus non-target fallbacks."""
+    """Keep a geographically spread sample for target regions and non-target fallbacks."""
     selected: list[dict[str, Any]] = []
     preferred = {str(code).upper(): max(0, int(count)) for code, count in region_targets.items()}
     for code, target in preferred.items():
         region_items = [item for item in candidates if str(item.get("country_code") or "ZZ").upper() == code]
-        selected.extend(region_items[: target * max(1, int(multiplier))])
+        selected.extend(_spread_candidates(region_items, target * max(1, int(multiplier))))
     fallback = [
         item for item in candidates
         if str(item.get("country_code") or "ZZ").upper() not in preferred
     ]
-    selected.extend(fallback[:max(0, int(fallback_count))])
+    selected.extend(_spread_candidates(fallback, max(0, int(fallback_count))))
 
-    # Preserve a bounded sample from every locally promising IPv4 range even
-    # when GeoIP labels it outside the preferred regions.
+    # Preserve a geographically distributed sample from every locally promising
+    # IPv4 range even when GeoIP labels it outside the preferred regions.
     for raw_network in priority_networks or []:
         network = ipaddress.ip_network(raw_network, strict=False)
         matching = []
@@ -160,8 +183,7 @@ def select_region_candidates(
                 continue
             if address.version == network.version and address in network:
                 matching.append(item)
-        matching.sort(key=lambda item: int(ipaddress.ip_address(str(item["ip"]))))
-        selected.extend(matching[:max(0, int(priority_per_network))])
+        selected.extend(_spread_candidates(matching, max(0, int(priority_per_network))))
 
     # Exact locally-tested seeds are retained whenever they pass the initial
     # TCP/TLS/HTTP stages, independent of their GeoIP region.
