@@ -126,3 +126,25 @@ def test_subscription_gate_requires_mobile_and_unicom_but_not_telecom():
     assert is_mobile_unicom_qualified({"CU": True, "CM": False, "CT": True}) is False
     assert is_mobile_unicom_qualified({"CU": False, "CM": True, "CT": True}) is False
     assert is_mobile_unicom_qualified({"CU": True, "CM": False}) is False
+
+
+
+def test_exact_user_seed_ips_rank_ahead_of_priority_ranges_and_general_pool():
+    from datetime import datetime, timezone
+    from src.china_probe import _probe_target_sort_key
+
+    oldest = datetime.min.replace(tzinfo=timezone.utc)
+    last_tested = {}
+    seed = {"ip": "104.21.85.45", "priority_seed": True, "priority_ipv4": True, "score": 1}
+    priority_range = {"ip": "104.16.82.50", "priority_ipv4": True, "score": 999}
+    ordinary = {"ip": "198.41.213.200", "score": 1000}
+
+    ordered = sorted(
+        [ordinary, priority_range, seed],
+        key=lambda item: _probe_target_sort_key(item, last_tested, oldest),
+    )
+    assert [item["ip"] for item in ordered] == [
+        "104.21.85.45",
+        "104.16.82.50",
+        "198.41.213.200",
+    ]

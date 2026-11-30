@@ -1118,10 +1118,11 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
                     item["city"] = geo.get("city", "")
                     item["region_zh"] = geo.get("region_zh", "未知地区")
                     address = ipaddress.ip_address(str(item["ip"]))
+                    item["priority_seed"] = str(item["ip"]) in {str(value) for value in scan.get("custom_ipv4", [])}
                     item["priority_ipv4"] = any(
                         address in ipaddress.ip_network(value, strict=False)
                         for value in scan.get("priority_ipv4_networks", [])
-                    ) or str(item["ip"]) in {str(value) for value in scan.get("custom_ipv4", [])}
+                    ) or item["priority_seed"]
                     results.append(item)
                 for reason, count in reasons.items():
                     failure_reasons[reason] = failure_reasons.get(reason, 0) + count
@@ -1199,8 +1200,20 @@ def main() -> None:
         "families": {},
     }
 
-    # IPv6 has a much smaller candidate pool. Probe it first so IPv4 cannot
-    # consume the shared Globalping quota before IPv6 gets its turn.
+    # Run IPv4 first: it is the primary subscription and includes eight exact
+    # user-supplied seed IPs. Preserve Globalping credits for those probes before
+    # the smaller IPv6 pool can consume the shared quota.
+    try:
+        summary["families"]["ipv4"] = run_ipv4(config)
+    except Exception as exc:
+        message = f"{type(exc).__name__}: {exc}"
+        print(f"IPv4 scan failed: {message}")
+        summary["families"]["ipv4"] = {"family": "ipv4", "status": "scan_failed", "error": message}
+        write_json(OUTPUT / "summary.json", summary)
+        raise
+
+    # IPv6 uses the remaining Globalping quota; recent IPv6 history remains
+    # available when this run has no credits left for fresh IPv6 measurements.
     from .ipv6_sources import collect_ipv6_candidates
 
     hostmonit_candidates: list[dict[str, Any]] = []
@@ -1232,16 +1245,6 @@ def main() -> None:
             "quality_status": "pipeline_failed_no_publication",
         }
         print(f"IPv6 candidate collection or verification failed: {ipv6_error}")
-
-    # Run the large IPv4 scan only after the IPv6 Globalping measurements finish.
-    try:
-        summary["families"]["ipv4"] = run_ipv4(config)
-    except Exception as exc:
-        message = f"{type(exc).__name__}: {exc}"
-        print(f"IPv4 scan failed: {message}")
-        summary["families"]["ipv4"] = {"family": "ipv4", "status": "scan_failed", "error": message}
-        write_json(OUTPUT / "summary.json", summary)
-        raise
 
     # Publish IPv6 only after IPv4 files exist; otherwise the later IPv4 writer
     # could overwrite the IPv6 entries just merged into the dual-stack files.
@@ -1279,7 +1282,7 @@ def main() -> None:
             "subscription_files": ["china-ct.txt", "china-cu.txt", "china-cm.txt", "china-cu-cm.txt"],
             "subscription_format": "[IPv6]:443",
             "three_carrier_qualified_count": sum(1 for item in ipv6_ranked if item.get("china_three_carrier_qualified")),
-            "note": "IPv6 is probed before IPv4 to protect its Globalping quota; verified IPv6 results are merged after IPv4 outputs are written.",
+            "note": "IPv4 exact user seed IPs and priority ranges are probed first when Globalping quota is limited; IPv6 uses remaining quota and recent history. Verified IPv6 results are merged after IPv4 outputs are written.",
         }
 
     write_json(OUTPUT / "summary.json", summary)

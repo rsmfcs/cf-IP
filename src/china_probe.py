@@ -172,6 +172,17 @@ def is_mobile_unicom_qualified(carrier_qualified: dict[str, bool] | None) -> boo
     return all(bool(carrier_qualified.get(isp)) for isp in REQUIRED_SUBSCRIPTION_CARRIERS)
 
 
+def _probe_target_sort_key(item: dict, last_tested: dict, oldest: datetime) -> tuple:
+    """Exact user seeds outrank priority ranges, which outrank general candidates."""
+    ip = str(item.get("ip") or "")
+    return (
+        0 if item.get("priority_seed") else 1,
+        0 if item.get("priority_ipv4") else 1,
+        last_tested.get(ip, oldest),
+        -float(item.get("score") or 0),
+    )
+
+
 def probe_and_rank(
     results: list[dict[str, Any]], history_path: Path, ip_version: int = 4
 ) -> list[dict[str, Any]]:
@@ -226,11 +237,7 @@ def probe_and_rank(
         oldest = datetime.min.replace(tzinfo=timezone.utc)
         targets = sorted(
             window,
-            key=lambda item: (
-                0 if item.get("priority_ipv4") else 1,
-                last_tested.get(str(item.get("ip") or ""), oldest),
-                -float(item.get("score") or 0),
-            ),
+            key=lambda item: _probe_target_sort_key(item, last_tested, oldest),
         )[:budget]
         cursor = int(history.get("cursor") or 0)
         sticky: str | None = None
