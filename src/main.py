@@ -903,8 +903,18 @@ def final_score(item: dict[str, Any]) -> float:
 def run_speed_tests(results: list[dict[str, Any]], version: int, config: dict[str, Any]) -> None:
     scan = config["scan"]
     count = min(int(scan["max_speed_candidates"]), len(results))
-    candidates = sorted(results, key=lambda item: (-preliminary_score(item), item["latency_ms"]))[:count]
-    print(f"IPv{version}: running download tests for {len(candidates)} candidates")
+    # Give exact user seeds and their parent ranges first access to the limited
+    # speed-test slots; ordinary candidates fill the remaining slots by score.
+    candidates = sorted(
+        results,
+        key=lambda item: (
+            0 if item.get("priority_seed") else 1,
+            0 if item.get("priority_ipv4") else 1,
+            -preliminary_score(item),
+            item["latency_ms"],
+        ),
+    )[:count]
+    print(f"IPv{version}: running download tests for {len(candidates)} candidates (exact seeds and priority ranges first)")
 
     for index, item in enumerate(candidates, start=1):
         samples: list[float] = []
@@ -1092,6 +1102,16 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
     )
     geo_by_ip = {str(item["ip"]): item for item in geo_candidates}
     selected_ips = [str(item["ip"]) for item in selected_geo]
+    selected_ip_set = set(selected_ips)
+    priority_selected_counts = {}
+    for raw_network in scan.get("priority_ipv4_networks", []):
+        network = ipaddress.ip_network(raw_network, strict=False)
+        priority_selected_counts[str(network)] = sum(
+            1 for ip in selected_ips if ipaddress.ip_address(ip) in network
+        )
+    seed_selected_count = sum(
+        1 for ip in scan.get("custom_ipv4", []) if str(ip) in selected_ip_set
+    )
     print(
         "IPv4 region candidate selection: "
         + json.dumps(
@@ -1100,6 +1120,7 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
             ensure_ascii=False,
         )
         + f"; fallback={sum(1 for item in selected_geo if item.get('country_code') not in region_targets)}"
+        + f"; priority_ranges={json.dumps(priority_selected_counts)}; exact_seeds={seed_selected_count}/8"
     )
 
     # Stage 4: repeat the complete TLS + HTTP probe for region-selected candidates.
@@ -1143,6 +1164,31 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         isp: sum(1 for item in ranked if (item.get("china_carrier_qualified") or {}).get(isp))
         for isp in ("CT", "CU", "CM")
     }
+    priority_network_summary = {}
+    for raw_network in scan.get("priority_ipv4_networks", []):
+        network = ipaddress.ip_network(raw_network, strict=False)
+        def in_network(item):
+            return ipaddress.ip_address(str(item["ip"])) in network
+        priority_network_summary[str(network)] = {
+            "selected_for_retest": sum(1 for ip in selected_ips if ipaddress.ip_address(ip) in network),
+            "stability_passed": sum(1 for item in results if in_network(item)),
+            "china_cu_cm_qualified": sum(
+                1 for item in ranked
+                if in_network(item) and item.get("china_mobile_unicom_qualified")
+            ),
+        }
+    seed_set = {str(ip) for ip in scan.get("custom_ipv4", [])}
+    priority_seed_summary = {
+        "selected_for_retest": sum(1 for ip in selected_ips if ip in seed_set),
+        "stability_passed": sum(1 for item in results if str(item["ip"]) in seed_set),
+        "china_cu_cm_qualified": sum(
+            1 for item in ranked
+            if str(item["ip"]) in seed_set and item.get("china_mobile_unicom_qualified")
+        ),
+    }
+    print("IPv4 priority verification summary: " + json.dumps({
+        "ranges": priority_network_summary, "exact_seeds": priority_seed_summary
+    }, ensure_ascii=False))
     region_counts: dict[str, int] = {}
     colo_counts: dict[str, int] = {}
     for item in ranked:
@@ -1169,6 +1215,8 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         "china_three_carrier_qualified_count": sum(1 for item in ranked if item.get("china_three_carrier_qualified")),
         "china_carrier_counts": china_carrier_counts,
         "china_probe_isps": ["CT", "CU", "CM"],
+        "priority_ipv4": priority_network_summary,
+        "priority_exact_seeds": priority_seed_summary,
         "domestic_gate": {
             "required_carriers": ["CU", "CM"],
             "min_successful_probes_per_isp": 2,

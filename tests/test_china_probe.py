@@ -148,3 +148,14 @@ def test_exact_user_seed_ips_rank_ahead_of_priority_ranges_and_general_pool():
         "104.16.82.50",
         "198.41.213.200",
     ]
+
+
+
+def test_globalping_budget_reserves_ipv6_and_safety_credits():
+    from src.china_probe import calculate_probe_budget, GLOBALPING_CREDITS_PER_IP
+
+    assert GLOBALPING_CREDITS_PER_IP == 6
+    assert calculate_probe_budget(20, 24, reserve_credits=8) == 2
+    assert calculate_probe_budget(8, 12, reserve_credits=2) == 1
+    assert calculate_probe_budget(7, 12, reserve_credits=2) == 0
+    assert calculate_probe_budget(68, 24, reserve_credits=8) == 10

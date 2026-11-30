@@ -34,6 +34,19 @@ ISP_LOCATIONS = [
     {"country": "CN", "asn": 4837, "tags": ["eyeball-network"], "limit": PROBES_PER_ISP},
     {"country": "CN", "asn": 9808, "tags": ["eyeball-network"], "limit": PROBES_PER_ISP},
 ]
+GLOBALPING_CREDITS_PER_IP = PROBES_PER_ISP * len(ISP_LOCATIONS)
+GLOBALPING_SAFETY_RESERVE_CREDITS = 2
+
+
+def calculate_probe_budget(remaining_credits: int, configured_budget: int, reserve_credits: int = 2) -> int:
+    """Convert remaining Globalping credits into a safe IP measurement budget."""
+    remaining = max(0, int(remaining_credits))
+    configured = max(0, int(configured_budget))
+    reserve = max(0, int(reserve_credits))
+    affordable = max(0, (remaining - reserve) // GLOBALPING_CREDITS_PER_IP)
+    return min(configured, affordable)
+
+
 USER_AGENT = "cf-IP-china-probe (+https://github.com/rsmfcs/cf-IP)"
 
 
@@ -202,15 +215,26 @@ def probe_and_rank(
     # Do not call Globalping when the public quota is exhausted.
     budget_name = "CHINA_IPV6_PROBE_BUDGET" if ip_version == 6 else "CHINA_PROBE_BUDGET"
     default_budget = 12 if ip_version == 6 else DEFAULT_BUDGET
-    budget = max(0, min(30, int(os.getenv(budget_name, default_budget))))
+    configured_budget = max(0, min(30, int(os.getenv(budget_name, default_budget))))
+    # IPv4 runs first but must leave credits for one IPv6 measurement.
+    reserve_credits = GLOBALPING_SAFETY_RESERVE_CREDITS
+    if ip_version == 4:
+        reserve_credits += GLOBALPING_CREDITS_PER_IP
+    budget = 0
     try:
         limits = _request(f"{API}/limits", timeout=8)
         remaining = int(limits.get("rateLimit", {}).get("measurements", {}).get("create", {}).get("remaining"))
-        # One IP measurement requests up to three probes on each of three carriers.
-        budget = min(budget, max(0, (remaining - 15) // (PROBES_PER_ISP * 3)))
-        print(f"Globalping remaining credits={remaining}; China probe budget={budget}")
-    except (OSError, ValueError, TypeError, HTTPError, URLError):
-        print(f"Globalping quota unavailable; using configured probe budget={budget}")
+        budget = calculate_probe_budget(remaining, configured_budget, reserve_credits)
+        print(
+            f"Globalping remaining credits={remaining}; reserved={reserve_credits}; "
+            f"credits_per_ip={GLOBALPING_CREDITS_PER_IP}; China probe budget={budget}"
+        )
+    except (OSError, ValueError, TypeError, HTTPError, URLError) as exc:
+        budget = 0
+        print(
+            f"Globalping quota unavailable; skip fresh IPv{ip_version} probes "
+            f"and rely only on unexpired verification history: {type(exc).__name__}: {exc}"
+        )
 
     pool = []
     seen = set()

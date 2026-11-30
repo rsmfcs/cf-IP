@@ -307,3 +307,34 @@ def test_priority_sampling_respects_total_candidate_limit():
                or ipaddress.ip_address(ip) in ipaddress.ip_network("104.24.0.0/14")
                or ipaddress.ip_address(ip) in ipaddress.ip_network("172.64.0.0/13")
                for ip in candidates)
+
+
+
+def test_speed_tests_prioritize_exact_seeds_and_priority_ranges(monkeypatch):
+    tested = []
+    monkeypatch.setattr(main, "download_speed", lambda ip, *args: tested.append(ip) or 1.0)
+    results = []
+    for index in range(55):
+        results.append({
+            "ip": f"198.51.100.{index + 1}",
+            "port": 443,
+            "latency_ms": 100.0,
+            "jitter_ms": 5.0,
+            "success_rate": 1.0,
+            "priority_seed": index < 8,
+            "priority_ipv4": index < 12,
+        })
+    config = {"scan": {
+        "max_speed_candidates": 50,
+        "speed_tests": 1,
+        "speed_test_bytes": 1000,
+        "timeout_seconds": 1,
+        "user_agent": "test",
+    }}
+
+    main.run_speed_tests(results, 4, config)
+
+    assert len(tested) == 50
+    assert tested[:8] == [f"198.51.100.{index}" for index in range(1, 9)]
+    assert all(item["speed_tested"] for item in results[:50])
+    assert all(not item["speed_tested"] for item in results[50:])
