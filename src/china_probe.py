@@ -348,8 +348,14 @@ def probe_and_rank(
         success_isps = sum(1 for isp in ("CT", "CU", "CM") if metrics[isp] is not None)
         qualified_isps = sum(1 for isp in ("CT", "CU", "CM") if carrier_qualified[isp])
         median_rtt = round(statistics.median(successful_rtts), 2) if successful_rtts else None
+        # Count each distinct mainland probe only once; repeated runs from
+        # the same probe must not manufacture regional confidence.
+        latest_by_probe: dict[str, dict] = {}
+        for row in sorted(rows, key=lambda x: str(x.get("at") or ""), reverse=True):
+            probe_key = str(row.get("probe_key") or "legacy-single-probe")
+            latest_by_probe.setdefault(probe_key, row)
         colo_counts: dict[str, int] = {}
-        for row in rows:
+        for row in latest_by_probe.values():
             colo = str(row.get("colo") or "").strip().upper()
             if row.get("ok") and colo:
                 colo_counts[colo] = colo_counts.get(colo, 0) + 1
