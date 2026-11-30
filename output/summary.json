@@ -1,7 +1,7 @@
 {
   "project": "Cloudflare-IP-Auto",
   "version": "4.0",
-  "generated_at": "2026-11-30T01:08:52+00:00",
+  "generated_at": "2026-11-30T01:15:15+00:00",
   "schedule": "0 10,22 * * * (UTC)",
   "ip_family": "IPv4 + IPv6 domestic carrier verification",
   "ports": [
@@ -14,21 +14,21 @@
       "egress_check": {
         "available": true,
         "target": "1.1.1.1:443",
-        "connect_ms": 9.32
+        "connect_ms": 9.52
       },
       "network_count": 23,
-      "candidate_count": 1358,
-      "preliminary_pass_count": 279,
-      "tcp_tls_http_pass_count": 279,
-      "usable_count": 98,
+      "candidate_count": 2048,
+      "preliminary_pass_count": 588,
+      "tcp_tls_http_pass_count": 588,
+      "usable_count": 104,
       "speed_tested_count": 50,
-      "china_verified_count": 31,
-      "china_qualified_count": 31,
-      "china_three_carrier_qualified_count": 22,
+      "china_verified_count": 28,
+      "china_qualified_count": 28,
+      "china_three_carrier_qualified_count": 24,
       "china_carrier_counts": {
-        "CT": 24,
-        "CU": 33,
-        "CM": 31
+        "CT": 25,
+        "CU": 30,
+        "CM": 28
       },
       "china_probe_isps": [
         "CT",
@@ -44,7 +44,7 @@
         "max_median_tcp_rtt_ms": 300,
         "three_carrier_is_bonus": true
       },
-      "ranked_count": 31,
+      "ranked_count": 28,
       "region_targets": {
         "HK": 15,
         "US": 15,
@@ -52,16 +52,16 @@
         "JP": 10
       },
       "region_counts": {
-        "US": 38,
+        "US": 44,
         "CA": 60
       },
       "colo_counts": {
-        "LAX": 74,
-        "ORD": 23,
-        "SJC": 1
+        "LAX": 76,
+        "ORD": 24,
+        "SJC": 4
       },
       "geoip_note": "GeoIP is approximate; colo is observed from Cloudflare /cdn-cgi/trace.",
-      "top_ip": "141.101.113.156",
+      "top_ip": "162.159.38.31",
       "failure_reasons": {},
       "output_dir": "output/ipv4/",
       "subscription_format": "IPv4:443"
@@ -74,11 +74,11 @@
         "WeTest",
         "CMLiu"
       ],
-      "candidate_count": 26,
+      "candidate_count": 25,
       "qualified_count": 5,
       "carrier_qualified_counts": {
-        "CT": 12,
-        "CU": 12,
+        "CT": 11,
+        "CU": 11,
         "CM": 5
       },
       "domestic_gate": {
