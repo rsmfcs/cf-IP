@@ -39,6 +39,29 @@ def test_preferred_regions_rank_before_other_regions():
 
     assert [item["country_code"] for item in ranked] == ["JP", "HK", "US", "SG", "CA"]
 
+
+def test_custom_ipv4_seed_addresses_are_included_in_candidate_pool(monkeypatch):
+    custom_ips = [
+        "172.65.235.78",
+        "104.25.243.161",
+        "104.25.246.22",
+        "104.25.247.242",
+        "104.21.85.45",
+        "104.25.241.25",
+        "104.25.242.228",
+        "104.21.84.237",
+    ]
+    monkeypatch.setattr(
+        main,
+        "fetch_text",
+        lambda url: "104.16.0.0/12\\n172.64.0.0/13\\n",
+    )
+
+    networks = main.fetch_networks(4, custom_ips)
+    candidates = main.candidate_ips(networks, limit=100, samples_per_network=24)
+
+    assert set(custom_ips).issubset(set(candidates))
+
 def test_select_region_candidates_applies_region_quotas_and_fallback():
     candidates = []
     next_ip = 1

@@ -25,7 +25,16 @@ scan:
   region_candidate_multiplier: 3
   region_fallback_candidates: 60
   user_agent: Cloudflare-IP-Auto/3.2
-  custom_ipv4: []
+  # CFData-WEB 用户提交的额外 IPv4 候选；仍需通过完整扫描和中国大陆运营商验证后才会进入订阅。
+  custom_ipv4:
+  - 172.65.235.78
+  - 104.25.243.161
+  - 104.25.246.22
+  - 104.25.247.242
+  - 104.21.85.45
+  - 104.25.241.25
+  - 104.25.242.228
+  - 104.21.84.237
   preferred_country_codes:
   - HK
   - US
