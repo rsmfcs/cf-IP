@@ -37,6 +37,30 @@ ISP_LOCATIONS = [
 GLOBALPING_CREDITS_PER_IP = PROBES_PER_ISP * len(ISP_LOCATIONS)
 GLOBALPING_SAFETY_RESERVE_CREDITS = 2
 
+# Cloudflare colo codes observed from mainland Globalping probes.
+# HKG is the Hong Kong edge; these well-known airport codes identify US metros.
+US_COLO_CODES = {
+    "ATL", "AUS", "BNA", "BOS", "BUF", "BWI", "CLE", "CLT", "CMH",
+    "DAL", "DCA", "DEN", "DFW", "DTW", "EWR", "FLL", "HNL", "IAD",
+    "IAH", "IND", "JAX", "JFK", "LAS", "LAX", "MCI", "MCO", "MIA",
+    "MKE", "MSP", "MSY", "OAK", "OKC", "OMA", "ORD", "PDX", "PHL",
+    "PHX", "PIT", "RDU", "SAN", "SAT", "SDF", "SEA", "SFO", "SJC",
+    "SLC", "SMF", "STL", "TPA", "TUL",
+}
+
+
+def _edge_region_from_colos(colo_counts: dict[str, int]) -> str:
+    """Return a region only when mainland probe observations corroborate it."""
+    counts = {str(code).upper(): int(count) for code, count in colo_counts.items()}
+    if counts.get("HKG", 0) >= 2:
+        return "中国香港-HKG"
+    us_counts = {code: count for code, count in counts.items() if code in US_COLO_CODES}
+    if us_counts:
+        code, count = max(us_counts.items(), key=lambda pair: (pair[1], pair[0]))
+        if count >= 2:
+            return f"美国-{code}"
+    return ""
+
 
 def calculate_probe_budget(remaining_credits: int, configured_budget: int, reserve_credits: int = 2) -> int:
     """Convert remaining Globalping credits into a safe IP measurement budget."""
@@ -324,7 +348,16 @@ def probe_and_rank(
         success_isps = sum(1 for isp in ("CT", "CU", "CM") if metrics[isp] is not None)
         qualified_isps = sum(1 for isp in ("CT", "CU", "CM") if carrier_qualified[isp])
         median_rtt = round(statistics.median(successful_rtts), 2) if successful_rtts else None
+        colo_counts: dict[str, int] = {}
+        for row in rows:
+            colo = str(row.get("colo") or "").strip().upper()
+            if row.get("ok") and colo:
+                colo_counts[colo] = colo_counts.get(colo, 0) + 1
+        edge_region = _edge_region_from_colos(colo_counts)
+        item["china_edge_region"] = edge_region
         item["china_probe"] = {
+            "colo_counts": colo_counts,
+            "edge_region": edge_region,
             "tested_isps": tested_isps,
             "success_isps": success_isps,
             "qualified_isps": qualified_isps,
