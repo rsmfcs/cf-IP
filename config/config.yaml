@@ -31,8 +31,8 @@ scan:
     SG: 20
     JP: 20
   region_candidate_multiplier: 3
-  # Broaden the non-GeoIP fallback pool so mainland-probe HKG/US colo discovery is not blocked by GeoIP labels.
-  region_fallback_candidates: 120
+  # Broaden the non-target GeoIP pool; actual HKG/US/JP/SIN edge labels come from mainland CF-Ray colo observations.
+  region_fallback_candidates: 300
   user_agent: Cloudflare-IP-Auto/3.2
   # CFData-WEB 用户提交的额外 IPv4 候选；仍需通过完整扫描和中国大陆运营商验证后才会进入订阅。
   custom_ipv4:
