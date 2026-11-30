@@ -1,7 +1,7 @@
 {
   "project": "Cloudflare-IP-Auto",
   "version": "4.0",
-  "generated_at": "2026-11-30T02:10:42+00:00",
+  "generated_at": "2026-11-30T03:16:27+00:00",
   "schedule": "0 10,22 * * * (UTC)",
   "ip_family": "IPv4 + IPv6 domestic carrier verification",
   "ports": [
@@ -14,21 +14,21 @@
       "egress_check": {
         "available": true,
         "target": "1.1.1.1:443",
-        "connect_ms": 5.24
+        "connect_ms": 18.11
       },
       "network_count": 23,
       "candidate_count": 2048,
       "preliminary_pass_count": 588,
       "tcp_tls_http_pass_count": 588,
-      "usable_count": 165,
-      "speed_tested_count": 47,
-      "china_verified_count": 49,
-      "china_qualified_count": 49,
-      "china_three_carrier_qualified_count": 43,
+      "usable_count": 163,
+      "speed_tested_count": 48,
+      "china_verified_count": 63,
+      "china_qualified_count": 63,
+      "china_three_carrier_qualified_count": 54,
       "china_carrier_counts": {
-        "CT": 44,
-        "CU": 51,
-        "CM": 50
+        "CT": 57,
+        "CU": 66,
+        "CM": 65
       },
       "china_probe_isps": [
         "CT",
@@ -37,19 +37,19 @@
       ],
       "priority_ipv4": {
         "104.16.0.0/13": {
-          "selected_for_retest": 56,
-          "stability_passed": 56,
-          "china_cu_cm_qualified": 15
+          "selected_for_retest": 54,
+          "stability_passed": 54,
+          "china_cu_cm_qualified": 18
         },
         "104.24.0.0/14": {
           "selected_for_retest": 35,
           "stability_passed": 35,
-          "china_cu_cm_qualified": 9
+          "china_cu_cm_qualified": 18
         },
         "172.64.0.0/13": {
           "selected_for_retest": 30,
           "stability_passed": 30,
-          "china_cu_cm_qualified": 9
+          "china_cu_cm_qualified": 11
         }
       },
       "priority_exact_seeds": {
@@ -66,7 +66,7 @@
         "max_median_tcp_rtt_ms": 300,
         "three_carrier_is_bonus": true
       },
-      "ranked_count": 49,
+      "ranked_count": 63,
       "region_targets": {
         "HK": 15,
         "US": 15,
@@ -74,15 +74,16 @@
         "JP": 10
       },
       "region_counts": {
-        "CA": 121,
+        "CA": 119,
         "US": 44
       },
       "colo_counts": {
-        "SEA": 141,
+        "DFW": 133,
+        "MSP": 6,
         "ORD": 24
       },
       "geoip_note": "GeoIP is approximate; colo is observed from Cloudflare /cdn-cgi/trace.",
-      "top_ip": "172.66.131.218",
+      "top_ip": "104.25.242.228",
       "failure_reasons": {},
       "output_dir": "output/ipv4/",
       "subscription_format": "IPv4:443"
@@ -95,12 +96,12 @@
         "WeTest",
         "CMLiu"
       ],
-      "candidate_count": 26,
+      "candidate_count": 25,
       "qualified_count": 3,
       "carrier_qualified_counts": {
-        "CT": 10,
-        "CU": 12,
-        "CM": 3
+        "CT": 9,
+        "CU": 11,
+        "CM": 4
       },
       "domestic_gate": {
         "required_carriers": [
