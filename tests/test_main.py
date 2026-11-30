@@ -54,7 +54,7 @@ def test_custom_ipv4_seed_addresses_are_included_in_candidate_pool(monkeypatch):
     monkeypatch.setattr(
         main,
         "fetch_text",
-        lambda url: "104.16.0.0/12\\n172.64.0.0/13\\n",
+        lambda url: chr(10).join(["104.16.0.0/12", "172.64.0.0/13"]) + chr(10),
     )
 
     networks = main.fetch_networks(4, custom_ips)
