@@ -249,7 +249,9 @@ def enrich_colo_info(results: list[dict[str, Any]], config: dict[str, Any]) -> N
 
 
 def subscription_line(item: dict[str, Any]) -> str:
-    region = str(item.get("region_zh") or region_label(item))
+    # Prefer the edge actually observed by mainland carrier probes; GeoIP is
+    # only a fallback and must never be presented as proof of an edge location.
+    region = str(item.get("china_edge_region") or item.get("region_zh") or region_label(item))
     address = str(item["ip"])
     endpoint = f"[{address}]" if ipaddress.ip_address(address).version == 6 else address
     return f"{endpoint}:{int(item.get('port', 443))}#{region}"
@@ -1191,12 +1193,16 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
     }, ensure_ascii=False))
     region_counts: dict[str, int] = {}
     colo_counts: dict[str, int] = {}
+    china_edge_region_counts: dict[str, int] = {}
     for item in ranked:
         code = str(item.get("country_code") or "ZZ")
         region_counts[code] = region_counts.get(code, 0) + 1
         colo = str(item.get("colo") or "")
         if colo:
             colo_counts[colo] = colo_counts.get(colo, 0) + 1
+        edge_region = str(item.get("china_edge_region") or "")
+        if edge_region:
+            china_edge_region_counts[edge_region] = china_edge_region_counts.get(edge_region, 0) + 1
     top_n = [int(value) for value in scan["top_n"]]
     write_family_outputs(4, ranked, top_n)
 
@@ -1227,7 +1233,8 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         "region_targets": region_targets,
         "region_counts": region_counts,
         "colo_counts": colo_counts,
-        "geoip_note": "GeoIP is approximate; colo is observed from Cloudflare /cdn-cgi/trace.",
+        "china_probe_edge_region_counts": china_edge_region_counts,
+        "geoip_note": "GeoIP is approximate; subscription HK/US labels require corroborated colo observations from mainland China probes.",
         "top_ip": next((item["ip"] for item in ranked if item.get("china_qualified")), None),
         "failure_reasons": failure_reasons,
         "output_dir": "output/ipv4/",
