@@ -336,5 +336,5 @@ def test_speed_tests_prioritize_exact_seeds_and_priority_ranges(monkeypatch):
 
     assert len(tested) == 50
     assert tested[:8] == [f"198.51.100.{index}" for index in range(1, 9)]
-    assert all(item["speed_tested"] for item in results[:50])
-    assert all(not item["speed_tested"] for item in results[50:])
+    assert all(item.get("speed_tested", False) for item in results[:50])
+    assert all(not item.get("speed_tested", False) for item in results[50:])
