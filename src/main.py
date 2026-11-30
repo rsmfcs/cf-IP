@@ -132,6 +132,9 @@ def select_region_candidates(
     region_targets: dict[str, int],
     multiplier: int = 3,
     fallback_count: int = 60,
+    priority_networks: list[str] | None = None,
+    priority_per_network: int = 30,
+    priority_ips: list[str] | None = None,
 ) -> list[dict[str, Any]]:
     """Keep an expanded sample for each target GeoIP region plus non-target fallbacks."""
     selected: list[dict[str, Any]] = []
@@ -144,6 +147,27 @@ def select_region_candidates(
         if str(item.get("country_code") or "ZZ").upper() not in preferred
     ]
     selected.extend(fallback[:max(0, int(fallback_count))])
+
+    # Preserve a bounded sample from every locally promising IPv4 range even
+    # when GeoIP labels it outside the preferred regions.
+    for raw_network in priority_networks or []:
+        network = ipaddress.ip_network(raw_network, strict=False)
+        matching = []
+        for item in candidates:
+            try:
+                address = ipaddress.ip_address(str(item["ip"]))
+            except ValueError:
+                continue
+            if address.version == network.version and address in network:
+                matching.append(item)
+        matching.sort(key=lambda item: int(ipaddress.ip_address(str(item["ip"]))))
+        selected.extend(matching[:max(0, int(priority_per_network))])
+
+    # Exact locally-tested seeds are retained whenever they pass the initial
+    # TCP/TLS/HTTP stages, independent of their GeoIP region.
+    seed_set = {str(ip) for ip in (priority_ips or [])}
+    selected.extend(item for item in candidates if str(item["ip"]) in seed_set)
+
     selected_ips = {str(item["ip"]) for item in selected}
     return [item for item in candidates if str(item["ip"]) in selected_ips]
 
@@ -1062,6 +1086,9 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         region_targets,
         int(scan.get("region_candidate_multiplier", 3)),
         int(scan.get("region_fallback_candidates", 60)),
+        scan.get("priority_ipv4_networks", []),
+        int(scan.get("priority_region_candidates_per_network", 30)),
+        scan.get("custom_ipv4", []),
     )
     geo_by_ip = {str(item["ip"]): item for item in geo_candidates}
     selected_ips = [str(item["ip"]) for item in selected_geo]
@@ -1090,6 +1117,11 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
                     item["country_code"] = geo.get("country_code", "ZZ")
                     item["city"] = geo.get("city", "")
                     item["region_zh"] = geo.get("region_zh", "未知地区")
+                    address = ipaddress.ip_address(str(item["ip"]))
+                    item["priority_ipv4"] = any(
+                        address in ipaddress.ip_network(value, strict=False)
+                        for value in scan.get("priority_ipv4_networks", [])
+                    ) or str(item["ip"]) in {str(value) for value in scan.get("custom_ipv4", [])}
                     results.append(item)
                 for reason, count in reasons.items():
                     failure_reasons[reason] = failure_reasons.get(reason, 0) + count

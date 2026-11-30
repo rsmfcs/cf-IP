@@ -23,6 +23,8 @@ scan:
   - 104.24.0.0/14
   - 172.64.0.0/13
   priority_samples_per_network: 300
+  # 每个优先网段至少保留最多30个通过初筛的地址进入稳定性复测和国内探测轮换。
+  priority_region_candidates_per_network: 30
   region_target_counts:
     HK: 15
     US: 15

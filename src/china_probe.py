@@ -227,6 +227,7 @@ def probe_and_rank(
         targets = sorted(
             window,
             key=lambda item: (
+                0 if item.get("priority_ipv4") else 1,
                 last_tested.get(str(item.get("ip") or ""), oldest),
                 -float(item.get("score") or 0),
             ),
