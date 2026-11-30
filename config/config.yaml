@@ -26,12 +26,13 @@ scan:
   # 每个优先网段至少保留最多30个通过初筛的地址进入稳定性复测和国内探测轮换。
   priority_region_candidates_per_network: 30
   region_target_counts:
-    HK: 15
-    US: 15
+    HK: 30
+    US: 30
     SG: 10
     JP: 10
   region_candidate_multiplier: 3
-  region_fallback_candidates: 60
+  # Broaden the non-GeoIP fallback pool so mainland-probe HKG/US colo discovery is not blocked by GeoIP labels.
+  region_fallback_candidates: 300
   user_agent: Cloudflare-IP-Auto/3.2
   # CFData-WEB 用户提交的额外 IPv4 候选；仍需通过完整扫描和中国大陆运营商验证后才会进入订阅。
   custom_ipv4:
