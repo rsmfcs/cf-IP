@@ -338,3 +338,28 @@ def test_speed_tests_prioritize_exact_seeds_and_priority_ranges(monkeypatch):
     assert tested[:8] == [f"198.51.100.{index}" for index in range(1, 9)]
     assert all(item.get("speed_tested", False) for item in results[:50])
     assert all(not item.get("speed_tested", False) for item in results[50:])
+
+
+
+def test_subscription_line_prefers_mainland_observed_hong_kong_edge():
+    item = {
+        "ip": "198.41.199.134",
+        "port": 443,
+        "country_code": "CA",
+        "city": "Toronto",
+        "region_zh": "加拿大-多伦多",
+        "china_edge_region": "中国香港-HKG",
+    }
+    assert main.subscription_line(item) == "198.41.199.134:443#中国香港-HKG"
+
+
+def test_subscription_line_prefers_mainland_observed_us_edge():
+    item = {
+        "ip": "198.41.199.134",
+        "port": 443,
+        "country_code": "CA",
+        "city": "Toronto",
+        "region_zh": "加拿大-多伦多",
+        "china_edge_region": "美国-LAX",
+    }
+    assert main.subscription_line(item) == "198.41.199.134:443#美国-LAX"
