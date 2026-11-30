@@ -218,14 +218,49 @@ def is_mobile_unicom_qualified(carrier_qualified: dict[str, bool] | None) -> boo
 
 
 def _probe_target_sort_key(item: dict, last_tested: dict, oldest: datetime) -> tuple:
-    """Exact user seeds outrank priority ranges, which outrank general candidates."""
+    """Prefer the least recently tested address; use seeds/ranges only as tie-breakers."""
     ip = str(item.get("ip") or "")
     return (
+        last_tested.get(ip, oldest),
         0 if item.get("priority_seed") else 1,
         0 if item.get("priority_ipv4") else 1,
-        last_tested.get(ip, oldest),
         -float(item.get("score") or 0),
     )
+
+
+def select_probe_targets(
+    candidates: list[dict], last_tested: dict, oldest: datetime, budget: int
+) -> list[dict]:
+    """Reserve roughly half of each probe batch for exploring outside priority CIDRs."""
+    budget = max(0, int(budget))
+    if not budget:
+        return []
+    key = lambda item: _probe_target_sort_key(item, last_tested, oldest)
+    priority = sorted(
+        (item for item in candidates if item.get("priority_seed") or item.get("priority_ipv4")),
+        key=key,
+    )
+    general = sorted(
+        (item for item in candidates if not item.get("priority_seed") and not item.get("priority_ipv4")),
+        key=key,
+    )
+    priority_quota = (budget + 1) // 2
+    general_quota = budget - priority_quota
+    selected_priority = priority[:priority_quota]
+    selected_general = general[:general_quota]
+    if len(selected_priority) < priority_quota:
+        selected_general.extend(general[general_quota:general_quota + priority_quota - len(selected_priority)])
+    if len(selected_general) < general_quota:
+        selected_priority.extend(priority[priority_quota:priority_quota + general_quota - len(selected_general)])
+    selected = selected_priority + selected_general
+    if len(selected) < budget:
+        used = {str(item.get("ip")) for item in selected}
+        remainder = sorted(
+            (item for item in candidates if str(item.get("ip")) not in used),
+            key=key,
+        )
+        selected.extend(remainder[:budget - len(selected)])
+    return selected[:budget]
 
 
 def probe_and_rank(
@@ -291,10 +326,7 @@ def probe_and_rank(
             if ip and tested_at and (ip not in last_tested or tested_at > last_tested[ip]):
                 last_tested[ip] = tested_at
         oldest = datetime.min.replace(tzinfo=timezone.utc)
-        targets = sorted(
-            window,
-            key=lambda item: _probe_target_sort_key(item, last_tested, oldest),
-        )[:budget]
+        targets = select_probe_targets(window, last_tested, oldest, budget)
         cursor = int(history.get("cursor") or 0)
         sticky: str | None = None
         fresh = []
