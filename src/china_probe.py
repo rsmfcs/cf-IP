@@ -47,19 +47,27 @@ US_COLO_CODES = {
     "PHX", "PIT", "RDU", "SAN", "SAT", "SDF", "SEA", "SFO", "SJC",
     "SLC", "SMF", "STL", "TPA", "TUL",
 }
+JAPAN_COLO_CODES = {"NRT", "KIX"}
+SINGAPORE_COLO_CODES = {"SIN"}
 
 
 def _edge_region_from_colos(colo_counts: dict[str, int]) -> str:
-    """Return a region only when mainland probe observations corroborate it."""
+    """Classify the strongest corroborated Cloudflare colo seen by mainland probes."""
     counts = {str(code).upper(): int(count) for code, count in colo_counts.items()}
+    candidates: list[tuple[int, int, str]] = []
     if counts.get("HKG", 0) >= 2:
-        return "中国香港-HKG"
-    us_counts = {code: count for code, count in counts.items() if code in US_COLO_CODES}
-    if us_counts:
-        code, count = max(us_counts.items(), key=lambda pair: (pair[1], pair[0]))
-        if count >= 2:
-            return f"美国-{code}"
-    return ""
+        candidates.append((counts["HKG"], 0, "中国香港-HKG"))
+    for code in JAPAN_COLO_CODES:
+        if counts.get(code, 0) >= 2:
+            candidates.append((counts[code], 1, f"日本-{code}"))
+    if counts.get("SIN", 0) >= 2:
+        candidates.append((counts["SIN"], 2, "新加坡-SIN"))
+    for code in US_COLO_CODES:
+        if counts.get(code, 0) >= 2:
+            candidates.append((counts[code], 3, f"美国-{code}"))
+    if not candidates:
+        return ""
+    return max(candidates, key=lambda row: (row[0], -row[1], row[2]))[2]
 
 
 def calculate_probe_budget(remaining_credits: int, configured_budget: int, reserve_credits: int = 2) -> int:
