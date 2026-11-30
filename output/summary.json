@@ -1,7 +1,7 @@
 {
   "project": "Cloudflare-IP-Auto",
   "version": "4.0",
-  "generated_at": "2026-11-30T01:29:07+00:00",
+  "generated_at": "2026-11-30T01:39:43+00:00",
   "schedule": "0 10,22 * * * (UTC)",
   "ip_family": "IPv4 + IPv6 domestic carrier verification",
   "ports": [
@@ -14,21 +14,21 @@
       "egress_check": {
         "available": true,
         "target": "1.1.1.1:443",
-        "connect_ms": 9.65
+        "connect_ms": 6.44
       },
       "network_count": 23,
       "candidate_count": 2048,
       "preliminary_pass_count": 588,
       "tcp_tls_http_pass_count": 588,
-      "usable_count": 163,
-      "speed_tested_count": 49,
-      "china_verified_count": 25,
-      "china_qualified_count": 25,
+      "usable_count": 164,
+      "speed_tested_count": 50,
+      "china_verified_count": 23,
+      "china_qualified_count": 23,
       "china_three_carrier_qualified_count": 22,
       "china_carrier_counts": {
         "CT": 23,
-        "CU": 27,
-        "CM": 25
+        "CU": 25,
+        "CM": 23
       },
       "china_probe_isps": [
         "CT",
@@ -44,7 +44,7 @@
         "max_median_tcp_rtt_ms": 300,
         "three_carrier_is_bonus": true
       },
-      "ranked_count": 25,
+      "ranked_count": 23,
       "region_targets": {
         "HK": 15,
         "US": 15,
@@ -53,11 +53,10 @@
       },
       "region_counts": {
         "US": 44,
-        "CA": 119
+        "CA": 120
       },
       "colo_counts": {
-        "SEA": 139,
-        "ORD": 24
+        "IAD": 164
       },
       "geoip_note": "GeoIP is approximate; colo is observed from Cloudflare /cdn-cgi/trace.",
       "top_ip": "162.159.38.31",
@@ -67,18 +66,18 @@
     },
     "ipv6": {
       "family": "ipv6",
-      "status": "ok",
+      "status": "no_domestic_qualified_ip",
       "sources": [
         "HostMonit",
         "WeTest",
         "CMLiu"
       ],
       "candidate_count": 26,
-      "qualified_count": 2,
+      "qualified_count": 0,
       "carrier_qualified_counts": {
-        "CT": 9,
-        "CU": 10,
-        "CM": 2
+        "CT": 0,
+        "CU": 0,
+        "CM": 0
       },
       "domestic_gate": {
         "required_carriers": [
@@ -97,8 +96,8 @@
         "china-cu-cm.txt"
       ],
       "subscription_format": "[IPv6]:443",
-      "three_carrier_qualified_count": 2,
-      "note": "IPv6 is probed before IPv4 to protect its Globalping quota; verified IPv6 results are merged after IPv4 outputs are written."
+      "three_carrier_qualified_count": 0,
+      "note": "IPv4 exact user seed IPs and priority ranges are probed first when Globalping quota is limited; IPv6 uses remaining quota and recent history. Verified IPv6 results are merged after IPv4 outputs are written."
     }
   }
 }
