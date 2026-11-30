@@ -159,3 +159,13 @@ def test_globalping_budget_reserves_ipv6_and_safety_credits():
     assert calculate_probe_budget(8, 12, reserve_credits=2) == 1
     assert calculate_probe_budget(7, 12, reserve_credits=2) == 0
     assert calculate_probe_budget(68, 24, reserve_credits=8) == 10
+
+
+
+def test_mainland_observed_colo_region_requires_two_observations():
+    from src.china_probe import _edge_region_from_colos
+
+    assert _edge_region_from_colos({"HKG": 1}) == ""
+    assert _edge_region_from_colos({"HKG": 2, "LAX": 1}) == "中国香港-HKG"
+    assert _edge_region_from_colos({"LAX": 2, "HKG": 1}) == "美国-LAX"
+    assert _edge_region_from_colos({"YYZ": 4}) == ""
