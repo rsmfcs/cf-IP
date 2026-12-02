@@ -1,7 +1,7 @@
 {
   "project": "Cloudflare-IP-Auto",
   "version": "4.0",
-  "generated_at": "2026-11-30T23:15:23+00:00",
+  "generated_at": "2026-12-02T00:38:52+00:00",
   "schedule": "0 10,22 * * * (UTC)",
   "ip_family": "IPv4 + IPv6 domestic carrier verification",
   "ports": [
@@ -14,7 +14,7 @@
       "egress_check": {
         "available": true,
         "target": "1.1.1.1:443",
-        "connect_ms": 1.66
+        "connect_ms": 13.43
       },
       "network_count": 23,
       "candidate_count": 2048,
@@ -22,13 +22,13 @@
       "tcp_tls_http_pass_count": 588,
       "usable_count": 390,
       "speed_tested_count": 49,
-      "china_verified_count": 126,
-      "china_qualified_count": 126,
-      "china_three_carrier_qualified_count": 102,
+      "china_verified_count": 149,
+      "china_qualified_count": 149,
+      "china_three_carrier_qualified_count": 123,
       "china_carrier_counts": {
-        "CT": 118,
-        "CU": 136,
-        "CM": 133
+        "CT": 140,
+        "CU": 160,
+        "CM": 156
       },
       "china_probe_isps": [
         "CT",
@@ -39,17 +39,17 @@
         "104.16.0.0/13": {
           "selected_for_retest": 117,
           "stability_passed": 117,
-          "china_cu_cm_qualified": 35
+          "china_cu_cm_qualified": 38
         },
         "104.24.0.0/14": {
           "selected_for_retest": 122,
           "stability_passed": 122,
-          "china_cu_cm_qualified": 33
+          "china_cu_cm_qualified": 40
         },
         "172.64.0.0/13": {
           "selected_for_retest": 46,
           "stability_passed": 46,
-          "china_cu_cm_qualified": 20
+          "china_cu_cm_qualified": 21
         }
       },
       "priority_exact_seeds": {
@@ -66,7 +66,7 @@
         "max_median_tcp_rtt_ms": 300,
         "three_carrier_is_bonus": true
       },
-      "ranked_count": 126,
+      "ranked_count": 149,
       "region_targets": {
         "HK": 30,
         "US": 30,
@@ -81,25 +81,26 @@
         "PL": 1
       },
       "colo_counts": {
-        "SJC": 343,
-        "SEA": 5,
-        "ORD": 24,
-        "LAX": 18
+        "MSP": 352,
+        "DFW": 9,
+        "ORD": 29
       },
       "china_probe_edge_region_counts": {
-        "中国香港-HKG": 17,
-        "美国-LAX": 121,
+        "中国香港-HKG": 20,
+        "美国-LAX": 141,
         "美国-DEN": 4,
+        "美国-DFW": 1,
         "美国-SJC": 2
       },
       "china_probe_edge_region_qualified_counts": {
-        "中国香港-HKG": 17,
-        "美国-LAX": 104,
+        "中国香港-HKG": 20,
+        "美国-LAX": 123,
         "美国-DEN": 3,
+        "美国-DFW": 1,
         "美国-SJC": 2
       },
       "geoip_note": "GeoIP is approximate; subscription HK/US labels require corroborated colo observations from mainland China probes.",
-      "top_ip": "104.18.29.28",
+      "top_ip": "104.21.89.229",
       "failure_reasons": {},
       "output_dir": "output/ipv4/",
       "subscription_format": "IPv4:443"
@@ -112,12 +113,12 @@
         "WeTest",
         "CMLiu"
       ],
-      "candidate_count": 17,
-      "qualified_count": 5,
+      "candidate_count": 25,
+      "qualified_count": 4,
       "carrier_qualified_counts": {
         "CT": 11,
-        "CU": 11,
-        "CM": 6
+        "CU": 12,
+        "CM": 4
       },
       "domestic_gate": {
         "required_carriers": [
@@ -136,7 +137,7 @@
         "china-cu-cm.txt"
       ],
       "subscription_format": "[IPv6]:443",
-      "three_carrier_qualified_count": 5,
+      "three_carrier_qualified_count": 4,
       "note": "IPv4 exact user seed IPs and priority ranges are probed first when Globalping quota is limited; IPv6 uses remaining quota and recent history. Verified IPv6 results are merged after IPv4 outputs are written."
     }
   }
