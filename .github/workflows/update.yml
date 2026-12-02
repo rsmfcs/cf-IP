@@ -5,7 +5,7 @@ on:
     branches:
       - main
   schedule:
-    - cron: "0 10,22 * * *"
+    - cron: "17 2,6,10,14,18,22 * * *"
   workflow_dispatch:
 
 permissions:
@@ -105,10 +105,10 @@ jobs:
 
           # Keep the five newest completed runs (successes and failures).
           # Never delete queued or in-progress runs.
-          RUN_IDS="$(jq -r '[.[] | select(.status == "completed")] | sort_by(.created_at) | reverse | .[5:][] | .id' <<< "$RUNS_JSON")"
+          RUN_IDS="$(jq -r '[.[] | select(.status == "completed")] | sort_by(.created_at) | reverse | .[5:][] | .id' <<< "${RUNS_JSON}")"
 
           while IFS= read -r run_id; do
-            [[ -z "$run_id" ]] && continue
-            echo "Deleting completed workflow run outside the latest five: $run_id"
-            gh api --method DELETE "repos/${GITHUB_REPOSITORY}/actions/runs/$run_id" || echo "Could not delete run $run_id; continuing."
-          done <<< "$RUN_IDS"
+            [[ -z "${run_id}" ]] && continue
+            echo "Deleting completed workflow run outside the latest five: ${run_id}"
+            gh api --method DELETE "repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}" || echo "Could not delete run ${run_id}; continuing."
+          done <<< "${RUN_IDS}"
