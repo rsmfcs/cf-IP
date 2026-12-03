@@ -1,0 +1,94 @@
+name: CF-IP Scheduled Watchdog
+
+on:
+  schedule:
+    # Check 30 minutes after the four-hour primary schedule.
+    - cron: "47 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: cf-ip-scheduled-watchdog
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout latest published results
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Check whether the last result is overdue
+        id: freshness
+        shell: bash
+        run: |
+          set -euo pipefail
+          LAST_UPDATE="$(git log -1 --format=%ct -- output/summary.json 2>/dev/null || true)"
+          NOW="$(date +%s)"
+          if [[ -z "${LAST_UPDATE}" ]]; then
+            AGE=99999999
+          else
+            AGE=$((NOW - LAST_UPDATE))
+          fi
+
+          echo "Last summary commit age: ${AGE}s"
+          if (( AGE < 13500 )); then
+            echo "due=false" >> "$GITHUB_OUTPUT"
+            echo "The last result is less than 3 hours 45 minutes old; no scan is needed."
+          else
+            echo "due=true" >> "$GITHUB_OUTPUT"
+            echo "The last result is overdue; checking for an active scan."
+          fi
+
+      - name: Check whether the main scan is already queued or running
+        if: steps.freshness.outputs.due == 'true'
+        id: active
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ACTIVE_COUNT="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/update.yml/runs?per_page=30" --jq '[.workflow_runs[] | select(.status == "queued" or .status == "in_progress")] | length')"
+          echo "Active main workflow runs: ${ACTIVE_COUNT}"
+          if (( ACTIVE_COUNT > 0 )); then
+            echo "active=true" >> "$GITHUB_OUTPUT"
+            echo "A main scan is already queued or running; no dispatch is needed."
+          else
+            echo "active=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Dispatch an overdue scan
+        if: steps.freshness.outputs.due == 'true' && steps.active.outputs.active == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/actions/workflows/update.yml/dispatches" \
+            -f ref=main \
+            -f 'inputs[source]=watchdog'
+          echo "Dispatched the overdue CF-IP scan through workflow_dispatch."
+
+      - name: Keep latest 5 watchdog run records
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          RUNS_JSON="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/workflows/watchdog.yml/runs?per_page=100" | jq -s '[.[].workflow_runs[]]')"
+          RUN_IDS="$(jq -r '[.[] | select(.status == "completed")] | sort_by(.created_at) | reverse | .[5:][] | .id' <<< "${RUNS_JSON}")"
+
+          while IFS= read -r run_id; do
+            [[ -z "${run_id}" ]] && continue
+            echo "Deleting completed watchdog run outside the latest five: ${run_id}"
+            gh api --method DELETE "repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}" || echo "Could not delete watchdog run ${run_id}; continuing."
+          done <<< "${RUN_IDS}"

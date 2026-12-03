@@ -5,11 +5,18 @@ on:
     branches:
       - main
   schedule:
-    # Primary: one-hour offset from the EPG main schedule (UTC).
+    # Primary scan: every four hours, staggered from the EPG schedule.
     - cron: "17 3,7,11,15,19,23 * * *"
-    # Backup: retry 30 minutes later if no fresh result was published.
-    - cron: "47 3,7,11,15,19,23 * * *"
   workflow_dispatch:
+    inputs:
+      source:
+        description: "Use watchdog only for automatic overdue retries"
+        required: false
+        default: "manual"
+        type: choice
+        options:
+          - manual
+          - watchdog
 
 permissions:
   contents: write
@@ -29,12 +36,14 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Skip backup scan if a recent result was published
+      - name: Skip duplicate schedule/watchdog scan if a recent result was published
         id: guard
         shell: bash
+        env:
+          TRIGGER_SOURCE: ${{ inputs.source || 'manual' }}
         run: |
           set -euo pipefail
-          if [[ "${GITHUB_EVENT_NAME}" != "schedule" ]]; then
+          if [[ "${GITHUB_EVENT_NAME}" != "schedule" && "${TRIGGER_SOURCE}" != "watchdog" ]]; then
             echo "skip=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -43,7 +52,7 @@ jobs:
           NOW="$(date +%s)"
           if [[ -n "$LAST_UPDATE" ]] && (( NOW - LAST_UPDATE < 1800 )); then
             echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "A recent result was published within 30 minutes; skipping this backup scan."
+            echo "A recent result was published within 30 minutes; skipping this duplicate scan."
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
             echo "No recent result was published; running the scheduled scan."
