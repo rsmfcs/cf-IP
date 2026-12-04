@@ -1318,7 +1318,7 @@ def main() -> None:
         "project": "Cloudflare-IP-Auto",
         "version": "4.0",
         "generated_at": utc_now(),
-        "schedule": "primary: 17 3,7,11,15,19,23 * * * UTC; watchdog: 47 * * * * UTC (dispatch scan only when summary age >= 3h45m)",
+        "schedule": "primary: 17 3,7,11,15,19,23 * * * UTC; watchdog: */15 * * * * UTC (dispatch scan only when summary age >= 4h30m)",
         "ip_family": "IPv4 + IPv6 domestic carrier verification",
         "ports": [443],
         "families": {},
