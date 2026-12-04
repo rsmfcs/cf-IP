@@ -318,12 +318,12 @@ def fetch_wetest_ipv4(
         "quality_status": "source_candidate_unverified",
     }
     raw = fetch_text(WETEST_IPV4_URL, timeout=timeout)
-    rows = re.findall(r"<tr\\b[^>]*>.*?</tr>", raw, flags=re.IGNORECASE | re.DOTALL)
+    rows = re.findall(r"<tr\b[^>]*>.*?</tr>", raw, flags=re.IGNORECASE | re.DOTALL)
     accepted: list[str] = []
     seen: set[str] = set()
     for row in rows:
         ip_match = re.search(
-            r"<td\\b[^>]*data-label=[\\\"']优选地址[\\\"'][^>]*>(.*?)</td>",
+            r'<td\b[^>]*data-label="优选地址"[^>]*>(.*?)</td>',
             row, flags=re.IGNORECASE | re.DOTALL,
         )
         if not ip_match:
