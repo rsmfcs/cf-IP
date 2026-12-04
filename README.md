@@ -7,7 +7,7 @@
 - 主扫描：UTC 03:17、07:17、11:17、15:17、19:17、23:17；对应北京时间 11:17、15:17、19:17、23:17、次日 03:17、07:17，每 4 小时一次。
 - 自动补偿：Watchdog 每 15 分钟运行一次，检查 `output/summary.json` 最近一次发布；若结果已超过 4 小时 30 分钟且主工作流没有正在运行，就通过 `workflow_dispatch` 自动补跑。主扫描正常完成时，Watchdog 只做检查，不重复扫描。
 - Watchdog 仅使用仓库自带的 `GITHUB_TOKEN` 和 `actions: write` 权限，不需要 Cloudflare、额外账号或额外密钥。
-- Cloudflare IP 网段优先从官方公开 API `https://api.cloudflare.com/client/v4/ips` 获取；API 暂时不可用时回退到官方 IPv4/IPv6 文本列表。
+- Cloudflare IP 网段优先从官方公开 API `https://api.cloudflare.com/client/v4/ips` 获取，并分别解析 `ipv4_cidrs`、`ipv6_cidrs`；API 暂时不可用时回退到官方 IPv4/IPv6 文本列表。之前扫描失败的直接原因是旧文本接口返回 HTTP 403，已改为官方 JSON API 优先。
 - CF-IP 主扫描与 EPG 的北京时间 02:17、08:17、14:17、20:17 错开，至少间隔 1 小时。
 - 可在仓库 **Actions → Update Cloudflare IPs (IPv4 + IPv6 China verified) → Run workflow** 手动运行，输入项默认保持 `manual`。
 - 工作流先运行测试，测试通过后执行扫描并更新订阅。
