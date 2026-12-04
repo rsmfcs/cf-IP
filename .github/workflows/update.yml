@@ -6,7 +6,7 @@ on:
       - main
   schedule:
     # Primary scan: every four hours, staggered from the EPG schedule.
-    - cron: "17 3,7,11,15,19,23 * * *"
+    - cron: "17 3-23/4 * * *"
   workflow_dispatch:
     inputs:
       source:
