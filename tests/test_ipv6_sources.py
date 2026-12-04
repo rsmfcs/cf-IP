@@ -95,7 +95,7 @@ def test_collect_ipv6_sources_are_isolated_and_previous_qualified_is_priority(mo
     def fake_fetch(url, timeout=20.0):
         if url == ipv6_sources.WETEST_IPV6_URL:
             raise OSError("WeTest unavailable")
-        if url in ipv6_sources.FOURCE_URLS:
+        if "api.4ce.cn" in url:
             return '{"data":{"items":[{"ip":"2606:4700::1","line":"CU"}]}}'
         if url in ipv6_sources.TERMUX_URLS:
             return "[2606:4700::2]:443#CN-HKG-120ms-3.5MB"

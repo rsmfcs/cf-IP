@@ -245,7 +245,7 @@ def select_probe_targets(
         key=key,
     )
     general = sorted(
-        (item for item in candidates if not item.get("priority_seed") and not item.get("priority_ipv4")),
+        (item for item in candidates if not item.get("priority_history") and not item.get("priority_seed") and not item.get("priority_ipv4")),
         key=key,
     )
     priority_quota = (budget + 1) // 2
