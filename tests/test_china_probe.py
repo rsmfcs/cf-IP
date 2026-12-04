@@ -208,3 +208,36 @@ def test_mainland_observed_colo_region_requires_two_observations():
     assert _edge_region_from_colos({"SIN": 2}) == "新加坡-SIN"
     assert _edge_region_from_colos({"SIN": 2, "NRT": 3}) == "日本-NRT"
     assert _edge_region_from_colos({"YYZ": 4}) == ""
+
+
+def test_ipv4_budget_reserves_four_ipv6_measurements():
+    from src.china_probe import (
+        calculate_probe_budget, GLOBALPING_SAFETY_RESERVE_CREDITS,
+        IPV6_RESERVED_MEASUREMENTS, IPV6_RESERVED_CREDITS,
+    )
+    assert IPV6_RESERVED_MEASUREMENTS == 4
+    assert IPV6_RESERVED_CREDITS == 24
+    ipv4_budget = calculate_probe_budget(
+        68, 24, GLOBALPING_SAFETY_RESERVE_CREDITS + IPV6_RESERVED_CREDITS
+    )
+    ipv6_budget = calculate_probe_budget(
+        68 - ipv4_budget * 6, 12, GLOBALPING_SAFETY_RESERVE_CREDITS
+    )
+    assert ipv4_budget == 7
+    assert ipv6_budget == 4
+    assert ipv4_budget * 6 + ipv6_budget * 6 + GLOBALPING_SAFETY_RESERVE_CREDITS == 68
+
+
+def test_ipv6_history_priority_does_not_consume_new_candidate_exploration():
+    from datetime import datetime, timezone, timedelta
+    from src.china_probe import select_probe_targets
+    now = datetime(2026, 12, 4, tzinfo=timezone.utc)
+    history_ip = {"ip": "2606:4700::1", "priority_history": True}
+    fresh_ip = {"ip": "2606:4700::2"}
+    last_tested = {"2606:4700::1": now - timedelta(hours=1)}
+    selected = select_probe_targets(
+        [fresh_ip, history_ip], last_tested, now - timedelta(days=1), 2
+    )
+    assert [item["ip"] for item in selected] == [
+        "2606:4700::1", "2606:4700::2"
+    ]

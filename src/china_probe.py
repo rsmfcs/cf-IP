@@ -36,6 +36,9 @@ ISP_LOCATIONS = [
 ]
 GLOBALPING_CREDITS_PER_IP = PROBES_PER_ISP * len(ISP_LOCATIONS)
 GLOBALPING_SAFETY_RESERVE_CREDITS = 2
+# IPv4 runs first; reserve up to four complete IPv6 measurements (4 x 6 credits).
+IPV6_RESERVED_MEASUREMENTS = 4
+IPV6_RESERVED_CREDITS = IPV6_RESERVED_MEASUREMENTS * GLOBALPING_CREDITS_PER_IP
 
 # Cloudflare colo codes observed from mainland Globalping probes.
 # HKG is the Hong Kong edge; these well-known airport codes identify US metros.
@@ -221,6 +224,7 @@ def _probe_target_sort_key(item: dict, last_tested: dict, oldest: datetime) -> t
     """Prefer the least recently tested address; use seeds/ranges only as tie-breakers."""
     ip = str(item.get("ip") or "")
     return (
+        0 if item.get("priority_history") else 1,
         last_tested.get(ip, oldest),
         0 if item.get("priority_seed") else 1,
         0 if item.get("priority_ipv4") else 1,
@@ -237,7 +241,7 @@ def select_probe_targets(
         return []
     key = lambda item: _probe_target_sort_key(item, last_tested, oldest)
     priority = sorted(
-        (item for item in candidates if item.get("priority_seed") or item.get("priority_ipv4")),
+        (item for item in candidates if item.get("priority_history") or item.get("priority_seed") or item.get("priority_ipv4")),
         key=key,
     )
     general = sorted(
@@ -288,7 +292,7 @@ def probe_and_rank(
     # IPv4 runs first but must leave credits for one IPv6 measurement.
     reserve_credits = GLOBALPING_SAFETY_RESERVE_CREDITS
     if ip_version == 4:
-        reserve_credits += GLOBALPING_CREDITS_PER_IP
+        reserve_credits += IPV6_RESERVED_CREDITS
     budget = 0
     try:
         limits = _request(f"{API}/limits", timeout=8)
@@ -296,7 +300,7 @@ def probe_and_rank(
         budget = calculate_probe_budget(remaining, configured_budget, reserve_credits)
         print(
             f"Globalping remaining credits={remaining}; reserved={reserve_credits}; "
-            f"credits_per_ip={GLOBALPING_CREDITS_PER_IP}; China probe budget={budget}"
+            f"credits_per_ip={GLOBALPING_CREDITS_PER_IP}; IPv6_reserved={IPV6_RESERVED_CREDITS if ip_version == 4 else 0}; China probe budget={budget}"
         )
     except (OSError, ValueError, TypeError, HTTPError, URLError) as exc:
         budget = 0

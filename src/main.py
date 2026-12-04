@@ -379,6 +379,8 @@ def fetch_hostmonit_ipv6(timeout: float = 25.0) -> tuple[list[dict[str, Any]], d
             continue
         accepted = 0
         for entry in entries:
+            if isinstance(entry, dict) and str(entry.get("node") or "").upper() == "NETCUP":
+                continue
             raw_ip = entry.get("ip") if isinstance(entry, dict) else entry
             if not isinstance(raw_ip, str):
                 continue
@@ -1431,8 +1433,23 @@ def main() -> None:
         write_json(OUTPUT / "summary.json", summary)
         raise
 
-    # IPv6 uses the remaining Globalping quota; recent IPv6 history remains
-    # available when this run has no credits left for fresh IPv6 measurements.
+    # Preserve the last CU+CM-qualified IPv6 addresses as priority candidates.
+    # They are fully rechecked; the historical flag never bypasses current gates.
+    previous_qualified_ipv6: list[dict[str, Any]] = []
+    previous_ipv6_path = OUTPUT / "ipv6" / "all.json"
+    try:
+        previous_rows = json.loads(previous_ipv6_path.read_text(encoding="utf-8"))
+        if isinstance(previous_rows, list):
+            previous_qualified_ipv6 = [
+                row for row in previous_rows
+                if isinstance(row, dict)
+                and row.get("china_mobile_unicom_qualified", row.get("china_qualified"))
+            ]
+    except (OSError, ValueError):
+        pass
+
+    # IPv6 uses its reserved share of Globalping credits; IPv4 leaves room
+    # for up to four IPv6 measurements plus the safety reserve.
     from .ipv6_sources import collect_ipv6_candidates
 
     hostmonit_candidates: list[dict[str, Any]] = []
@@ -1452,7 +1469,11 @@ def main() -> None:
             }
             print(f"HostMonit IPv6 source unavailable: {type(exc).__name__}: {exc}")
 
-        ipv6_candidates, ipv6_metadata = collect_ipv6_candidates(hostmonit_candidates)
+        ipv6_candidates, ipv6_metadata = collect_ipv6_candidates(
+            hostmonit_candidates, previous_qualified_ipv6
+        )
+        for candidate in ipv6_candidates:
+            candidate["priority_history"] = "previously_qualified" in candidate.get("source", [])
         ipv6_metadata["hostmonit"] = hostmonit_metadata
         enrich_country_info(ipv6_candidates)
         ipv6_ranked = apply_china_probes(ipv6_candidates, ip_version=6)
@@ -1488,6 +1509,12 @@ def main() -> None:
             "family": "ipv6",
             "status": "ok" if ipv6_qualified else "no_domestic_qualified_ip",
             "sources": ipv6_metadata.get("sources", []),
+            "source_counts": ipv6_metadata.get("source_counts", {}),
+            "source_errors": ipv6_metadata.get("source_errors", {}),
+            "previously_qualified_count": sum(
+                1 for item in ipv6_candidates
+                if "previously_qualified" in item.get("source", [])
+            ),
             "candidate_count": len(ipv6_candidates),
             "qualified_count": len(ipv6_qualified),
             "carrier_qualified_counts": carrier_counts,
@@ -1501,7 +1528,7 @@ def main() -> None:
             "subscription_files": ["china-ct.txt", "china-cu.txt", "china-cm.txt", "china-cu-cm.txt"],
             "subscription_format": "[IPv6]:443",
             "three_carrier_qualified_count": sum(1 for item in ipv6_ranked if item.get("china_three_carrier_qualified")),
-            "note": "IPv4 exact user seed IPs and priority ranges are probed first when Globalping quota is limited; IPv6 uses remaining quota and recent history. Verified IPv6 results are merged after IPv4 outputs are written.",
+            "note": "IPv4 leaves credits for up to four IPv6 measurements plus the safety reserve. IPv6 rotates across previously CU+CM-qualified addresses and new source candidates; no source label bypasses domestic verification.",
         }
 
     write_json(OUTPUT / "summary.json", summary)

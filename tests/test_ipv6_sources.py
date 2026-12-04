@@ -62,3 +62,63 @@ def test_collect_ipv6_candidates_enforces_official_cloudflare_ranges(monkeypatch
     merged = next(item for item in candidates if item["ip"] == "2606:4700:4700::1111")
     assert set(merged["source"]) == {"HostMonit", "CMLiu"}
     assert metadata["candidate_count"] == 2
+
+
+def test_parse_4ce_termux_and_bestcfip_ipv6_sources():
+    fource = ipv6_sources.parse_4ce_ipv6({
+        "data": {"items": [
+            {"ip": "2606:4700::1", "line": "CU"},
+            {"ip": "2606:4700::1", "line": "CM"},
+            {"ip": "1.1.1.1", "line": "CT"},
+            {"ip": "fe80::1", "line": "CT"},
+        ]}
+    })
+    assert fource == [
+        {"ip": "2606:4700::1", "source": "4ce", "source_carrier": "CU"}
+    ]
+    termux = ipv6_sources.parse_termux_ipv6(
+        "[2606:4700::2]:443#CN-HKG-120ms-3.5MB\n"
+        "[2606:4700::2]:443#CN-HKG-120ms-3.5MB-old\n"
+        "[192.0.2.1]:443#CN-HKG-10ms-2MB"
+    )
+    assert termux == [{
+        "ip": "2606:4700::2", "source": "Termux",
+        "source_carrier": "", "source_colo": "HKG",
+    }]
+    best = ipv6_sources.parse_bestcfip_ipv6(
+        "[2606:4700::3]:443#US 🇺🇸\n2606:4700::4\n1.1.1.1:443#US"
+    )
+    assert [item["ip"] for item in best] == ["2606:4700::3", "2606:4700::4"]
+
+
+def test_collect_ipv6_sources_are_isolated_and_previous_qualified_is_priority(monkeypatch):
+    def fake_fetch(url, timeout=20.0):
+        if url == ipv6_sources.WETEST_IPV6_URL:
+            raise OSError("WeTest unavailable")
+        if url in ipv6_sources.FOURCE_URLS:
+            return '{"data":{"items":[{"ip":"2606:4700::1","line":"CU"}]}}'
+        if url in ipv6_sources.TERMUX_URLS:
+            return "[2606:4700::2]:443#CN-HKG-120ms-3.5MB"
+        if url in ipv6_sources.BESTCFIP_URLS:
+            return "[2606:4700::3]:443#US"
+        if url == ipv6_sources.CMLIU_MOBILE_IPV6_URL:
+            return "2606:4700::4"
+        if url == ipv6_sources.CLOUDFLARE_IPV6_RANGES_URL:
+            return "2606:4700::/32"
+        raise AssertionError(url)
+
+    monkeypatch.setattr(ipv6_sources, "_fetch_text", fake_fetch)
+    candidates, metadata = ipv6_sources.collect_ipv6_candidates(
+        [{"ip": "2606:4700::5", "source": "CM", "node": "CN"}],
+        [
+            {"ip": "2606:4700::6", "china_mobile_unicom_qualified": True},
+            {"ip": "2606:4700::7", "china_mobile_unicom_qualified": False},
+        ],
+    )
+    by_ip = {item["ip"]: item for item in candidates}
+    assert set(by_ip) == {
+        "2606:4700::1", "2606:4700::2", "2606:4700::3",
+        "2606:4700::4", "2606:4700::5", "2606:4700::6",
+    }
+    assert by_ip["2606:4700::6"]["source"] == ["previously_qualified"]
+    assert "WeTest" in metadata["source_errors"]
