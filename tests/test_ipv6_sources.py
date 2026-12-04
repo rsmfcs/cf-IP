@@ -115,6 +115,7 @@ def test_collect_ipv6_sources_are_isolated_and_previous_qualified_is_priority(mo
             {"ip": "2606:4700::7", "china_mobile_unicom_qualified": False},
         ],
     )
+    assert metadata["source_counts"].get("4ce") == 1, metadata
     by_ip = {item["ip"]: item for item in candidates}
     assert set(by_ip) == {
         "2606:4700::1", "2606:4700::2", "2606:4700::3",
