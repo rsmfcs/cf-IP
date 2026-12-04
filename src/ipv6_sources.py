@@ -6,6 +6,7 @@ our own Globalping HTTPS checks from China Telecom, Unicom and Mobile probes.
 from __future__ import annotations
 
 import ipaddress
+import json
 import re
 from html.parser import HTMLParser
 from datetime import datetime, timezone
