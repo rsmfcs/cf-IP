@@ -400,3 +400,43 @@ def test_fetch_networks_falls_back_to_plain_text_when_api_fails(monkeypatch):
     networks = main.fetch_networks(4, [])
     assert len(calls) == 2
     assert [str(network) for network in networks] == ["104.16.0.0/13", "172.64.0.0/13"]
+
+
+def test_wetest_ipv4_parser_accepts_only_official_cloudflare_addresses(monkeypatch):
+    html = """
+    <table>
+      <tr><td data-label="线路名称">移动</td><td data-label="优选地址">104.16.149.120</td></tr>
+      <tr><td data-label="线路名称">联通</td><td data-label="优选地址">1.1.1.1</td></tr>
+      <tr><td data-label="线路名称">电信</td><td data-label="优选地址">104.16.149.120</td></tr>
+      <tr><td data-label="线路名称">移动</td><td data-label="优选地址">not-an-ip</td></tr>
+    </table>
+    """
+    monkeypatch.setattr(main, "fetch_text", lambda url, timeout=20.0: html)
+    networks = [ipaddress.ip_network("104.16.0.0/13")]
+    ips, metadata = main.fetch_wetest_ipv4(networks)
+
+    assert ips == ["104.16.149.120"]
+    assert metadata["rows_parsed"] == 3
+    assert metadata["cloudflare_accepted"] == 1
+    assert metadata["rejected_non_cloudflare"] == 1
+    assert metadata["quality_status"] == "source_candidate_unverified"
+
+
+def test_wetest_ipv4_candidates_are_kept_inside_total_candidate_limit():
+    networks = [ipaddress.ip_network("104.16.0.0/13")]
+    seeds = ["104.16.149.120", "104.16.149.121"]
+    candidates = main.candidate_ips(
+        networks, limit=20, samples_per_network=5,
+        priority_networks=[], extra_candidates=seeds,
+    )
+    assert set(seeds).issubset(set(candidates))
+    assert len(candidates) <= 20
+
+
+def test_wetest_ipv4_candidate_outside_cloudflare_ranges_is_rejected():
+    networks = [ipaddress.ip_network("104.16.0.0/13")]
+    candidates = main.candidate_ips(
+        networks, limit=20, samples_per_network=5,
+        extra_candidates=["1.1.1.1", "not-an-ip"],
+    )
+    assert "1.1.1.1" not in candidates

@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import csv
+import html
 import ipaddress
 import json
 import math
 import os
+import re
 import socket
 import ssl
 import statistics
@@ -42,6 +44,7 @@ EGRESS_TEST_IPS = {
 COUNTRY_API_URL = "http://ip-api.com/batch?fields=status,countryCode,country,city,query"
 HOSTMONIT_API_URL = "https://api.hostmonit.com/get_optimization_ip"
 HOSTMONIT_API_KEY = "o1zrmHAF"
+WETEST_IPV4_URL = "https://www.wetest.vip/page/cloudflare/address_v4.html"
 
 
 def country_flag(country_code: str | None) -> str:
@@ -298,6 +301,55 @@ def fetch_text(url: str, timeout: float = 20.0) -> str:
         return response.read().decode("utf-8")
 
 
+def fetch_wetest_ipv4(
+    networks: list[ipaddress._BaseNetwork],
+    timeout: float = 20.0,
+    max_candidates: int = 100,
+) -> tuple[list[str], dict[str, Any]]:
+    """Fetch WeTest IPv4 rows as untrusted seeds; accept only official Cloudflare IPs."""
+    metadata: dict[str, Any] = {
+        "source": "WeTest",
+        "url": WETEST_IPV4_URL,
+        "fetched_at": utc_now(),
+        "rows_parsed": 0,
+        "cloudflare_accepted": 0,
+        "rejected_non_cloudflare": 0,
+        "candidate_count": 0,
+        "quality_status": "source_candidate_unverified",
+    }
+    raw = fetch_text(WETEST_IPV4_URL, timeout=timeout)
+    rows = re.findall(r"<tr\\b[^>]*>.*?</tr>", raw, flags=re.IGNORECASE | re.DOTALL)
+    accepted: list[str] = []
+    seen: set[str] = set()
+    for row in rows:
+        ip_match = re.search(
+            r"<td\\b[^>]*data-label=[\\\"']优选地址[\\\"'][^>]*>(.*?)</td>",
+            row, flags=re.IGNORECASE | re.DOTALL,
+        )
+        if not ip_match:
+            continue
+        value = html.unescape(re.sub(r"<[^>]+>", "", ip_match.group(1))).strip()
+        try:
+            address = ipaddress.ip_address(value)
+        except ValueError:
+            continue
+        if address.version != 4 or not address.is_global:
+            continue
+        ip = str(address)
+        metadata["rows_parsed"] += 1
+        if not any(address in network for network in networks if network.version == 4):
+            metadata["rejected_non_cloudflare"] += 1
+            continue
+        if ip not in seen:
+            seen.add(ip)
+            accepted.append(ip)
+    accepted = accepted[:max(0, int(max_candidates))]
+    metadata["cloudflare_accepted"] = len(seen)
+    metadata["candidate_count"] = len(accepted)
+    metadata["note"] = "WeTest addresses are candidate seeds only; all existing TCP/TLS/HTTP, stability, speed and mainland carrier gates still apply."
+    return accepted, metadata
+
+
 def fetch_hostmonit_ipv6(timeout: float = 25.0) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Fetch HostMonit IPv6 candidates; this does not require IPv6 network egress."""
     request = Request(
@@ -538,6 +590,7 @@ def candidate_ips(
     samples_per_network: int = 24,
     priority_networks: list[str] | None = None,
     priority_samples_per_network: int = 300,
+    extra_candidates: list[str] | None = None,
 ) -> list[str]:
     """Sample priority ranges first, then distribute the remaining budget across other ranges."""
     if limit <= 0:
@@ -549,6 +602,13 @@ def candidate_ips(
     ]
     priority = [network for network in priority if network.version == 4]
     priority_candidates: list[str] = []
+    for raw_ip in extra_candidates or []:
+        try:
+            address = ipaddress.ip_address(str(raw_ip).strip())
+        except ValueError:
+            continue
+        if address.version == 4 and address.is_global and any(address in network for network in networks if network.version == 4):
+            priority_candidates.append(str(address))
     regular_networks: list[ipaddress._BaseNetwork] = []
 
     for network in networks:
@@ -1131,13 +1191,33 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
     print(f"IPv4 egress: {egress}")
 
     networks = fetch_networks(4, scan.get("custom_ipv4", []))
+    try:
+        wetest_ips, wetest_metadata = fetch_wetest_ipv4(networks)
+        print("WeTest IPv4 source: " + json.dumps(wetest_metadata, ensure_ascii=False))
+    except Exception as exc:
+        wetest_ips = []
+        wetest_metadata = {
+            "source": "WeTest", "url": WETEST_IPV4_URL, "fetched_at": utc_now(),
+            "candidate_count": 0, "status": "source_failed",
+            "error": f"{type(exc).__name__}: {exc}",
+            "note": "WeTest failure is isolated; official Cloudflare range scanning continues.",
+        }
+        print(f"WeTest IPv4 source unavailable; continue official scan: {type(exc).__name__}: {exc}")
     candidates = candidate_ips(
         networks,
         int(scan["max_candidates_per_family"]),
         int(scan["samples_per_network"]),
         scan.get("priority_ipv4_networks", []),
         int(scan.get("priority_samples_per_network", 300)),
+        extra_candidates=wetest_ips,
     )
+    custom_seed_set = {str(ip) for ip in scan.get("custom_ipv4", [])}
+    wetest_seed_set = set(wetest_ips)
+    candidate_source_ips = {
+        "cloudflare_official_ranges": set(candidates),
+        "custom_ipv4": custom_seed_set.intersection(candidates),
+        "WeTest": wetest_seed_set.intersection(candidates),
+    }
     print(
         f"IPv4: {len(networks)} networks, {len(candidates)} candidate addresses "
         f"(priority ranges: {', '.join(scan.get('priority_ipv4_networks', []))}); TCP 443 only"
@@ -1163,7 +1243,7 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         int(scan.get("region_fallback_candidates", 60)),
         scan.get("priority_ipv4_networks", []),
         int(scan.get("priority_region_candidates_per_network", 30)),
-        scan.get("custom_ipv4", []),
+        list(custom_seed_set | wetest_seed_set),
     )
     geo_by_ip = {str(item["ip"]): item for item in geo_candidates}
     selected_ips = [str(item["ip"]) for item in selected_geo]
@@ -1204,7 +1284,8 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
                     item["city"] = geo.get("city", "")
                     item["region_zh"] = geo.get("region_zh", "未知地区")
                     address = ipaddress.ip_address(str(item["ip"]))
-                    item["priority_seed"] = str(item["ip"]) in {str(value) for value in scan.get("custom_ipv4", [])}
+                    item["priority_seed"] = str(item["ip"]) in (custom_seed_set | wetest_seed_set)
+                    item["candidate_sources"] = [name for name, ips in candidate_source_ips.items() if str(item["ip"]) in ips]
                     item["priority_ipv4"] = any(
                         address in ipaddress.ip_network(value, strict=False)
                         for value in scan.get("priority_ipv4_networks", [])
@@ -1280,6 +1361,20 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         "egress_check": egress,
         "network_count": len(networks),
         "candidate_count": len(candidates),
+        "candidate_sources": {
+            name: {
+                "candidate_count": len(ips),
+                "http_pass_count": len(ips.intersection(preliminary)),
+                "selected_for_retest": len(ips.intersection(selected_ip_set)),
+                "stability_passed": sum(1 for item in results if str(item["ip"]) in ips),
+                "china_cu_cm_qualified": sum(
+                    1 for item in ranked
+                    if str(item["ip"]) in ips and item.get("china_mobile_unicom_qualified")
+                ),
+            }
+            for name, ips in candidate_source_ips.items()
+        },
+        "wetest_source": wetest_metadata,
         "preliminary_pass_count": len(preliminary),
         "tcp_tls_http_pass_count": len(preliminary),
         "usable_count": len(results),
