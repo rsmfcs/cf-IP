@@ -6,11 +6,25 @@
 
 - 主扫描：UTC 03:17、07:17、11:17、15:17、19:17、23:17；对应北京时间 11:17、15:17、19:17、23:17、次日 03:17、07:17，每 4 小时一次。
 - 自动补偿：Watchdog 每小时 UTC 第 47 分钟运行，检查 `output/summary.json` 最近一次发布；若结果已超过 3 小时 45 分钟且主工作流没有正在运行，就通过 `workflow_dispatch` 自动补跑。主扫描正常完成时，Watchdog 只做检查，不重复扫描。
-- Watchdog 使用仓库自带的 `GITHUB_TOKEN` 和 `actions: write` 权限，不需要新增个人访问令牌或仓库密钥。
+- GitHub Watchdog 使用仓库自带的 `GITHUB_TOKEN` 和 `actions: write` 权限，负责 GitHub 内部补偿。
+- 独立 Cloudflare Watchdog：仓库根目录的 `cloudflare-worker.js` 可部署为 Cloudflare Worker，每小时 UTC 第 57 分钟检查 GitHub Actions。若没有正在运行的任务，且最近 4 小时没有成功扫描，则通过 GitHub `workflow_dispatch` 补跑；最近 1 小时刚失败时暂缓重试。
+- Cloudflare Worker 需要配置 Secret `GH_TOKEN`（Fine-grained PAT，授予本仓库 Actions: Read and write）。它与 GitHub Actions 定时器相互独立；部署步骤见下方“Cloudflare 外部补偿”。
 - CF-IP 主扫描与 EPG 的北京时间 02:17、08:17、14:17、20:17 错开，至少间隔 1 小时。
 - 可在仓库 **Actions → Update Cloudflare IPs (IPv4 + IPv6 China verified) → Run workflow** 手动运行，输入项默认保持 `manual`。
 - 工作流先运行测试，测试通过后执行扫描并更新订阅。
 - 定时任务在默认分支 `main` 上运行；GitHub Actions 可能因排队略有延迟。
+
+## Cloudflare 外部补偿
+
+GitHub Actions 的 schedule 事件可能延迟或漏触发，因此增加独立于 GitHub 定时器的 Cloudflare Worker：
+
+1. 在 Cloudflare **Workers & Pages** 创建 Worker，名称建议为 `cf-ip-external-watchdog`。
+2. 将仓库根目录 `cloudflare-worker.js` 的完整内容粘贴到 Worker 编辑器并部署。
+3. 在 Worker **Settings → Variables and Secrets** 中添加 Secret：名称 `GH_TOKEN`，值使用有权访问本仓库 Actions 的 Fine-grained Personal Access Token（Repository access 选择 `rsmfcs/cf-IP`，Repository permissions 中 Actions 设为 **Read and write**）。
+4. 在 **Settings → Triggers → Cron Triggers** 添加 `57 * * * *`（UTC）。
+5. 访问 Worker 默认地址，确认返回 JSON 中 `token_configured` 为 `true`，`cron` 为 `57 * * * * UTC`。
+
+Worker 每小时检查一次；最近 4 小时内有成功扫描或已有扫描正在运行时不触发。若最近 1 小时刚失败，则等下一轮检查，避免连续重试。API 无法读取运行记录时会停止并报错，不会盲目重复触发。
 
 ## 国内运营商验证规则
 
