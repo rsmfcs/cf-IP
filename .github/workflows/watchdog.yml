@@ -64,8 +64,25 @@ jobs:
             echo "active=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Dispatch an overdue scan
+      - name: Apply a one-hour cooldown after a failed scan
         if: steps.freshness.outputs.due == 'true' && steps.active.outputs.active == 'false'
+        id: cooldown
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          LAST_FAILURE="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/update.yml/runs?per_page=30" --jq '[.workflow_runs[] | select(.status == "completed" and .conclusion != "success") | .updated_at | fromdateiso8601] | max // 0')"
+          NOW="$(date +%s)"
+          if (( LAST_FAILURE > 0 && NOW - LAST_FAILURE < 3600 )); then
+            echo "cooldown=true" >> "$GITHUB_OUTPUT"
+            echo "A scan failed within the last hour; waiting before retrying."
+          else
+            echo "cooldown=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Dispatch an overdue scan
+        if: steps.freshness.outputs.due == 'true' && steps.active.outputs.active == 'false' && steps.cooldown.outputs.cooldown == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash

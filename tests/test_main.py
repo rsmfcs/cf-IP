@@ -395,7 +395,7 @@ def test_fetch_networks_falls_back_to_plain_text_when_api_fails(monkeypatch):
         calls.append(url)
         if "api.cloudflare.com" in url:
             raise OSError("temporary API failure")
-        return "104.16.0.0/13\\n172.64.0.0/13\\n"
+        return "104.16.0.0/13\n172.64.0.0/13\n"
     monkeypatch.setattr(main, "fetch_text", fake_fetch)
     networks = main.fetch_networks(4, [])
     assert len(calls) == 2
