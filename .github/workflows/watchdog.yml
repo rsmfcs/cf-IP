@@ -3,7 +3,7 @@ name: CF-IP Scheduled Watchdog
 on:
   schedule:
     # Check 30 minutes after the four-hour primary schedule.
-    - cron: "0,15,30,45 * * *"
+    - cron: "0,15,30,45 * * * *"
   workflow_dispatch:
 
 permissions:

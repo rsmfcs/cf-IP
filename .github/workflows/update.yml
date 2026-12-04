@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - ".github/workflows/**"
   schedule:
     # Primary scan: every four hours, staggered from the EPG schedule.
     - cron: "17 3-23/4 * * *"
