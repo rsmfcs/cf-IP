@@ -3,7 +3,7 @@ name: CF-IP Scheduled Watchdog
 on:
   schedule:
     # Check 30 minutes after the four-hour primary schedule.
-    - cron: "47 * * * *"
+    - cron: "*/15 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -39,9 +39,9 @@ jobs:
           fi
 
           echo "Last summary commit age: ${AGE}s"
-          if (( AGE < 13500 )); then
+          if (( AGE < 16200 )); then
             echo "due=false" >> "$GITHUB_OUTPUT"
-            echo "The last result is less than 3 hours 45 minutes old; no scan is needed."
+            echo "The last result is less than 4 hours 30 minutes old; no scan is needed."
           else
             echo "due=true" >> "$GITHUB_OUTPUT"
             echo "The last result is overdue; checking for an active scan."
@@ -55,7 +55,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ACTIVE_COUNT="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/update.yml/runs?per_page=30" --jq '[.workflow_runs[] | select(.status == "queued" or .status == "in_progress")] | length')"
+          ACTIVE_COUNT="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/update.yml/runs?per_page=30" --jq '[.workflow_runs[] | select(.status == "queued" or .status == "in_progress" or .status == "waiting" or .status == "requested")] | length')"
           echo "Active main workflow runs: ${ACTIVE_COUNT}"
           if (( ACTIVE_COUNT > 0 )); then
             echo "active=true" >> "$GITHUB_OUTPUT"

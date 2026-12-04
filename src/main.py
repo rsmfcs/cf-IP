@@ -22,8 +22,17 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = ROOT / "config" / "config.yaml"
 OUTPUT = ROOT / "output"
 
+# Cloudflare's public API is the primary authoritative source. The legacy
+# plain-text endpoints remain as a fallback if the API is temporarily blocked.
 CF_IPS_URLS = {
-    4: "https://www.cloudflare.com/ips-v4",
+    4: (
+        "https://api.cloudflare.com/client/v4/ips",
+        "https://www.cloudflare.com/ips-v4",
+    ),
+    6: (
+        "https://api.cloudflare.com/client/v4/ips",
+        "https://www.cloudflare.com/ips-v6",
+    ),
 }
 EGRESS_TEST_IPS = {
     4: ("1.1.1.1", 443),
@@ -480,12 +489,44 @@ def parse_custom_networks(version: int, values: list[str]) -> list[ipaddress._Ba
 
 
 def fetch_networks(version: int, custom: list[str]) -> list[ipaddress._BaseNetwork]:
-    raw = fetch_text(CF_IPS_URLS[version])
-    networks = [
-        ipaddress.ip_network(line.strip(), strict=False)
-        for line in raw.splitlines()
-        if line.strip()
-    ]
+    """Fetch authoritative Cloudflare ranges, with the plain-text endpoint as fallback."""
+    if version not in (4, 6):
+        raise ValueError(f"unsupported IP version: {version}")
+
+    errors: list[str] = []
+    networks: list[ipaddress._BaseNetwork] = []
+    for url in CF_IPS_URLS[version]:
+        try:
+            raw = fetch_text(url)
+            if raw.lstrip().startswith("{"):
+                payload = json.loads(raw)
+                if not isinstance(payload, dict) or payload.get("success") is not True:
+                    raise ValueError("Cloudflare IP API returned an unsuccessful response")
+                result = payload.get("result") or {}
+                key = "ipv4_cidrs" if version == 4 else "ipv6_cidrs"
+                cidrs = result.get(key)
+                if not isinstance(cidrs, list) or not cidrs:
+                    raise ValueError(f"Cloudflare IP API response has no {key}")
+                lines = [str(item).strip() for item in cidrs]
+            else:
+                lines = [line.strip() for line in raw.splitlines() if line.strip()]
+
+            parsed = [ipaddress.ip_network(line, strict=False) for line in lines]
+            networks = [network for network in parsed if network.version == version]
+            if not networks:
+                raise ValueError(f"source returned no IPv{version} networks")
+            print(f"Loaded {len(networks)} official IPv{version} Cloudflare ranges from {url}")
+            break
+        except Exception as exc:
+            message = f"{url}: {type(exc).__name__}: {exc}"
+            errors.append(message)
+            print(f"Cloudflare IPv{version} range source failed: {message}")
+
+    if not networks:
+        raise RuntimeError(
+            f"All official Cloudflare IPv{version} range sources failed: " + " | ".join(errors)
+        )
+
     networks.extend(parse_custom_networks(version, custom))
     unique = {str(network): network for network in networks if network.version == version}
     return [unique[key] for key in sorted(unique, key=lambda x: (int(unique[x].network_address), unique[x].prefixlen))]

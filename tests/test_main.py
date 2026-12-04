@@ -374,3 +374,29 @@ def test_subscription_line_prefers_mainland_observed_us_edge():
         "china_edge_region": "美国-LAX",
     }
     assert main.subscription_line(item) == "198.41.199.134:443#美国-LAX"
+
+
+def test_fetch_networks_parses_cloudflare_public_api_json(monkeypatch):
+    payload = {
+        "success": True,
+        "result": {
+            "ipv4_cidrs": ["104.16.0.0/13", "172.64.0.0/13"],
+            "ipv6_cidrs": ["2606:4700::/32"],
+        },
+    }
+    monkeypatch.setattr(main, "fetch_text", lambda url: __import__("json").dumps(payload))
+    networks = main.fetch_networks(4, [])
+    assert [str(network) for network in networks] == ["104.16.0.0/13", "172.64.0.0/13"]
+
+
+def test_fetch_networks_falls_back_to_plain_text_when_api_fails(monkeypatch):
+    calls = []
+    def fake_fetch(url):
+        calls.append(url)
+        if "api.cloudflare.com" in url:
+            raise OSError("temporary API failure")
+        return "104.16.0.0/13\\n172.64.0.0/13\\n"
+    monkeypatch.setattr(main, "fetch_text", fake_fetch)
+    networks = main.fetch_networks(4, [])
+    assert len(calls) == 2
+    assert [str(network) for network in networks] == ["104.16.0.0/13", "172.64.0.0/13"]
