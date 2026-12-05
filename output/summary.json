@@ -1,7 +1,7 @@
 {
   "project": "Cloudflare-IP-Auto",
   "version": "4.0",
-  "generated_at": "2026-12-04T22:32:04+00:00",
+  "generated_at": "2026-12-05T03:31:00+00:00",
   "schedule": "primary: 17 3,7,11,15,19,23 * * * UTC; watchdog: */15 * * * * UTC (dispatch scan only when summary age >= 4h30m)",
   "ip_family": "IPv4 + IPv6 domestic carrier verification",
   "ports": [
@@ -14,7 +14,7 @@
       "egress_check": {
         "available": true,
         "target": "1.1.1.1:443",
-        "connect_ms": 6.74
+        "connect_ms": 7.71
       },
       "network_count": 23,
       "candidate_count": 2048,
@@ -22,9 +22,9 @@
         "cloudflare_official_ranges": {
           "candidate_count": 2048,
           "http_pass_count": 599,
-          "selected_for_retest": 284,
-          "stability_passed": 284,
-          "china_cu_cm_qualified": 121
+          "selected_for_retest": 288,
+          "stability_passed": 288,
+          "china_cu_cm_qualified": 137
         },
         "custom_ipv4": {
           "candidate_count": 8,
@@ -44,7 +44,7 @@
       "wetest_source": {
         "source": "WeTest",
         "url": "https://www.wetest.vip/page/cloudflare/address_v4.html",
-        "fetched_at": "2026-12-04T22:32:04+00:00",
+        "fetched_at": "2026-12-05T03:31:00+00:00",
         "rows_parsed": 15,
         "cloudflare_accepted": 15,
         "rejected_non_cloudflare": 0,
@@ -54,15 +54,15 @@
       },
       "preliminary_pass_count": 599,
       "tcp_tls_http_pass_count": 599,
-      "usable_count": 284,
+      "usable_count": 288,
       "speed_tested_count": 49,
-      "china_verified_count": 121,
-      "china_qualified_count": 121,
-      "china_three_carrier_qualified_count": 109,
+      "china_verified_count": 137,
+      "china_qualified_count": 137,
+      "china_three_carrier_qualified_count": 115,
       "china_carrier_counts": {
-        "CT": 141,
-        "CU": 136,
-        "CM": 140
+        "CT": 147,
+        "CU": 151,
+        "CM": 157
       },
       "china_probe_isps": [
         "CT",
@@ -71,19 +71,19 @@
       ],
       "priority_ipv4": {
         "104.16.0.0/13": {
-          "selected_for_retest": 67,
-          "stability_passed": 67,
-          "china_cu_cm_qualified": 24
+          "selected_for_retest": 71,
+          "stability_passed": 71,
+          "china_cu_cm_qualified": 33
         },
         "104.24.0.0/14": {
-          "selected_for_retest": 62,
-          "stability_passed": 62,
-          "china_cu_cm_qualified": 27
+          "selected_for_retest": 63,
+          "stability_passed": 63,
+          "china_cu_cm_qualified": 31
         },
         "172.64.0.0/13": {
-          "selected_for_retest": 38,
-          "stability_passed": 38,
-          "china_cu_cm_qualified": 26
+          "selected_for_retest": 35,
+          "stability_passed": 35,
+          "china_cu_cm_qualified": 18
         }
       },
       "priority_exact_seeds": {
@@ -100,7 +100,7 @@
         "max_median_tcp_rtt_ms": 300,
         "three_carrier_is_bonus": true
       },
-      "ranked_count": 121,
+      "ranked_count": 137,
       "region_targets": {
         "HK": 30,
         "US": 30,
@@ -108,37 +108,40 @@
         "JP": 20
       },
       "region_counts": {
-        "US": 175,
-        "CA": 79,
+        "US": 178,
+        "CA": 80,
         "CR": 23,
-        "FR": 3,
-        "GB": 2,
         "PL": 1,
+        "GB": 2,
+        "FR": 3,
         "DE": 1
       },
       "colo_counts": {
-        "PDX": 270,
-        "SEA": 8,
+        "PDX": 271,
+        "SEA": 11,
         "DEN": 5,
-        "VIE": 1
+        "MAD": 1
       },
       "china_probe_edge_region_counts": {
-        "中国香港-HKG": 23,
-        "美国-LAX": 129,
+        "中国香港-HKG": 26,
+        "美国-LAX": 142,
+        "新加坡-SIN": 1,
         "美国-DFW": 1,
         "美国-SJC": 1,
         "美国-DEN": 2,
         "美国-SEA": 1
       },
       "china_probe_edge_region_qualified_counts": {
-        "中国香港-HKG": 22,
-        "美国-LAX": 95,
+        "中国香港-HKG": 25,
+        "美国-LAX": 107,
+        "新加坡-SIN": 1,
         "美国-DFW": 1,
         "美国-SJC": 1,
-        "美国-DEN": 1
+        "美国-DEN": 1,
+        "美国-SEA": 1
       },
       "geoip_note": "GeoIP is approximate; subscription HK/US labels require corroborated colo observations from mainland China probes.",
-      "top_ip": "172.64.145.95",
+      "top_ip": "104.18.33.124",
       "failure_reasons": {},
       "output_dir": "output/ipv4/",
       "subscription_format": "IPv4:443"
@@ -159,18 +162,18 @@
         "WeTest": 15,
         "4ce": 10,
         "Termux": 8,
-        "BestCFip": 41,
+        "BestCFip": 35,
         "CMLiu": 6,
-        "previously_qualified": 12
+        "previously_qualified": 17
       },
       "source_errors": {},
-      "previously_qualified_count": 12,
-      "candidate_count": 82,
-      "qualified_count": 17,
+      "previously_qualified_count": 17,
+      "candidate_count": 86,
+      "qualified_count": 22,
       "carrier_qualified_counts": {
-        "CT": 27,
-        "CU": 20,
-        "CM": 26
+        "CT": 26,
+        "CU": 24,
+        "CM": 24
       },
       "domestic_gate": {
         "required_carriers": [
@@ -189,7 +192,7 @@
         "china-cu-cm.txt"
       ],
       "subscription_format": "[IPv6]:443",
-      "three_carrier_qualified_count": 17,
+      "three_carrier_qualified_count": 22,
       "note": "IPv4 leaves credits for up to four IPv6 measurements plus the safety reserve. IPv6 rotates across previously CU+CM-qualified addresses and new source candidates; no source label bypasses domestic verification."
     }
   }
