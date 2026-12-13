@@ -1,7 +1,7 @@
 {
   "project": "Cloudflare-IP-Auto",
   "version": "4.0",
-  "generated_at": "2026-12-12T23:08:01+00:00",
+  "generated_at": "2026-12-13T10:00:08+00:00",
   "schedule": "primary: 17 3,7,11,15,19,23 * * * UTC; watchdog: */15 * * * * UTC (dispatch scan only when summary age >= 4h30m)",
   "ip_family": "IPv4 + IPv6 domestic carrier verification",
   "ports": [
@@ -14,7 +14,7 @@
       "egress_check": {
         "available": true,
         "target": "1.1.1.1:443",
-        "connect_ms": 9.12
+        "connect_ms": 10.51
       },
       "network_count": 23,
       "candidate_count": 2048,
@@ -22,9 +22,9 @@
         "cloudflare_official_ranges": {
           "candidate_count": 2048,
           "http_pass_count": 599,
-          "selected_for_retest": 287,
-          "stability_passed": 287,
-          "china_cu_cm_qualified": 119
+          "selected_for_retest": 285,
+          "stability_passed": 285,
+          "china_cu_cm_qualified": 114
         },
         "custom_ipv4": {
           "candidate_count": 8,
@@ -38,13 +38,13 @@
           "http_pass_count": 15,
           "selected_for_retest": 15,
           "stability_passed": 15,
-          "china_cu_cm_qualified": 12
+          "china_cu_cm_qualified": 10
         }
       },
       "wetest_source": {
         "source": "WeTest",
         "url": "https://www.wetest.vip/page/cloudflare/address_v4.html",
-        "fetched_at": "2026-12-12T23:08:01+00:00",
+        "fetched_at": "2026-12-13T10:00:09+00:00",
         "rows_parsed": 15,
         "cloudflare_accepted": 15,
         "rejected_non_cloudflare": 0,
@@ -54,15 +54,15 @@
       },
       "preliminary_pass_count": 599,
       "tcp_tls_http_pass_count": 599,
-      "usable_count": 287,
-      "speed_tested_count": 49,
-      "china_verified_count": 119,
-      "china_qualified_count": 119,
-      "china_three_carrier_qualified_count": 105,
+      "usable_count": 285,
+      "speed_tested_count": 48,
+      "china_verified_count": 114,
+      "china_qualified_count": 114,
+      "china_three_carrier_qualified_count": 100,
       "china_carrier_counts": {
         "CT": 121,
         "CU": 135,
-        "CM": 119
+        "CM": 114
       },
       "china_probe_isps": [
         "CT",
@@ -73,11 +73,11 @@
         "104.16.0.0/13": {
           "selected_for_retest": 69,
           "stability_passed": 69,
-          "china_cu_cm_qualified": 10
+          "china_cu_cm_qualified": 7
         },
         "104.24.0.0/14": {
-          "selected_for_retest": 63,
-          "stability_passed": 63,
+          "selected_for_retest": 60,
+          "stability_passed": 60,
           "china_cu_cm_qualified": 5
         },
         "172.64.0.0/13": {
@@ -100,7 +100,7 @@
         "max_median_tcp_rtt_ms": 300,
         "three_carrier_is_bonus": true
       },
-      "ranked_count": 119,
+      "ranked_count": 114,
       "region_targets": {
         "HK": 30,
         "US": 30,
@@ -108,8 +108,8 @@
         "JP": 20
       },
       "region_counts": {
-        "US": 178,
-        "CA": 79,
+        "US": 175,
+        "CA": 80,
         "CR": 23,
         "GB": 2,
         "FR": 3,
@@ -117,24 +117,25 @@
         "DE": 1
       },
       "colo_counts": {
-        "IAD": 285,
-        "ORD": 1,
-        "HAM": 1
+        "LAX": 275,
+        "ATL": 5,
+        "HAM": 1,
+        "SEA": 4
       },
       "china_probe_edge_region_counts": {
-        "中国香港-HKG": 18,
+        "中国香港-HKG": 20,
         "新加坡-SIN": 4,
-        "美国-LAX": 108,
+        "美国-LAX": 106,
         "美国-DEN": 5
       },
       "china_probe_edge_region_qualified_counts": {
-        "中国香港-HKG": 18,
-        "新加坡-SIN": 4,
-        "美国-LAX": 91,
+        "中国香港-HKG": 19,
+        "新加坡-SIN": 3,
+        "美国-LAX": 86,
         "美国-DEN": 5
       },
       "geoip_note": "GeoIP is approximate; subscription HK/US labels require corroborated colo observations from mainland China probes.",
-      "top_ip": "172.64.159.122",
+      "top_ip": "172.64.147.80",
       "failure_reasons": {},
       "output_dir": "output/ipv4/",
       "subscription_format": "IPv4:443"
@@ -155,19 +156,18 @@
         "WeTest": 15,
         "4ce": 10,
         "Termux": 8,
-        "BestCFip": 40,
+        "BestCFip": 35,
+        "CMLiu": 6,
         "previously_qualified": 72
       },
-      "source_errors": {
-        "CMLiu": "HTTPError: HTTP Error 404: Not Found"
-      },
+      "source_errors": {},
       "previously_qualified_count": 72,
-      "candidate_count": 143,
+      "candidate_count": 142,
       "qualified_count": 72,
       "carrier_qualified_counts": {
         "CT": 62,
-        "CU": 89,
-        "CM": 73
+        "CU": 83,
+        "CM": 72
       },
       "domestic_gate": {
         "required_carriers": [
