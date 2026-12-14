@@ -186,6 +186,8 @@ def select_country_top_candidates(
         speed = item.get("speed_mbps")
         return (
             -float(score) if score is not None else 0.0,
+            0 if item.get("priority_history") or "previously_qualified" in (item.get("source") or []) else 1,
+            0 if set(str(value).upper() for value in (item.get("source_colos") or [])) & {"HKG", "NRT", "KIX", "SIN"} else 1,
             -float(success) if success is not None else 0.0,
             float(latency) if latency is not None else float("inf"),
             float(jitter) if jitter is not None else float("inf"),
