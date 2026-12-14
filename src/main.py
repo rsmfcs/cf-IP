@@ -162,6 +162,43 @@ def _spread_candidates(items: list[dict[str, Any]], count: int) -> list[dict[str
     return [ordered[index] for index in indexes]
 
 
+
+def select_country_top_candidates(
+    candidates: list[dict[str, Any]],
+    per_country_limit: int = 50,
+) -> list[dict[str, Any]]:
+    """Keep the best candidates per GeoIP country using measured quality fields.
+
+    Missing GeoIP values are grouped as ZZ. Domestic probe evidence is deliberately
+    not used here as a substitute for fresh qualification.
+    """
+    limit = max(0, int(per_country_limit))
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for item in candidates:
+        code = str(item.get("country_code") or "ZZ").strip().upper() or "ZZ"
+        grouped.setdefault(code, []).append(item)
+
+    def quality_key(item: dict[str, Any]) -> tuple[Any, ...]:
+        score = item.get("score")
+        success = item.get("success_rate")
+        latency = item.get("latency_ms")
+        jitter = item.get("jitter_ms")
+        speed = item.get("speed_mbps")
+        return (
+            -float(score) if score is not None else 0.0,
+            -float(success) if success is not None else 0.0,
+            float(latency) if latency is not None else float("inf"),
+            float(jitter) if jitter is not None else float("inf"),
+            -float(speed) if speed is not None else 0.0,
+            str(item.get("ip") or ""),
+        )
+
+    selected: list[dict[str, Any]] = []
+    for code in sorted(grouped):
+        selected.extend(sorted(grouped[code], key=quality_key)[:limit])
+    return selected
+
+
 def select_region_candidates(
     candidates: list[dict[str, Any]],
     region_targets: dict[str, int],
@@ -1321,6 +1358,11 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
     run_speed_tests(results, 4, config)
     enrich_colo_info(results, config)
     ranked = sort_and_score(results, scan.get("preferred_country_codes", ["HK", "US", "SG", "JP"]))
+    ranked = select_country_top_candidates(ranked, int(scan.get("country_top_n", 50)))
+    print("IPv4 country top-N selection: " + json.dumps({
+        code: sum(1 for item in ranked if str(item.get("country_code") or "ZZ").upper() == code)
+        for code in sorted({str(item.get("country_code") or "ZZ").upper() for item in ranked})
+    }, ensure_ascii=False))
     ranked = apply_china_probes(ranked)
     china_verified = sum(1 for item in ranked if item.get("china_qualified"))
     china_carrier_counts = {
@@ -1505,7 +1547,19 @@ def main() -> None:
             & {"HKG", "NRT", "KIX", "SIN"}
         )
         enrich_country_info(ipv6_candidates)
-        ipv6_ranked = apply_china_probes(ipv6_candidates, ip_version=6)
+        ipv6_country_candidates = select_country_top_candidates(
+            ipv6_candidates, int(scan.get("country_top_n", 50))
+        )
+        ipv6_metadata["country_top_n"] = int(scan.get("country_top_n", 50))
+        ipv6_metadata["country_candidate_counts"] = {
+            code: sum(1 for item in ipv6_candidates if str(item.get("country_code") or "ZZ").upper() == code)
+            for code in sorted({str(item.get("country_code") or "ZZ").upper() for item in ipv6_candidates})
+        }
+        ipv6_metadata["country_selected_counts"] = {
+            code: sum(1 for item in ipv6_country_candidates if str(item.get("country_code") or "ZZ").upper() == code)
+            for code in sorted({str(item.get("country_code") or "ZZ").upper() for item in ipv6_country_candidates})
+        }
+        ipv6_ranked = apply_china_probes(ipv6_country_candidates, ip_version=6)
     except Exception as exc:
         ipv6_error = f"{type(exc).__name__}: {exc}"
         ipv6_metadata = {
@@ -1545,6 +1599,9 @@ def main() -> None:
                 if "previously_qualified" in item.get("source", [])
             ),
             "candidate_count": len(ipv6_candidates),
+            "country_top_n": int(scan.get("country_top_n", 50)),
+            "country_candidate_counts": ipv6_metadata.get("country_candidate_counts", {}),
+            "country_selected_counts": ipv6_metadata.get("country_selected_counts", {}),
             "qualified_count": len(ipv6_qualified),
             "carrier_qualified_counts": carrier_counts,
             "domestic_gate": {

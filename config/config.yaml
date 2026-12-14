@@ -1,4 +1,6 @@
 scan:
+  # 每个 GeoIP 国家最多保留 50 个候选；IPv4 按本地质量评分取前 50，IPv6 按来源/历史优先级取前 50。
+  country_top_n: 50
   max_candidates_per_family: 2048
   workers: 40
   preliminary_rounds: 1
