@@ -131,7 +131,7 @@ jobs:
           echo "Failed to push IPv4 results after 3 attempts."
           exit 1
 
-      - name: Keep latest 5 workflow run records
+      - name: Keep latest 20 workflow run records
         if: always()
         continue-on-error: true
         env:
@@ -142,9 +142,9 @@ jobs:
 
           RUNS_JSON="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/workflows/update.yml/runs?per_page=100" | jq -s '[.[].workflow_runs[]]')"
 
-          # Keep the five newest completed runs (successes and failures).
+          # Keep the twenty newest completed runs (successes and failures).
           # Never delete queued or in-progress runs.
-          RUN_IDS="$(jq -r '[.[] | select(.status == "completed")] | sort_by(.created_at) | reverse | .[5:][] | .id' <<< "${RUNS_JSON}")"
+          RUN_IDS="$(jq -r '[.[] | select(.status == "completed")] | sort_by(.created_at) | reverse | .[20:][] | .id' <<< "${RUNS_JSON}")"
 
           while IFS= read -r run_id; do
             [[ -z "${run_id}" ]] && continue

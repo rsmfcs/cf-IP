@@ -93,7 +93,7 @@ jobs:
             -f 'inputs[source]=watchdog'
           echo "Dispatched the overdue CF-IP scan through workflow_dispatch."
 
-      - name: Keep latest 5 watchdog run records
+      - name: Keep latest 20 watchdog run records
         if: always()
         continue-on-error: true
         env:
@@ -102,7 +102,7 @@ jobs:
         run: |
           set -euo pipefail
           RUNS_JSON="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/workflows/watchdog.yml/runs?per_page=100" | jq -s '[.[].workflow_runs[]]')"
-          RUN_IDS="$(jq -r '[.[] | select(.status == "completed")] | sort_by(.created_at) | reverse | .[5:][] | .id' <<< "${RUNS_JSON}")"
+          RUN_IDS="$(jq -r '[.[] | select(.status == "completed")] | sort_by(.created_at) | reverse | .[20:][] | .id' <<< "${RUNS_JSON}")"
 
           while IFS= read -r run_id; do
             [[ -z "${run_id}" ]] && continue

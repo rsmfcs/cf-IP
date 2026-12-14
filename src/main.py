@@ -170,6 +170,7 @@ def select_region_candidates(
     priority_networks: list[str] | None = None,
     priority_per_network: int = 30,
     priority_ips: list[str] | None = None,
+    exploration_count: int = 120,
 ) -> list[dict[str, Any]]:
     """Keep a geographically spread sample for target regions and non-target fallbacks."""
     selected: list[dict[str, Any]] = []
@@ -202,8 +203,21 @@ def select_region_candidates(
     seed_set = {str(ip) for ip in (priority_ips or [])}
     selected.extend(item for item in candidates if str(item["ip"]) in seed_set)
 
+    # GeoIP is not Cloudflare Anycast edge location. Keep a separate,
+    # deterministic exploration slice across ALL countries to avoid excluding
+    # HKG/NRT/KIX/SIN edges merely because an IP is labelled CA/US/etc.
+    exploration = _spread_candidates(candidates, max(0, int(exploration_count)))
+    exploration_ips = {str(item["ip"]) for item in exploration}
+    selected.extend(exploration)
     selected_ips = {str(item["ip"]) for item in selected}
-    return [item for item in candidates if str(item["ip"]) in selected_ips]
+    output = []
+    for item in candidates:
+        if str(item["ip"]) in selected_ips:
+            row = dict(item)
+            if str(item["ip"]) in exploration_ips:
+                row["region_exploration_sample"] = True
+            output.append(row)
+    return output
 
 
 def parse_colo_code(body: str) -> str | None:
@@ -1246,6 +1260,7 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         scan.get("priority_ipv4_networks", []),
         int(scan.get("priority_region_candidates_per_network", 30)),
         list(custom_seed_set | wetest_seed_set),
+        int(scan.get("region_exploration_candidates", 120)),
     )
     geo_by_ip = {str(item["ip"]): item for item in geo_candidates}
     selected_ips = [str(item["ip"]) for item in selected_geo]
@@ -1396,6 +1411,8 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         },
         "ranked_count": china_verified,
         "region_targets": region_targets,
+        "region_exploration_candidates": int(scan.get("region_exploration_candidates", 120)),
+        "region_exploration_selected": sum(1 for item in selected_geo if item.get("region_exploration_sample")),
         "region_counts": region_counts,
         "colo_counts": colo_counts,
         "china_probe_edge_region_counts": china_edge_region_counts,

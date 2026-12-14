@@ -241,3 +241,41 @@ def test_ipv6_history_priority_does_not_consume_new_candidate_exploration():
     assert [item["ip"] for item in selected] == [
         "2606:4700::1", "2606:4700::2"
     ]
+
+
+
+def test_probe_target_selection_prefers_mainland_observed_target_colos():
+    from datetime import datetime, timezone
+    from src.china_probe import _probe_target_sort_key
+
+    oldest = datetime.min.replace(tzinfo=timezone.utc)
+    regional = {"ip": "198.41.200.1", "priority_edge_region": True}
+    ordinary = {"ip": "198.41.200.2", "priority_edge_region": False}
+    assert _probe_target_sort_key(regional, {}, oldest) < _probe_target_sort_key(ordinary, {}, oldest)
+
+
+def test_evidence_freshness_tiers_do_not_change_domestic_gate(monkeypatch, tmp_path):
+    from datetime import datetime, timezone, timedelta
+    from src import china_probe
+
+    now = datetime.now(timezone.utc)
+    history = {"cursor": 0, "records": []}
+    for ip, age in (("198.41.200.1", 12), ("198.41.200.2", 96)):
+        for isp, asn in (("CU", 4837), ("CM", 9808)):
+            for index in range(2):
+                history["records"].append({
+                    "ip": ip, "isp": isp, "ok": True, "rtt_ms": 80 + index,
+                    "probe_key": f"{isp}-{index}", "at": (now - timedelta(hours=age)).isoformat(),
+                    "colo": "HKG", "asn": asn,
+                })
+    path = tmp_path / "history.json"
+    path.write_text(__import__("json").dumps(history), encoding="utf-8")
+    monkeypatch.setattr(china_probe, "_request", lambda *a, **k: {"rateLimit":{"measurements":{"create":{"remaining":0}}}})
+    items = china_probe.probe_and_rank([
+        {"ip":"198.41.200.1","score":50}, {"ip":"198.41.200.2","score":60}
+    ], path, ip_version=4)
+    by_ip = {x["ip"]:x for x in items}
+    assert by_ip["198.41.200.1"]["china_evidence_freshness"] == "fresh_0_48h"
+    assert by_ip["198.41.200.2"]["china_evidence_freshness"] == "aging_48_168h"
+    assert by_ip["198.41.200.1"]["china_mobile_unicom_qualified"] is True
+    assert by_ip["198.41.200.2"]["china_mobile_unicom_qualified"] is True

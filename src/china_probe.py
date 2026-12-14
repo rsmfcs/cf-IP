@@ -225,6 +225,7 @@ def _probe_target_sort_key(item: dict, last_tested: dict, oldest: datetime) -> t
     ip = str(item.get("ip") or "")
     return (
         0 if item.get("priority_history") else 1,
+        0 if item.get("priority_edge_region") else 1,
         last_tested.get(ip, oldest),
         0 if item.get("priority_seed") else 1,
         0 if item.get("priority_ipv4") else 1,
@@ -332,6 +333,15 @@ def probe_and_rank(
             if ip and tested_at and (ip not in last_tested or tested_at > last_tested[ip]):
                 last_tested[ip] = tested_at
         oldest = datetime.min.replace(tzinfo=timezone.utc)
+        # Promote addresses whose recent mainland probes actually reached
+        # target Cloudflare edges. GeoIP labels are deliberately not used here.
+        target_colos = US_COLO_CODES | JAPAN_COLO_CODES | SINGAPORE_COLO_CODES | {"HKG"}
+        regional_history_ips = {
+            str(row.get("ip")) for row in records
+            if row.get("ok") and str(row.get("colo") or "").upper() in target_colos
+        }
+        for candidate in window:
+            candidate["priority_edge_region"] = str(candidate.get("ip")) in regional_history_ips
         targets = select_probe_targets(window, last_tested, oldest, budget)
         cursor = int(history.get("cursor") or 0)
         sticky: str | None = None
@@ -378,6 +388,23 @@ def probe_and_rank(
 
     for item in results:
         rows = by_ip.get(str(item.get("ip")), [])
+        evidence_times = [
+            parsed for row in rows
+            if (parsed := _parse_time(row.get("at", ""))) is not None
+        ]
+        latest_evidence = max(evidence_times) if evidence_times else None
+        evidence_age_hours = (
+            max(0.0, (now - latest_evidence).total_seconds() / 3600.0)
+            if latest_evidence else None
+        )
+        item["china_evidence_age_hours"] = (
+            round(evidence_age_hours, 1) if evidence_age_hours is not None else None
+        )
+        item["china_evidence_freshness"] = (
+            "fresh_0_48h" if evidence_age_hours is not None and evidence_age_hours <= 48
+            else "aging_48_168h" if evidence_age_hours is not None and evidence_age_hours <= KEEP_HOURS
+            else "unverified"
+        )
         by_isp: dict[str, list[dict]] = {}
         for row in rows:
             by_isp.setdefault(str(row.get("isp")), []).append(row)
@@ -445,9 +472,12 @@ def probe_and_rank(
         qualified = bool(item.get("china_mobile_unicom_qualified", item.get("china_qualified")))
         three_carrier = bool(item.get("china_three_carrier_qualified"))
         group = 0 if qualified else (1 if successes else (2 if tested else 3))
+        freshness = str(item.get("china_evidence_freshness") or "unverified")
+        freshness_rank = {"fresh_0_48h": 0, "aging_48_168h": 1, "unverified": 2}.get(freshness, 2)
         median = china.get("median_rtt_ms")
         return (
             group,
+            freshness_rank,
             0 if three_carrier else 1,
             -successes,
             float(median) if median is not None else 999999.0,
