@@ -1360,8 +1360,10 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
     run_speed_tests(results, 4, config)
     enrich_colo_info(results, config)
     ranked = sort_and_score(results, scan.get("preferred_country_codes", ["HK", "US", "SG", "JP"]))
-    ranked = select_country_top_candidates(ranked, int(scan.get("country_top_n", 50)))
-    print("IPv4 country top-N selection: " + json.dumps({
+    # Do not cap IPv4 by GeoIP country before mainland qualification. GeoIP is
+    # approximate for Cloudflare Anycast and this cap was reducing the pool
+    # before the already-limited China probe rotation could select candidates.
+    print("IPv4 country distribution before China probes: " + json.dumps({
         code: sum(1 for item in ranked if str(item.get("country_code") or "ZZ").upper() == code)
         for code in sorted({str(item.get("country_code") or "ZZ").upper() for item in ranked})
     }, ensure_ascii=False))
@@ -1471,6 +1473,7 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
 
 def main() -> None:
     config = load_config()
+    scan = config["scan"]
     OUTPUT.mkdir(parents=True, exist_ok=True)
     summary: dict[str, Any] = {
         "project": "Cloudflare-IP-Auto",
