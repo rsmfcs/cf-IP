@@ -170,7 +170,7 @@ def select_region_candidates(
     priority_networks: list[str] | None = None,
     priority_per_network: int = 30,
     priority_ips: list[str] | None = None,
-    exploration_count: int = 120,
+    exploration_count: int = 0,
 ) -> list[dict[str, Any]]:
     """Keep a geographically spread sample for target regions and non-target fallbacks."""
     selected: list[dict[str, Any]] = []

@@ -440,3 +440,18 @@ def test_wetest_ipv4_candidate_outside_cloudflare_ranges_is_rejected():
         extra_candidates=["1.1.1.1", "not-an-ip"],
     )
     assert "1.1.1.1" not in candidates
+
+
+def test_select_region_candidates_adds_geoip_independent_exploration_slice():
+    candidates = [
+        {"ip": f"198.51.100.{index}", "country_code": "CA"}
+        for index in range(1, 11)
+    ]
+    selected = main.select_region_candidates(
+        candidates, {"HK": 2}, multiplier=1, fallback_count=1,
+        exploration_count=3,
+    )
+    marked = [item for item in selected if item.get("region_exploration_sample")]
+    assert len(marked) == 3
+    assert all(item["country_code"] == "CA" for item in marked)
+    assert len({item["ip"] for item in selected}) == len(selected)

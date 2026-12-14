@@ -148,6 +148,6 @@ jobs:
 
           while IFS= read -r run_id; do
             [[ -z "${run_id}" ]] && continue
-            echo "Deleting completed workflow run outside the latest five: ${run_id}"
+            echo "Deleting completed workflow run outside the latest twenty: ${run_id}"
             gh api --method DELETE "repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}" || echo "Could not delete run ${run_id}; continuing."
           done <<< "${RUN_IDS}"
