@@ -1,13 +1,68 @@
 {
-  "source_errors": {
-    "pipeline": "NameError: name 'scan' is not defined"
+  "sources": [
+    "HostMonit",
+    "WeTest",
+    "4ce",
+    "Termux",
+    "BestCFip",
+    "CMLiu",
+    "previously_qualified"
+  ],
+  "fetched_at": "2026-12-14T09:50:07+00:00",
+  "source_counts": {
+    "WeTest": 15,
+    "4ce": 10,
+    "Termux": 8,
+    "BestCFip": 41,
+    "CMLiu": 6
   },
-  "candidate_count": 145,
-  "quality_status": "no_domestic_qualified_ipv6",
-  "qualified_count": 0,
+  "source_errors": {},
+  "official_prefix_validation": "https://www.cloudflare.com/ips-v6",
+  "candidate_count": 78,
+  "candidate_limit": 500,
+  "quality_status": "domestic_mobile_unicom_verified",
+  "note": "All source IPs are unverified candidates. Only fresh/recent China Unicom + Mobile Globalping evidence meeting the existing two-probe and 300ms rules can enter the dual-carrier subscription.",
+  "hostmonit": {
+    "source": "HostMonit",
+    "api": "https://api.hostmonit.com/get_optimization_ip",
+    "fetched_at": "2026-12-14T09:50:06+00:00",
+    "source_counts": {
+      "CM": 0,
+      "CT": 0,
+      "CU": 0
+    },
+    "candidate_count": 0,
+    "quality_status": "source_candidate_unverified",
+    "note": "Collected and validated from HostMonit; not connectivity-tested by this GitHub Actions runner."
+  },
+  "source_colo_hint_counts": {
+    "HKG": 0,
+    "NRT": 0,
+    "KIX": 0,
+    "SIN": 0,
+    "LAX": 6,
+    "SJC": 2
+  },
+  "focus_region_candidate_count": 0,
+  "country_top_n": 50,
+  "country_candidate_counts": {
+    "CA": 20,
+    "FR": 5,
+    "GB": 24,
+    "IN": 12,
+    "US": 17
+  },
+  "country_selected_counts": {
+    "CA": 20,
+    "FR": 5,
+    "GB": 24,
+    "IN": 12,
+    "US": 17
+  },
+  "qualified_count": 22,
   "carrier_qualified_counts": {
-    "CT": 0,
-    "CU": 0,
-    "CM": 0
+    "CT": 19,
+    "CU": 23,
+    "CM": 22
   }
 }
