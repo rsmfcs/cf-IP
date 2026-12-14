@@ -52,6 +52,27 @@ US_COLO_CODES = {
 }
 JAPAN_COLO_CODES = {"NRT", "KIX"}
 SINGAPORE_COLO_CODES = {"SIN"}
+# Focus discovery on the user's target Asia-Pacific edges. US remains a valid
+# target region, but already has broad representation in current results.
+FOCUS_COLO_CODES = {"HKG", "NRT", "KIX", "SIN"}
+
+
+def _source_colo_hints(item: dict) -> set[str]:
+    """Normalize non-authoritative source colo hints for probe scheduling only."""
+    values = item.get("source_colos") or []
+    if isinstance(values, str):
+        values = [values]
+    single = item.get("source_colo")
+    if single:
+        values = [*values, single]
+    hints = set()
+    for value in values:
+        code = str(value or "").strip().upper()
+        if len(code) == 3 and code.isalpha():
+            hints.add(code)
+        elif len(code) >= 3 and code[-3:].isalpha():
+            hints.add(code[-3:])
+    return hints
 
 
 def _edge_region_from_colos(colo_counts: dict[str, int]) -> str:
@@ -225,6 +246,7 @@ def _probe_target_sort_key(item: dict, last_tested: dict, oldest: datetime) -> t
     ip = str(item.get("ip") or "")
     return (
         0 if item.get("priority_history") else 1,
+        0 if item.get("priority_focus_region") else 1,
         0 if item.get("priority_edge_region") else 1,
         last_tested.get(ip, oldest),
         0 if item.get("priority_seed") else 1,
@@ -236,28 +258,49 @@ def _probe_target_sort_key(item: dict, last_tested: dict, oldest: datetime) -> t
 def select_probe_targets(
     candidates: list[dict], last_tested: dict, oldest: datetime, budget: int
 ) -> list[dict]:
-    """Reserve roughly half of each probe batch for exploring outside priority CIDRs."""
+    """Balance historical refresh, focus-region discovery and general exploration."""
     budget = max(0, int(budget))
     if not budget:
         return []
     key = lambda item: _probe_target_sort_key(item, last_tested, oldest)
+
+    # Reserve one measurement for HKG/NRT/KIX/SIN discovery when budget permits.
+    # Hints only affect scheduling; they never count as China carrier evidence.
+    focus = sorted(
+        (item for item in candidates if item.get("priority_focus_region")),
+        key=key,
+    )
+    focus_quota = min(len(focus), 1 if budget >= 2 else 0)
+
+    remaining_budget = budget - focus_quota
     priority = sorted(
-        (item for item in candidates if item.get("priority_history") or item.get("priority_seed") or item.get("priority_ipv4")),
+        (
+            item for item in candidates
+            if not item.get("priority_focus_region")
+            and (item.get("priority_history") or item.get("priority_seed") or item.get("priority_ipv4"))
+        ),
         key=key,
     )
     general = sorted(
-        (item for item in candidates if not item.get("priority_history") and not item.get("priority_seed") and not item.get("priority_ipv4")),
+        (
+            item for item in candidates
+            if not item.get("priority_focus_region")
+            and not item.get("priority_history")
+            and not item.get("priority_seed")
+            and not item.get("priority_ipv4")
+        ),
         key=key,
     )
-    priority_quota = (budget + 1) // 2
-    general_quota = budget - priority_quota
+    priority_quota = (remaining_budget + 1) // 2
+    general_quota = remaining_budget - priority_quota
+    selected_focus = focus[:focus_quota]
     selected_priority = priority[:priority_quota]
     selected_general = general[:general_quota]
     if len(selected_priority) < priority_quota:
         selected_general.extend(general[general_quota:general_quota + priority_quota - len(selected_priority)])
     if len(selected_general) < general_quota:
         selected_priority.extend(priority[priority_quota:priority_quota + general_quota - len(selected_general)])
-    selected = selected_priority + selected_general
+    selected = selected_focus + selected_priority + selected_general
     if len(selected) < budget:
         used = {str(item.get("ip")) for item in selected}
         remainder = sorted(
@@ -265,7 +308,6 @@ def select_probe_targets(
             key=key,
         )
         selected.extend(remainder[:budget - len(selected)])
-    # Keep the 50/50 exploration quotas, but execute the oldest measurements first.
     selected.sort(key=key)
     return selected[:budget]
 
@@ -336,13 +378,34 @@ def probe_and_rank(
         # Promote addresses whose recent mainland probes actually reached
         # target Cloudflare edges. GeoIP labels are deliberately not used here.
         target_colos = US_COLO_CODES | JAPAN_COLO_CODES | SINGAPORE_COLO_CODES | {"HKG"}
+        focus_history_ips = {
+            str(row.get("ip")) for row in records
+            if row.get("ok") and str(row.get("colo") or "").upper() in FOCUS_COLO_CODES
+        }
         regional_history_ips = {
             str(row.get("ip")) for row in records
             if row.get("ok") and str(row.get("colo") or "").upper() in target_colos
         }
         for candidate in window:
-            candidate["priority_edge_region"] = str(candidate.get("ip")) in regional_history_ips
+            ip = str(candidate.get("ip"))
+            source_hints = _source_colo_hints(candidate)
+            candidate["priority_edge_region"] = (
+                ip in regional_history_ips or bool(source_hints & target_colos)
+            )
+            candidate["priority_focus_region"] = (
+                ip in focus_history_ips or bool(source_hints & FOCUS_COLO_CODES)
+            )
         targets = select_probe_targets(window, last_tested, oldest, budget)
+        selected_ids = {str(item.get("ip")) for item in targets}
+        for candidate in window:
+            candidate["china_probe_selected_this_run"] = str(candidate.get("ip")) in selected_ids
+            candidate["china_probe_selection_reason"] = (
+                "focus_region" if candidate.get("priority_focus_region") and candidate["china_probe_selected_this_run"]
+                else "regional_history" if candidate.get("priority_edge_region") and candidate["china_probe_selected_this_run"]
+                else "history_refresh" if candidate.get("priority_history") and candidate["china_probe_selected_this_run"]
+                else "general_exploration" if candidate["china_probe_selected_this_run"]
+                else ""
+            )
         cursor = int(history.get("cursor") or 0)
         sticky: str | None = None
         fresh = []

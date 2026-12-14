@@ -1492,6 +1492,18 @@ def main() -> None:
         for candidate in ipv6_candidates:
             candidate["priority_history"] = "previously_qualified" in candidate.get("source", [])
         ipv6_metadata["hostmonit"] = hostmonit_metadata
+        ipv6_metadata["source_colo_hint_counts"] = {
+            code: sum(
+                1 for candidate in ipv6_candidates
+                if code in set(str(value).upper() for value in (candidate.get("source_colos") or []))
+            )
+            for code in ("HKG", "NRT", "KIX", "SIN", "LAX", "SJC")
+        }
+        ipv6_metadata["focus_region_candidate_count"] = sum(
+            1 for candidate in ipv6_candidates
+            if set(str(value).upper() for value in (candidate.get("source_colos") or []))
+            & {"HKG", "NRT", "KIX", "SIN"}
+        )
         enrich_country_info(ipv6_candidates)
         ipv6_ranked = apply_china_probes(ipv6_candidates, ip_version=6)
     except Exception as exc:
@@ -1545,7 +1557,19 @@ def main() -> None:
             "subscription_files": ["china-ct.txt", "china-cu.txt", "china-cm.txt", "china-cu-cm.txt"],
             "subscription_format": "[IPv6]:443",
             "three_carrier_qualified_count": sum(1 for item in ipv6_ranked if item.get("china_three_carrier_qualified")),
-            "note": "IPv4 leaves credits for up to four IPv6 measurements plus the safety reserve. IPv6 rotates across previously CU+CM-qualified addresses and new source candidates; no source label bypasses domestic verification.",
+            "probe_selection": {
+                "selected_this_run": sum(1 for item in ipv6_ranked if item.get("china_probe_selected_this_run")),
+                "focus_region_selected": sum(
+                    1 for item in ipv6_ranked
+                    if item.get("china_probe_selected_this_run") and item.get("priority_focus_region")
+                ),
+                "regional_hint_candidates": sum(1 for item in ipv6_ranked if item.get("priority_focus_region")),
+                "selection_reasons": {
+                    reason: sum(1 for item in ipv6_ranked if item.get("china_probe_selection_reason") == reason)
+                    for reason in ("focus_region", "regional_history", "history_refresh", "general_exploration")
+                },
+            },
+            "note": "IPv4 reserves up to four IPv6 measurements plus safety credits. IPv6 gives one available measurement to HKG/NRT/KIX/SIN hinted or historically observed candidates when budget permits; hints affect scheduling only and never bypass fresh mainland CU+CM verification.",
         }
 
     write_json(OUTPUT / "summary.json", summary)

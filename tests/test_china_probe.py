@@ -279,3 +279,31 @@ def test_evidence_freshness_tiers_do_not_change_domestic_gate(monkeypatch, tmp_p
     assert by_ip["198.41.200.2"]["china_evidence_freshness"] == "aging_48_168h"
     assert by_ip["198.41.200.1"]["china_mobile_unicom_qualified"] is True
     assert by_ip["198.41.200.2"]["china_mobile_unicom_qualified"] is True
+
+
+
+def test_focus_region_candidates_get_one_ipv6_exploration_slot():
+    from datetime import datetime, timezone, timedelta
+    from src.china_probe import select_probe_targets
+
+    now = datetime(2026, 12, 14, tzinfo=timezone.utc)
+    candidates = [
+        {"ip": "2606:4700::1", "priority_history": True},
+        {"ip": "2606:4700::2", "priority_history": True},
+        {"ip": "2606:4700::3", "priority_history": True},
+        {"ip": "2606:4700::4", "priority_focus_region": True, "source_colos": ["HKG"]},
+        {"ip": "2606:4700::5"},
+        {"ip": "2606:4700::6"},
+    ]
+    selected = select_probe_targets(candidates, {}, now - timedelta(days=1), 4)
+    assert len(selected) == 4
+    assert any(item["ip"] == "2606:4700::4" for item in selected)
+    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 1
+
+
+def test_source_colo_hints_normalize_termux_region_codes():
+    from src.china_probe import _source_colo_hints
+
+    assert _source_colo_hints({"source_colos": ["CN-HKG", "SIN", "LAX"]}) == {"HKG", "SIN", "LAX"}
+    assert _source_colo_hints({"source_colo": "NRT"}) == {"NRT"}
+    assert _source_colo_hints({"source_colos": ["LAX"]}) == {"LAX"}
