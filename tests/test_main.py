@@ -493,3 +493,22 @@ def test_country_top_candidates_preserves_historical_and_focus_ipv6_candidates()
     assert historical["ip"] in selected_ips
     assert focus["ip"] in selected_ips
     assert {candidates[0]["ip"], candidates[1]["ip"]}.issubset(selected_ips)
+
+
+
+def test_country_top_candidates_preserves_single_source_colo_hint():
+    candidates = [
+        {"ip": f"2606:4700:4::{index}", "country_code": "US", "score": 100 - index}
+        for index in range(1, 4)
+    ]
+    hinted = {
+        "ip": "2606:4700:5::1",
+        "country_code": "US",
+        "score": 0,
+        "source_colo": "NRT",
+    }
+
+    selected = main.select_country_top_candidates(
+        candidates + [hinted], per_country_limit=1
+    )
+    assert hinted["ip"] in {item["ip"] for item in selected}
