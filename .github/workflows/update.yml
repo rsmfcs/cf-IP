@@ -6,6 +6,8 @@ on:
       - main
     paths-ignore:
       - ".github/workflows/**"
+      - "src/**"
+      - "tests/**"
   schedule:
     # Primary scan: every four hours, staggered from the EPG schedule.
     - cron: "17 3-23/4 * * *"
