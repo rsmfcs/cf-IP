@@ -14,6 +14,7 @@ from typing import Any
 from urllib.request import Request, urlopen
 
 WETEST_IPV6_URL = "https://www.wetest.vip/page/cloudflare/address_v6.html"
+CFNEW_PREFERRED_CATALOG_URL = "https://raw.githubusercontent.com/byJoey/cfnew-panel/preferred-data/preferred-catalog.json"
 FOURCE_URLS = ("https://api.4ce.cn/api/bestCFIP", "http://api.4ce.cn/api/bestCFIP")
 TERMUX_URLS = (
     "https://cdn.jsdelivr.net/gh/LeilaoMi/cf-termux-pick@main/best-ips.txt",
@@ -110,6 +111,36 @@ def parse_plain_ipv6(text: str, *, source: str, carrier: str) -> list[dict[str, 
 
 
 
+def parse_cfnew_catalog_ipv6(payload: Any) -> list[dict[str, str]]:
+    """Import CFnew's published IPv6 shortlist as unverified candidates only.
+
+    Upstream catalog labels are scheduling hints, never domestic qualification.
+    Source attribution: byJoey/cfnew-panel preferred-data/preferred-catalog.json.
+    """
+    rows = payload.get("defaultIpv6") if isinstance(payload, dict) else None
+    carrier_names = {"移动": "CM", "联通": "CU", "电信": "CT"}
+    items: list[dict[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict):
+            continue
+        ip = _valid_global_v6(str(row.get("ip") or ""))
+        if not ip:
+            continue
+        isp = str(row.get("isp") or "").strip()
+        carrier = carrier_names.get(isp, isp if isp in ("CM", "CU", "CT") else "")
+        key = (ip, carrier)
+        if key in seen:
+            continue
+        seen.add(key)
+        item = {"ip": ip, "source": "CFnew", "source_carrier": carrier}
+        colo = str(row.get("colo") or "").strip().upper()
+        if len(colo) == 3 and colo.isalpha():
+            item["source_colo"] = colo
+        items.append(item)
+    return items
+
+
 def _fetch_first(urls: tuple[str, ...], timeout: float = 15.0) -> str:
     errors = []
     for url in urls:
@@ -202,6 +233,7 @@ def collect_ipv6_candidates(
 
     source_fetchers = [
         ("WeTest", lambda: parse_wetest_ipv6(_fetch_text(WETEST_IPV6_URL))),
+        ("CFnew", lambda: parse_cfnew_catalog_ipv6(json.loads(_fetch_text(CFNEW_PREFERRED_CATALOG_URL)))),
         ("4ce", lambda: parse_4ce_ipv6(json.loads(_fetch_first(FOURCE_URLS)))),
         ("Termux", lambda: parse_termux_ipv6(_fetch_first(TERMUX_URLS))),
         ("BestCFip", lambda: parse_bestcfip_ipv6(_fetch_first(BESTCFIP_URLS))),
@@ -260,7 +292,7 @@ def collect_ipv6_candidates(
     result.sort(key=lambda row: (0 if "previously_qualified" in row["source"] else 1, row["ip"]))
     result = result[:MAX_IPV6_CANDIDATES]
     metadata = {
-        "sources": ["HostMonit", "WeTest", "4ce", "Termux", "BestCFip", "CMLiu", "previously_qualified"],
+        "sources": ["HostMonit", "WeTest", "CFnew", "4ce", "Termux", "BestCFip", "CMLiu", "previously_qualified"],
         "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "source_counts": source_counts, "source_errors": errors,
         "official_prefix_validation": CLOUDFLARE_IPV6_RANGES_URL,
