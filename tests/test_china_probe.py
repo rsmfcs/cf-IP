@@ -210,22 +210,23 @@ def test_mainland_observed_colo_region_requires_two_observations():
     assert _edge_region_from_colos({"YYZ": 4}) == ""
 
 
-def test_ipv4_budget_reserves_four_ipv6_measurements():
+def test_ipv4_budget_reserves_six_ipv6_measurements_without_increasing_total_credits():
     from src.china_probe import (
         calculate_probe_budget, GLOBALPING_SAFETY_RESERVE_CREDITS,
         IPV6_RESERVED_MEASUREMENTS, IPV6_RESERVED_CREDITS,
     )
-    assert IPV6_RESERVED_MEASUREMENTS == 4
-    assert IPV6_RESERVED_CREDITS == 24
+    assert IPV6_RESERVED_MEASUREMENTS == 6
+    assert IPV6_RESERVED_CREDITS == 36
+    # At the observed 93-credit starting balance, allocate 9 IPv4 + 6 IPv6.
     ipv4_budget = calculate_probe_budget(
-        68, 24, GLOBALPING_SAFETY_RESERVE_CREDITS + IPV6_RESERVED_CREDITS
+        93, 24, GLOBALPING_SAFETY_RESERVE_CREDITS + IPV6_RESERVED_CREDITS
     )
     ipv6_budget = calculate_probe_budget(
-        68 - ipv4_budget * 6, 12, GLOBALPING_SAFETY_RESERVE_CREDITS
+        93 - ipv4_budget * 6, 12, GLOBALPING_SAFETY_RESERVE_CREDITS
     )
-    assert ipv4_budget == 7
-    assert ipv6_budget == 4
-    assert ipv4_budget * 6 + ipv6_budget * 6 + GLOBALPING_SAFETY_RESERVE_CREDITS == 68
+    assert ipv4_budget == 9
+    assert ipv6_budget == 6
+    assert ipv4_budget * 6 + ipv6_budget * 6 + GLOBALPING_SAFETY_RESERVE_CREDITS <= 93
 
 
 def test_ipv6_history_priority_does_not_consume_new_candidate_exploration():
@@ -300,7 +301,7 @@ def test_focus_region_candidates_get_one_ipv6_exploration_slot():
     assert any(item["ip"] == "2606:4700::4" for item in selected)
     assert sum(bool(item.get("priority_focus_region")) for item in selected) == 1
 
-def test_ipv6_focus_region_gets_up_to_three_slots_without_displacing_exploration():
+def test_ipv6_focus_region_gets_at_most_two_slots_without_displacing_exploration():
     from datetime import datetime, timezone, timedelta
     from src.china_probe import select_probe_targets
 
@@ -323,10 +324,10 @@ def test_ipv6_focus_region_gets_up_to_three_slots_without_displacing_exploration
     )
 
     assert len(selected) == 12
-    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 3
+    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 2
     assert sum(bool(item.get("priority_history")) for item in selected) == 5
     assert sum(not item.get("priority_focus_region") and not item.get("priority_history")
-               for item in selected) == 4
+               for item in selected) == 5
 
 
 def test_source_colo_hints_normalize_termux_region_codes():
