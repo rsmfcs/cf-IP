@@ -455,3 +455,41 @@ def test_select_region_candidates_adds_geoip_independent_exploration_slice():
     assert len(marked) == 3
     assert all(item["country_code"] == "CA" for item in marked)
     assert len({item["ip"] for item in selected}) == len(selected)
+
+
+
+def test_country_top_candidates_preserves_historical_and_focus_ipv6_candidates():
+    candidates = [
+        {
+            "ip": f"2606:4700:1::{index}",
+            "country_code": "US",
+            "score": 100 - index,
+            "source": [],
+            "source_colos": [],
+        }
+        for index in range(1, 5)
+    ]
+    historical = {
+        "ip": "2606:4700:2::1",
+        "country_code": "US",
+        "score": 1,
+        "source": ["previously_qualified"],
+        "source_colos": [],
+    }
+    focus = {
+        "ip": "2606:4700:3::1",
+        "country_code": "US",
+        "score": 0,
+        "source": ["CFnew"],
+        "source_colos": ["HKG"],
+    }
+
+    selected = main.select_country_top_candidates(
+        candidates + [historical, focus], per_country_limit=2
+    )
+    selected_ips = {item["ip"] for item in selected}
+
+    assert len(selected) == 4
+    assert historical["ip"] in selected_ips
+    assert focus["ip"] in selected_ips
+    assert {candidates[0]["ip"], candidates[1]["ip"]}.issubset(selected_ips)
