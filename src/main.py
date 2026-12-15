@@ -227,17 +227,21 @@ def select_country_top_candidates(
     selected: list[dict[str, Any]] = []
     for code in sorted(grouped):
         ordered = sorted(grouped[code], key=quality_key)
-        selected.extend(ordered[:limit])
-        if limit:
-            selected.extend(item for item in ordered[limit:] if is_protected(item))
+        protected = [item for item in ordered if is_protected(item)]
+        ordinary = [item for item in ordered if not is_protected(item)]
+        # Keep every historical/focus candidate in the discovery pool, then
+        # add the normal per-country top-N sample for broader exploration.
+        selected.extend(protected)
+        selected.extend(ordinary[:limit])
 
-    # A candidate can be protected and also appear in the ordinary top-N slice.
+    # Deduplicate addresses that may have been merged from several sources.
     unique: dict[str, dict[str, Any]] = {}
     for item in selected:
         ip = str(item.get("ip") or "")
         if ip:
             unique.setdefault(ip, item)
     return list(unique.values())
+
 
 def select_region_candidates(
     candidates: list[dict[str, Any]],
