@@ -336,3 +336,32 @@ def test_source_colo_hints_normalize_termux_region_codes():
     assert _source_colo_hints({"source_colos": ["CN-HKG", "SIN", "LAX"]}) == {"HKG", "SIN", "LAX"}
     assert _source_colo_hints({"source_colo": "NRT"}) == {"NRT"}
     assert _source_colo_hints({"source_colos": ["LAX"]}) == {"LAX"}
+
+
+
+def test_six_ipv6_measurements_split_two_focus_two_history_two_exploration():
+    from datetime import datetime, timezone
+    from src.china_probe import select_probe_targets
+
+    focus = [
+        {"ip": f"2606:4700:1::{index}", "priority_focus_region": True}
+        for index in range(1, 5)
+    ]
+    history = [
+        {"ip": f"2606:4700:2::{index}", "priority_history": True}
+        for index in range(1, 5)
+    ]
+    general = [
+        {"ip": f"2606:4700:3::{index}"}
+        for index in range(1, 5)
+    ]
+    selected = select_probe_targets(
+        focus + history + general, {},
+        datetime.min.replace(tzinfo=timezone.utc), 6
+    )
+
+    assert len(selected) == 6
+    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 2
+    assert sum(bool(item.get("priority_history")) for item in selected) == 2
+    assert sum(not item.get("priority_focus_region") and not item.get("priority_history")
+               for item in selected) == 2
