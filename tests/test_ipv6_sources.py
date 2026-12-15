@@ -123,3 +123,20 @@ def test_collect_ipv6_sources_are_isolated_and_previous_qualified_is_priority(mo
     }
     assert by_ip["2606:4700::6"]["source"] == ["previously_qualified"]
     assert "WeTest" in metadata["source_errors"]
+
+
+def test_parse_cfnew_catalog_ipv6_keeps_colo_hints_as_unverified_candidates():
+    items = ipv6_sources.parse_cfnew_catalog_ipv6({
+        "defaultIpv6": [
+            {"ip": "2606:4700:440e::7aa8:f6b", "isp": "电信", "colo": "SIN"},
+            {"ip": "2606:4700:8ca4::e69f:df23", "isp": "移动", "colo": "BOM"},
+            {"ip": "2606:4700:440e::7aa8:f6b", "isp": "电信", "colo": "SIN"},
+            {"ip": "2001:db8::1", "isp": "联通", "colo": "HKG"},
+            {"ip": "2606:4700:8ca4::e69f:df23", "isp": "联通", "colo": "BOM"},
+        ]
+    })
+    assert items == [
+        {"ip": "2606:4700:440e::7aa8:f6b", "source": "CFnew", "source_carrier": "CT", "source_colo": "SIN"},
+        {"ip": "2606:4700:8ca4::e69f:df23", "source": "CFnew", "source_carrier": "CM", "source_colo": "BOM"},
+        {"ip": "2606:4700:8ca4::e69f:df23", "source": "CFnew", "source_carrier": "CU", "source_colo": "BOM"},
+    ]
