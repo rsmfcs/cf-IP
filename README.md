@@ -21,7 +21,7 @@
 - WeTest 与官方网段候选去重；补充地址占用现有候选总上限，不额外放大每轮扫描规模。候选来源统计写入 `output/summary.json`，包括候选数、HTTP 初筛通过数、进入稳定性复测数、稳定性通过数及 CU+CM 合格数。
 - WeTest 页面显示的运营商、延迟、速度和数据中心信息仅作为来源参考，不作为本项目的合格证明；地区订阅标签继续以中国大陆探针观测到的 Cloudflare colo 结果为准。
 
-## 国内运营商验证规则
+## IPv6 候选来源补充\n\n- 增加 byJoey/cfnew-panel 发布的 preferred-catalog IPv6 地址作为候选发现来源，并保留其运营商/colo 提示用于探测排序。来源项目：[byJoey/cfnew-panel](https://github.com/byJoey/cfnew-panel)。这些数据仅作候选，不代表本项目实测结果，也不绕过 Cloudflare 官方网段校验及中国大陆移动、联通双网准入。\n\n## 国内运营商验证规则
 
 - 电信（CT）、联通（CU）、移动（CM）分别独立判断是否合格。
 - 某运营商至少需要 2 个不同的中国大陆探针 HTTPS 验证成功，且该运营商 TCP RTT 中位数不超过 300 ms。
