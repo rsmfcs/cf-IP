@@ -300,6 +300,34 @@ def test_focus_region_candidates_get_one_ipv6_exploration_slot():
     assert any(item["ip"] == "2606:4700::4" for item in selected)
     assert sum(bool(item.get("priority_focus_region")) for item in selected) == 1
 
+def test_ipv6_focus_region_gets_up_to_three_slots_without_displacing_exploration():
+    from datetime import datetime, timezone, timedelta
+    from src.china_probe import select_probe_targets
+
+    now = datetime(2026, 12, 15, tzinfo=timezone.utc)
+    focus = [
+        {"ip": f"2606:4700:1::{index}", "priority_focus_region": True,
+         "source_colos": ["HKG", "NRT", "KIX", "SIN"][index % 4]}
+        for index in range(1, 7)
+    ]
+    history = [
+        {"ip": f"2606:4700:2::{index}", "priority_history": True}
+        for index in range(1, 9)
+    ]
+    general = [
+        {"ip": f"2606:4700:3::{index}"}
+        for index in range(1, 9)
+    ]
+    selected = select_probe_targets(
+        focus + history + general, {}, now - timedelta(days=1), 12
+    )
+
+    assert len(selected) == 12
+    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 3
+    assert sum(bool(item.get("priority_history")) for item in selected) == 5
+    assert sum(not item.get("priority_focus_region") and not item.get("priority_history")
+               for item in selected) == 4
+
 
 def test_source_colo_hints_normalize_termux_region_codes():
     from src.china_probe import _source_colo_hints
