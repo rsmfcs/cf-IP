@@ -36,8 +36,9 @@ ISP_LOCATIONS = [
 ]
 GLOBALPING_CREDITS_PER_IP = PROBES_PER_ISP * len(ISP_LOCATIONS)
 GLOBALPING_SAFETY_RESERVE_CREDITS = 2
-# IPv4 runs first; reserve up to four complete IPv6 measurements (4 x 6 credits).
-IPV6_RESERVED_MEASUREMENTS = 4
+# IPv4 runs first; reserve up to six complete IPv6 measurements (6 x 6 credits).
+# This is a ceiling, not an unconditional spend: IPv6 still uses only affordable credits.
+IPV6_RESERVED_MEASUREMENTS = 6
 IPV6_RESERVED_CREDITS = IPV6_RESERVED_MEASUREMENTS * GLOBALPING_CREDITS_PER_IP
 
 # Cloudflare colo codes observed from mainland Globalping probes.
@@ -264,14 +265,14 @@ def select_probe_targets(
         return []
     key = lambda item: _probe_target_sort_key(item, last_tested, oldest)
 
-    # Reserve up to three measurements for HKG/NRT/KIX/SIN discovery.
-    # Keep at least three quarters of the budget for history and general exploration.
-    # Hints only affect scheduling; they never count as China carrier evidence.
+    # Reserve at most two measurements for HKG/NRT/KIX/SIN discovery.
+    # At the planned six-IP IPv6 budget, this gives two focus, two history and two
+    # general-exploration slots. Hints never count as China carrier evidence.
     focus = sorted(
         (item for item in candidates if item.get("priority_focus_region")),
         key=key,
     )
-    focus_quota = min(len(focus), min(3, budget // 4))
+    focus_quota = min(len(focus), min(2, budget // 3))
 
     remaining_budget = budget - focus_quota
     priority = sorted(
@@ -333,7 +334,7 @@ def probe_and_rank(
     budget_name = "CHINA_IPV6_PROBE_BUDGET" if ip_version == 6 else "CHINA_PROBE_BUDGET"
     default_budget = 12 if ip_version == 6 else DEFAULT_BUDGET
     configured_budget = max(0, min(30, int(os.getenv(budget_name, default_budget))))
-    # IPv4 runs first but must leave credits for one IPv6 measurement.
+    # IPv4 runs first but must leave credits for up to six IPv6 measurements.
     reserve_credits = GLOBALPING_SAFETY_RESERVE_CREDITS
     if ip_version == 4:
         reserve_credits += IPV6_RESERVED_CREDITS
