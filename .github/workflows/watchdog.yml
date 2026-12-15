@@ -2,8 +2,16 @@ name: CF-IP Scheduled Watchdog
 
 on:
   schedule:
-    # Check 30 minutes after the four-hour primary schedule.
+    # Backup check every 15 minutes if GitHub delays or drops a scheduled scan.
     - cron: "0,15,30,45 * * * *"
+  workflow_run:
+    # Re-check freshness immediately after any primary scan finishes.
+    workflows:
+      - "Update Cloudflare IPs (IPv4 + IPv6 China verified)"
+    types:
+      - completed
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
