@@ -167,10 +167,11 @@ def select_country_top_candidates(
     candidates: list[dict[str, Any]],
     per_country_limit: int = 50,
 ) -> list[dict[str, Any]]:
-    """Keep the best candidates per GeoIP country using measured quality fields.
+    """Keep strong candidates per GeoIP country without dropping protected IPv6 targets.
 
-    Missing GeoIP values are grouped as ZZ. Domestic probe evidence is deliberately
-    not used here as a substitute for fresh qualification.
+    GeoIP is only a coarse grouping hint. Previously qualified addresses and
+    HKG/NRT/KIX/SIN source-colo hints are retained even when a country exceeds
+    its ordinary top-N limit. All still require mainland carrier verification.
     """
     limit = max(0, int(per_country_limit))
     grouped: dict[str, list[dict[str, Any]]] = {}
@@ -178,16 +179,44 @@ def select_country_top_candidates(
         code = str(item.get("country_code") or "ZZ").strip().upper() or "ZZ"
         grouped.setdefault(code, []).append(item)
 
+    focus_codes = {"HKG", "NRT", "KIX", "SIN"}
+
+    def source_hints(item: dict[str, Any]) -> set[str]:
+        values = item.get("source_colos") or []
+        if isinstance(values, str):
+            values = [values]
+        if item.get("source_colo"):
+            values = [*values, item["source_colo"]]
+        return {
+            str(value).strip().upper()[-3:]
+            for value in values
+            if len(str(value).strip()) >= 3
+            and str(value).strip()[-3:].isalpha()
+        }
+
+    def is_protected(item: dict[str, Any]) -> bool:
+        sources = item.get("source") or []
+        if isinstance(sources, str):
+            sources = [sources]
+        return bool(
+            item.get("priority_history")
+            or "previously_qualified" in sources
+            or source_hints(item) & focus_codes
+        )
+
     def quality_key(item: dict[str, Any]) -> tuple[Any, ...]:
         score = item.get("score")
         success = item.get("success_rate")
         latency = item.get("latency_ms")
         jitter = item.get("jitter_ms")
         speed = item.get("speed_mbps")
+        sources = item.get("source") or []
+        if isinstance(sources, str):
+            sources = [sources]
         return (
+            0 if item.get("priority_history") or "previously_qualified" in sources else 1,
+            0 if source_hints(item) & focus_codes else 1,
             -float(score) if score is not None else 0.0,
-            0 if item.get("priority_history") or "previously_qualified" in (item.get("source") or []) else 1,
-            0 if set(str(value).upper() for value in (item.get("source_colos") or [])) & {"HKG", "NRT", "KIX", "SIN"} else 1,
             -float(success) if success is not None else 0.0,
             float(latency) if latency is not None else float("inf"),
             float(jitter) if jitter is not None else float("inf"),
@@ -197,9 +226,18 @@ def select_country_top_candidates(
 
     selected: list[dict[str, Any]] = []
     for code in sorted(grouped):
-        selected.extend(sorted(grouped[code], key=quality_key)[:limit])
-    return selected
+        ordered = sorted(grouped[code], key=quality_key)
+        selected.extend(ordered[:limit])
+        if limit:
+            selected.extend(item for item in ordered[limit:] if is_protected(item))
 
+    # A candidate can be protected and also appear in the ordinary top-N slice.
+    unique: dict[str, dict[str, Any]] = {}
+    for item in selected:
+        ip = str(item.get("ip") or "")
+        if ip:
+            unique.setdefault(ip, item)
+    return list(unique.values())
 
 def select_region_candidates(
     candidates: list[dict[str, Any]],
@@ -1631,7 +1669,7 @@ def main() -> None:
                     for reason in ("focus_region", "regional_history", "history_refresh", "general_exploration")
                 },
             },
-            "note": "IPv4 reserves up to four IPv6 measurements plus safety credits. IPv6 gives one available measurement to HKG/NRT/KIX/SIN hinted or historically observed candidates when budget permits; hints affect scheduling only and never bypass fresh mainland CU+CM verification.",
+            "note": "IPv4 reserves up to six IPv6 measurements plus safety credits. IPv6 allocates at most two available measurements to HKG/NRT/KIX/SIN hinted or historically observed candidates, with remaining slots split between history refresh and general exploration; hints affect scheduling only and never bypass mainland CU+CM verification.",
         }
 
     write_json(OUTPUT / "summary.json", summary)
