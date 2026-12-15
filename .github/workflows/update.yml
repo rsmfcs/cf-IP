@@ -4,10 +4,16 @@ on:
   push:
     branches:
       - main
-    paths-ignore:
-      - ".github/workflows/**"
+    # Run a full verification scan after code/config/workflow changes, but do
+    # not retrigger scans when the workflow publishes generated output files.
+    paths:
+      - ".github/workflows/update.yml"
+      - ".github/workflows/watchdog.yml"
+      - ".github/workflows/unit-tests.yml"
       - "src/**"
       - "tests/**"
+      - "config/**"
+      - "requirements.txt"
   schedule:
     # Primary scan: every four hours, staggered from the EPG schedule.
     - cron: "17 3-23/4 * * *"
