@@ -264,13 +264,14 @@ def select_probe_targets(
         return []
     key = lambda item: _probe_target_sort_key(item, last_tested, oldest)
 
-    # Reserve one measurement for HKG/NRT/KIX/SIN discovery when budget permits.
+    # Reserve up to three measurements for HKG/NRT/KIX/SIN discovery.
+    # Keep at least three quarters of the budget for history and general exploration.
     # Hints only affect scheduling; they never count as China carrier evidence.
     focus = sorted(
         (item for item in candidates if item.get("priority_focus_region")),
         key=key,
     )
-    focus_quota = min(len(focus), 1 if budget >= 2 else 0)
+    focus_quota = min(len(focus), min(3, budget // 4))
 
     remaining_budget = budget - focus_quota
     priority = sorted(
