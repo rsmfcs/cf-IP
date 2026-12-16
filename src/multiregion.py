@@ -465,9 +465,9 @@ def run():
                         if isinstance(item,dict) and item.get("probe_version")==PROBE_VERSION}
         for item in regional_cache.values():
             matching=[]
-            for probe in item.get("regional_probes",[]):
-                probe["colo_region"]=COLO_TO_REGION.get(probe.get("colo",""))
-                if probe["colo_region"]==probe.get("region"): matching.append(probe)
+            for probe_record in item.get("regional_probes",[]):
+                probe_record["colo_region"]=COLO_TO_REGION.get(probe_record.get("colo",""))
+                if probe_record["colo_region"]==probe_record.get("region"): matching.append(probe_record)
             item["regional_probes"]=matching
     except (OSError,ValueError):
         regional_cache={}
