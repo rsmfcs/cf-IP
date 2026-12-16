@@ -33,7 +33,7 @@ def test_regional_candidate_selection_balances_ip_families_and_skips_recent():
         {"ip":"2606:4700::3","version":6},
     ]
     local = [{"ip":"104.16.1.1","latency_ms":20,"ok":True}]
-    selected = select_regional_candidates(candidates,local,3,{"104.16.1.1":1000},now=2000)
+    selected = select_regional_candidates(candidates,local,3,{"104.16.1.1":1000},now=1000000)
     assert len(selected)==3
     assert sum(x["version"]==6 for x in selected)==1
     assert "104.16.1.1" not in {x["ip"] for x in selected}
