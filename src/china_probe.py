@@ -296,7 +296,24 @@ def select_probe_targets(
     )
     priority_quota = (remaining_budget + 1) // 2
     general_quota = remaining_budget - priority_quota
-    selected_focus = focus[:focus_quota]
+    # Spread scarce regional probes across distinct advertised Cloudflare colos
+    # before taking multiple candidates for the same colo. These are discovery
+    # hints only; the mainland CU+CM verification gate remains unchanged.
+    selected_focus: list[dict] = []
+    remaining_focus = list(focus)
+    for colo in ("HKG", "NRT", "KIX", "SIN"):
+        if len(selected_focus) >= focus_quota:
+            break
+        match = next(
+            (item for item in remaining_focus if colo in _source_colo_hints(item)),
+            None,
+        )
+        if match is not None:
+            selected_focus.append(match)
+            remaining_focus.remove(match)
+    if len(selected_focus) < focus_quota:
+        selected_focus.extend(remaining_focus[:focus_quota - len(selected_focus)])
+
     selected_priority = priority[:priority_quota]
     selected_general = general[:general_quota]
     if len(selected_priority) < priority_quota:
