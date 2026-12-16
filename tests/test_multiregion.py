@@ -33,7 +33,7 @@ def test_regional_candidate_selection_balances_ip_families_and_skips_recent():
         {"ip":"2606:4700::3","version":6},
     ]
     local = [{"ip":"104.16.1.1","version":4,"latency_ms":20,"ok":True}]
-    selected = select_regional_candidates(candidates,local,3,{"104.16.1.1":950000},now=1000000)
+    selected = select_regional_candidates(candidates,local,3,{"104.16.1.1":1950000},now=2000000)
     assert len(selected)==3
     assert sum(x["version"]==6 for x in selected)==1
     assert "104.16.1.1" not in {x["ip"] for x in selected}
@@ -50,7 +50,7 @@ def test_globalping_regional_scan_uses_https_trace_and_accepts_ipv6(monkeypatch)
     monkeypatch.setattr(scanner, "time", type("Clock", (), {
         "sleep": staticmethod(lambda seconds: None),
         "monotonic": staticmethod(lambda: 0),
-        "time": staticmethod(lambda: 1000000),
+        "time": staticmethod(lambda: 2000000),
     }))
     countries = ("HK","TW","JP","KR","SG","US")
     results = []
@@ -77,7 +77,7 @@ def test_regional_selection_keeps_exploration_slots_for_runner_failures():
     from src.multiregion import select_regional_candidates
     candidates=[{"ip":f"104.16.1.{i}","version":4} for i in range(1,5)]
     local=[{"ip":f"104.16.1.{i}","version":4,"latency_ms":i,"ok":True} for i in range(1,4)]
-    selected=select_regional_candidates(candidates,local,3,{},now=1000000)
+    selected=select_regional_candidates(candidates,local,3,{},now=2000000)
     selected_ips={x["ip"] for x in selected}
     assert len(selected)==3
     assert len(selected_ips & {x["ip"] for x in local})==2
@@ -101,7 +101,7 @@ def test_globalping_uses_anonymous_fallback_when_token_limits_are_forbidden(monk
     monkeypatch.setattr(scanner, "time", type("Clock", (), {
         "sleep": staticmethod(lambda seconds: None),
         "monotonic": staticmethod(lambda: 0),
-        "time": staticmethod(lambda: 1000000),
+        "time": staticmethod(lambda: 2000000),
     }))
     result={"status":"finished","results":[
         {"probe":{"country":"HK","asn":45102,"network":"Probe"},
@@ -119,7 +119,7 @@ def test_regional_candidate_selection_reserves_half_for_ipv6():
     from src.multiregion import select_regional_candidates
     candidates=([{"ip":f"104.16.2.{i}","version":4} for i in range(1,31)] +
                 [{"ip":f"2606:4700::{i}","version":6} for i in range(1,31)])
-    selected=select_regional_candidates(candidates,[],24,{},now=1000000)
+    selected=select_regional_candidates(candidates,[],24,{},now=2000000)
     assert len(selected)==24
     assert sum(x["version"]==6 for x in selected)==12
 
@@ -129,5 +129,5 @@ def test_cfnew_ipv6_sources_are_prioritized_for_regional_sampling():
     candidates=[{"ip":f"2606:4700::{i}","version":6,"sources":["official-cidr-sample"]} for i in range(1,20)]
     candidates.append({"ip":"2606:4700:83b3::53f4:e2ff","version":6,"sources":["CFnew"]})
     candidates.extend([{"ip":f"104.16.1.{i}","version":4,"sources":["official-cidr-sample"]} for i in range(1,20)])
-    selected=select_regional_candidates(candidates,[],6,{},now=1000000)
+    selected=select_regional_candidates(candidates,[],6,{},now=2000000)
     assert any(x["sources"]==["CFnew"] for x in selected if x["version"]==6)
