@@ -96,12 +96,12 @@ Cloudflare Anycast 的路由会随时间和地区变化。测试结果是本轮�
 
 本模块与主扫描流程隔离，不读取 `776771.xyz`，也不会自动把候选地址加入正式运营商订阅。
 
-- 工作流：`.github/workflows/multiregion.yml`，每 6 小时运行一次，另支持 Actions 手动触发；候选池固定保留 7 天，逐轮轮测，避免每天更换样本导致长期覆盖不足。
+- 工作流：`.github/workflows/multiregion.yml`，每 6 小时运行一次，另支持 Actions 手动触发；候选池固定保留 14 天，逐轮轮测，避免每天更换样本导致长期覆盖不足。
 - Cloudflare 候选引擎：`src/multiregion.py`，从官方 IPv4/IPv6 网段抽样，并合并 CFnew、WeTest 候选；本地先通过 TCP、证书校验 TLS 和 `/cdn-cgi/trace` HTTP 初筛。
-- 多区域验证：对初筛候选使用 Globalping 在香港、台湾、日本、韩国、新加坡、美国各选探针执行 TCP/443 测试；某个地区只有实际探针连通的 IP 才进入该地区文件。同一 IP 可以出现在多个地区，因为 Cloudflare 使用 Anycast。
-- Globalping 配额：优先使用仓库已有 `GLOBALPING_API_TOKEN`，为主扫描预留 216 次测试；Token 配额不足或限额接口拒绝时尝试独立匿名额度，并限制每轮候选数。每轮至少一半名额用于 IPv6，且每个地址族保留部分本地初筛未通过的探索名额；已测地址记录 7 天，候选池也固定保留 7 天，避免重复抽样。
-- 地区文件位于 `output/multiregion/`，文件名为 `hk-ipv4-candidates.txt`、`hk-ipv6-candidates.txt` 等；每行附带地区探针 TCP 延迟、丢包和本地 TLS 状态。完整探针 ASN、网络和逐 IP 延迟保存在 `regional-details.json`。这些文件按探针所在地区分类，不再用 GeoIP 国家代码冒充实际边缘位置。GeoIP 结果单独保存在 `output/multiregion/geoip/`。
+- 多区域验证：对初筛候选使用 Globalping 在香港、台湾、日本、韩国、新加坡、美国各选探针经候选 IP 请求 `https://www.cloudflare.com/cdn-cgi/trace`，必须返回 HTTP 200 并解析到 Cloudflare `colo` 才进入地区列表；同一 IP 可以出现在多个地区，因为 Cloudflare 使用 Anycast。
+- Globalping 配额：优先使用仓库已有 `GLOBALPING_API_TOKEN`，为主扫描预留 216 次测试；Token 配额不足或限额接口拒绝时尝试独立匿名额度，并限制每轮最多 12 个候选（每个候选在六个地区各测一次）。每轮至少一半名额用于 IPv6，且每个地址族保留部分本地初筛未通过的探索名额；已测地址、候选池和结果缓存保留 14 天，逐轮覆盖固定候选池。
+- 地区文件位于 `output/multiregion/`，文件名为 `hk-ipv4-candidates.txt`、`hk-ipv6-candidates.txt` 等；每行附带地区探针的 Cloudflare `colo`、HTTPS 请求耗时和本地 TLS 状态。完整探针 ASN、网络、colo 和逐 IP 耗时保存在 `regional-details.json`。这些文件按探针所在地区分类，不再用 GeoIP 国家代码冒充实际边缘位置。GeoIP 结果单独保存在 `output/multiregion/geoip/`。
 - 公共节点引擎：`src/public_node_scanner.py`，从 Kamaji 六地区公开节点库解析 VLESS/VMess 的 TLS 或明文 WebSocket 配置，提取服务器地址、SNI、Host 和路径，执行真实 WebSocket Upgrade 校验；只对 TLS 443 的本地合格节点做 Cloudflare 下载测速。Globalping 配额优先留给 Cloudflare 六地区候选扫描。
 - 公开节点地区备注仅是来源标签，不能证明真实机房位置；其结果与 Cloudflare IP 多区域探测分开保存。
-- 所有输出均为发现阶段候选。Globalping TCP/443 成功不等同于 TLS/WebSocket 成功，更不等同于中国大陆线路质量或运营商正式准入；正式订阅仍必须通过现有中国大陆多探针、移动/联通/电信验证门槛，不得因候选数量不足而降低标准。
+- 所有输出均为发现阶段候选。Globalping HTTPS trace 成功不等同于代理 WebSocket 成功，更不等同于中国大陆线路质量或运营商正式准入；正式订阅仍必须通过现有中国大陆多探针、移动/联通/电信验证门槛，不得因候选数量不足而降低标准。
 - Kamaji、CFnew、WeTest 等是可替换的公开候选来源，没有证据证明它们就是 776771.xyz 的直接上游。目标是复现多区域独立探测能力，而不是声称已查明对方的私有数据源。
