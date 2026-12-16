@@ -327,6 +327,17 @@ def select_probe_targets(
             selected_focus.append(match)
             remaining_focus.remove(match)
     if len(selected_focus) < focus_quota:
+        # Prefer a new advertised colo before repeating a colo already represented.
+        represented_colos = set().union(*(
+            _source_colo_hints(item) for item in selected_focus
+        )) if selected_focus else set()
+        for item in list(remaining_focus):
+            new_colos = _source_colo_hints(item) - represented_colos
+            if new_colos and len(selected_focus) < focus_quota:
+                selected_focus.append(item)
+                represented_colos.update(_source_colo_hints(item))
+                remaining_focus.remove(item)
+    if len(selected_focus) < focus_quota:
         selected_focus.extend(remaining_focus[:focus_quota - len(selected_focus)])
 
     selected_priority = priority[:priority_quota]
