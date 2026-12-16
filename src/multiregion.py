@@ -209,7 +209,7 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                 anonymous_remaining=globalping_remaining("")
                 if anonymous_remaining>=len(REGION_COUNTRIES):
                     active_token=""; remaining=anonymous_remaining; reserve=0
-                    budget=min(6,remaining//len(REGION_COUNTRIES))
+                    budget=min(12,remaining//len(REGION_COUNTRIES))
                     metadata["auth_mode"]="anonymous-fallback"
                 else:
                     metadata["reason"]="token quota lookup failed and anonymous quota is insufficient"
@@ -221,13 +221,13 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
             metadata["reason"]="quota lookup failed: "+type(exc).__name__+": "+str(exc)
             return {},metadata,[]
     reserve=GLOBALPING_RESERVE if active_token else 0
-    budget=min(6,max(0,(remaining-reserve)//len(REGION_COUNTRIES)))
+    budget=min(12,max(0,(remaining-reserve)//len(REGION_COUNTRIES)))
     if budget<=0 and active_token:
         try:
             anonymous_remaining=globalping_remaining("")
             if anonymous_remaining>=len(REGION_COUNTRIES):
                 active_token=""; remaining=anonymous_remaining; reserve=0
-                budget=min(6,remaining//len(REGION_COUNTRIES))
+                budget=min(12,remaining//len(REGION_COUNTRIES))
                 metadata["auth_mode"]="anonymous-fallback"
         except Exception:
             pass
@@ -251,7 +251,7 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
             pending.append((row,measurement_id))
         except Exception as exc:
             failures[row["ip"]]=type(exc).__name__+": "+str(exc)
-        time.sleep(6.0)
+        time.sleep(1.1)
 
     regional={}; tested=[]
     def wait_one(item):
@@ -278,8 +278,9 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                 except (TypeError,ValueError): status_code=0
                 raw_body=str(test.get("rawBody") or test.get("body") or "")
                 colo_match=re.search(r"(?m)^colo=([A-Z]{3})\s*$",raw_body)
-                if status_code!=200: continue
-                response_time=test.get("responseTime")
+                if status_code!=200 or not colo_match: continue
+                timings=test.get("timings") or {}
+                response_time=timings.get("total")
                 try: response_time=float(response_time) if response_time is not None else None
                 except (TypeError,ValueError): response_time=None
                 entry={"region":country,"colo":colo_match.group(1) if colo_match else "",
@@ -297,12 +298,12 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
 def regional_candidate_line(row,region):
     probe=next((item for item in row.get("regional_probes",[]) if item["region"]==region),{})
     latency=probe.get("latency_ms")
-    loss=probe.get("packet_loss")
     latency_text=f"{latency:.2f}" if isinstance(latency,(int,float)) else "NA"
-    loss_text=f"{loss:.1f}" if isinstance(loss,(int,float)) else "NA"
+    colo=probe.get("colo") or "NA"
+    status=probe.get("status_code") or "NA"
     sources=",".join(row.get("sources",[]))
-    return (f"{format_endpoint(row['ip'],PORT)}#probe={region};tcp_ms={latency_text};"
-            f"loss={loss_text};local_tls={int(row.get('local_probe_ok',False))};sources={sources}")
+    return (f"{format_endpoint(row['ip'],PORT)}#probe={region};colo={colo};https_ms={latency_text};"
+            f"status={status};local_tls={int(row.get('local_probe_ok',False))};sources={sources}")
 
 def publish(candidates,geo,meta,regional,local_by_ip):
     OUT.mkdir(parents=True,exist_ok=True)
@@ -347,8 +348,8 @@ def publish(candidates,geo,meta,regional,local_by_ip):
             probe=next((item for item in row.get("regional_probes",[]) if item["region"]==region),None)
             if probe:
                 details[region].append({"ip":row["ip"],"port":PORT,"version":row["version"],
-                    "latency_ms":probe.get("latency_ms"),"packet_loss":probe.get("packet_loss"),
-                    "probe_asn":probe.get("probe_asn"),"probe_network":probe.get("probe_network"),
+                    "latency_ms":probe.get("latency_ms"),"colo":probe.get("colo"),
+                    "status_code":probe.get("status_code"),"probe_asn":probe.get("probe_asn"),"probe_network":probe.get("probe_network"),
                     "local_tls_http_ok":row.get("local_probe_ok",False),"sources":row.get("sources",[])})
     (OUT/"regional-details.json").write_text(json.dumps(details,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     (OUT/"all-candidates.json").write_text(json.dumps(rows,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
@@ -482,11 +483,11 @@ def run():
           "regional_probe_cache":{"entries":len(regional_cache),
                                   "with_region_success":sum(bool(x.get("regional_probes")) for x in regional_cache.values()),
                                   "retention_days":7},
-          "region_method":"Globalping probes in HK/TW/JP/KR/SG/US must complete TCP/443 checks; region is the probe location, not GeoIP.",
-          "qualification":"REGIONAL_TCP_DISCOVERY_ONLY: remote TCP reachability is not a TLS/WebSocket test or China-carrier qualification.",
+          "region_method":"Globalping probes in HK/TW/JP/KR/SG/US must receive HTTP 200 from Cloudflare trace through each candidate IP; region is probe country and colo is Cloudflare edge code.",
+          "qualification":"REGIONAL_HTTPS_TRACE_DISCOVERY_ONLY: remote HTTPS/trace success is not a proxy WebSocket test or China-carrier qualification.",
           "notes":["Only global IPs inside official Cloudflare CIDRs are accepted.",
                    "Local runner additionally requires certificate-verified TLS and HTTP 200 from /cdn-cgi/trace.",
-                   "Regional lists contain only candidates that passed TCP/443 from a probe in that region.",
+                   "Regional lists contain only candidates that returned HTTP 200 from Cloudflare trace through a probe in that region; the actual Cloudflare colo is recorded.",
                    "GeoIP files are kept separately and are not used as a substitute for regional probes.",
                    "No 776771 endpoint or TXT file is queried.",
                    "Existing China Unicom/Mobile/Telecom probe rules remain mandatory before subscription use."]}
