@@ -179,8 +179,8 @@ def select_regional_candidates(candidates,local_alive,limit,tried_state,now=None
             if not remaining: break
     for version in (4,6):
         pool=groups[version]
-        alive=sorted((alive_by_ip[x["ip"]] for x in pool if x["ip"] in alive_by_ip),
-                     key=lambda x:(x.get("latency_ms",1e9),x["ip"]))
+        alive=sorted((x for x in pool if x["ip"] in alive_by_ip),
+                     key=lambda x:(alive_by_ip[x["ip"]].get("latency_ms",1e9),x["ip"]))
         alive_ips={x["ip"] for x in alive}
         other=[x for x in pool if x["ip"] not in alive_ips]
         rng.shuffle(other)
