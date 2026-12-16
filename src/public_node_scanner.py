@@ -21,9 +21,9 @@ FEEDS={
 }
 REGIONS=("HK","TW","JP","KR","SG","US")
 REGION_PATTERNS={
- "HK":r"\b(HK|HKG|HONG\s*KONG)\b","TW":r"\b(TW|TPE|TAIWAN)\b",
- "JP":r"\b(JP|JPN|NRT|KIX|JAPAN)\b","KR":r"\b(KR|KOR|ICN|KOREA)\b",
- "SG":r"\b(SG|SIN|SINGAPORE)\b","US":r"\b(US|USA|LAX|SJC|SEA|NYC|ORD|DFW|IAD|MIA|ATL|UNITED\s*STATES)\b"
+ "HK":r"\b(HK|HKG|HONG\s*KONG|香港)\b","TW":r"\b(TW|TPE|TAIWAN|台湾|台灣)\b",
+ "JP":r"\b(JP|JPN|NRT|KIX|JAPAN|日本)\b","KR":r"\b(KR|KOR|ICN|KOREA|韩国|韓國)\b",
+ "SG":r"\b(SG|SIN|SINGAPORE|新加坡)\b","US":r"\b(US|USA|LAX|SJC|SEA|NYC|ORD|DFW|IAD|MIA|ATL|UNITED\s*STATES|美国|美國)\b"
 }
 GEO_TO_REGION={x:x for x in REGIONS}
 WS_GUID="258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
@@ -189,12 +189,18 @@ def run():
   tested=speed_by.get((row["ip"],row["port"],row["sni"],row["path"]))
   if tested: row.update({k:v for k,v in tested.items() if k.startswith("speed_")})
   row["geo_country"]=geo.get(row["ip"],"")
-  row["region"]=GEO_TO_REGION.get(row["geo_country"]) or row["remark_region"]
-  row["region_basis"]="geoip" if row["geo_country"] in GEO_TO_REGION else ("remark-only" if row["remark_region"] else "unknown")
+  if row["geo_country"]:
+   row["region"]=GEO_TO_REGION.get(row["geo_country"],"")
+   row["region_basis"]="geoip" if row["region"] else "geoip-non-target"
+  else:
+   row["region"]=row["remark_region"]
+   row["region_basis"]="remark-only" if row["region"] else "unknown"
  OUT.mkdir(parents=True,exist_ok=True)
  counts={}
  for region in REGIONS:
   selected=[x for x in alive if x["region"]==region]
+  selected.sort(key=lambda x:(x.get("speed_mbps") is None,-x.get("speed_mbps",0),x["latency_ms"]))
+  selected=list({(x["ip"],x["port"]):x for x in reversed(selected)}.values())
   selected.sort(key=lambda x:(x.get("speed_mbps") is None,-x.get("speed_mbps",0),x["latency_ms"]))
   counts[region]={"total":len(selected),"geoip":sum(x["region_basis"]=="geoip" for x in selected),
                   "remark_only":sum(x["region_basis"]=="remark-only" for x in selected),
