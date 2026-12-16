@@ -21,9 +21,9 @@ FEEDS={
 }
 REGIONS=("HK","TW","JP","KR","SG","US")
 REGION_PATTERNS={
- "HK":r"\b(HK|HKG|HONG\s*KONG|香港)\b","TW":r"\b(TW|TPE|TAIWAN|台湾|台灣)\b",
- "JP":r"\b(JP|JPN|NRT|KIX|JAPAN|日本)\b","KR":r"\b(KR|KOR|ICN|KOREA|韩国|韓國)\b",
- "SG":r"\b(SG|SIN|SINGAPORE|新加坡)\b","US":r"\b(US|USA|LAX|SJC|SEA|NYC|ORD|DFW|IAD|MIA|ATL|UNITED\s*STATES|美国|美國)\b"
+ "HK":r"\b(HK|HKG|HONG\s*KONG)\b","TW":r"\b(TW|TPE|TAIWAN)\b",
+ "JP":r"\b(JP|JPN|NRT|KIX|JAPAN)\b","KR":r"\b(KR|KOR|ICN|KOREA)\b",
+ "SG":r"\b(SG|SIN|SINGAPORE)\b","US":r"\b(US|USA|LAX|SJC|SEA|NYC|ORD|DFW|IAD|MIA|ATL|UNITED\s*STATES)\b"
 }
 GEO_TO_REGION={x:x for x in REGIONS}
 WS_GUID="258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
@@ -47,6 +47,8 @@ def remark_region(remark):
  value=unquote(remark or "").upper()
  for region,pattern in REGION_PATTERNS.items():
   if re.search(pattern,value): return region
+ for region,terms in {"HK":("香港",),"TW":("台湾","台灣"),"JP":("日本",),"KR":("韩国","韓國"),"SG":("新加坡",),"US":("美国","美國")}.items():
+  if any(term in value for term in terms): return region
  return ""
 
 def parse_vless(text,source):
