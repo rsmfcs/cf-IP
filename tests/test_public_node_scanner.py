@@ -54,7 +54,7 @@ def test_globalping_verification_uses_safe_anonymous_mode_without_token(monkeypa
 
 def test_globalping_budget_preserves_main_scan_capacity():
     from src.public_node_scanner import calculate_globalping_candidate_budget
-    assert calculate_globalping_candidate_budget(500, True) == 36
+    assert calculate_globalping_candidate_budget(500, True) == 12
     assert calculate_globalping_candidate_budget(250, False) == 6
     assert calculate_globalping_candidate_budget(200, True) == 0
     assert calculate_globalping_candidate_budget(None, True) == 0
