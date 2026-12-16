@@ -564,3 +564,50 @@ def test_country_top_candidates_preserves_single_source_colo_hint():
         candidates + [hinted], per_country_limit=1
     )
     assert hinted["ip"] in {item["ip"] for item in selected}
+
+
+def test_ipv4_recovery_seeds_load_only_unexpired_global_addresses(tmp_path, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    import json
+
+    now = datetime(2026, 12, 16, 8, 0, tzinfo=timezone.utc)
+    path = tmp_path / "ipv4-qualified-seeds.json"
+    path.write_text(json.dumps({
+        "items": [
+            {"ip": "173.245.59.177", "expires_at": (now + timedelta(hours=1)).isoformat()},
+            {"ip": "192.0.2.1", "expires_at": (now + timedelta(hours=1)).isoformat()},
+            {"ip": "108.162.192.1", "expires_at": (now - timedelta(seconds=1)).isoformat()},
+            {"ip": "2606:4700::1", "expires_at": (now + timedelta(hours=1)).isoformat()},
+        ]
+    }), encoding="utf-8")
+    monkeypatch.setattr(main, "IPV4_RECOVERY_SEEDS_PATH", path)
+
+    assert main.load_ipv4_recovery_seeds(now) == ["173.245.59.177"]
+
+
+def test_ipv4_recovery_seed_expiry_tracks_last_domestic_evidence(tmp_path, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    import json
+
+    now = datetime(2026, 12, 16, 8, 0, tzinfo=timezone.utc)
+    path = tmp_path / "ipv4-qualified-seeds.json"
+    path.write_text(json.dumps({
+        "items": [
+            {"ip": "173.245.59.177", "expires_at": (now + timedelta(hours=24)).isoformat()},
+            {"ip": "108.162.192.1", "expires_at": (now + timedelta(hours=1)).isoformat()},
+        ]
+    }), encoding="utf-8")
+    monkeypatch.setattr(main, "IPV4_RECOVERY_SEEDS_PATH", path)
+
+    main.save_ipv4_recovery_seeds([
+        {
+            "ip": "173.245.59.177",
+            "china_mobile_unicom_qualified": True,
+            "china_evidence_age_hours": 2.0,
+        }
+    ], now)
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    expiries = {row["ip"]: row["expires_at"] for row in saved["items"]}
+
+    assert datetime.fromisoformat(expiries["173.245.59.177"]) == now + timedelta(hours=166)
+    assert "108.162.192.1" in expiries  # Keep prior evidence only until its original expiry.
