@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T10:08:19+00:00",
+  "generated_at": "2026-12-16T10:11:13+00:00",
   "scanner": "independent-multiregion-v2",
   "candidate_sources": [
     "Cloudflare official IPv4/IPv6 CIDRs",
@@ -21,30 +21,42 @@
     "enabled": true,
     "tested": 24,
     "reachable_by_region": {
-      "HK": 16,
-      "TW": 16,
-      "JP": 16,
-      "KR": 16,
-      "SG": 16,
-      "US": 16
+      "HK": 10,
+      "TW": 10,
+      "JP": 10,
+      "KR": 10,
+      "SG": 10,
+      "US": 10
     },
-    "auth_mode": "token",
+    "auth_mode": "anonymous-fallback",
     "failures": {
-      "2a06:98c4:57d:8af3:4c40:5fb1:269:ef1d": "no regional TCP/443 probe succeeded",
-      "2a06:98c7:7fb5:11f2:aaff:d1c3:2dce:2df0": "no regional TCP/443 probe succeeded",
-      "2a06:98c0:4cb9:8c29:f29:a0f6:ee32:528b": "no regional TCP/443 probe succeeded",
-      "2c0f:f248:56c4:a52b:bdba:a2b0:9fa2:fe04": "no regional TCP/443 probe succeeded",
-      "2a06:98c2:500c:88fd:b75c:d4d0:f1d7:4e69": "no regional TCP/443 probe succeeded",
-      "2405:8100:9294:eb08:aa99:1ec8:ecca:2fe7": "no regional TCP/443 probe succeeded",
-      "2a06:98c0:1408:537:45a8:be8d:9bdb:8a93": "no regional TCP/443 probe succeeded",
-      "2a06:98c5:6fad:32fb:c36a:78c3:815:f8c9": "no regional TCP/443 probe succeeded"
+      "104.20.115.105": "no regional TCP/443 probe succeeded",
+      "104.26.102.40": "no regional TCP/443 probe succeeded",
+      "172.70.140.49": "no regional TCP/443 probe succeeded",
+      "172.64.110.186": "no regional TCP/443 probe succeeded",
+      "172.64.54.2": "no regional TCP/443 probe succeeded",
+      "2405:b500:9add:f2f6:a6c3:e699:3f2b:60b1": "no regional TCP/443 probe succeeded",
+      "172.69.67.43": "no regional TCP/443 probe succeeded",
+      "2a06:98c2:f3d2:1df2:1af5:c8aa:312a:903e": "no regional TCP/443 probe succeeded",
+      "2a06:98c2:4849:94b3:ec03:400e:b526:7eed": "no regional TCP/443 probe succeeded",
+      "2c0f:f248:cc60:28cb:7ed7:e5b9:b224:5195": "no regional TCP/443 probe succeeded",
+      "2a06:98c0:405e:1b0c:e4a5:61e5:bbfa:1290": "no regional TCP/443 probe succeeded",
+      "2a06:98c7:c0b4:f2ae:4f81:9340:5764:38e6": "no regional TCP/443 probe succeeded",
+      "2a06:98c4:1449:412a:c1ee:2f31:68c1:a3c9": "no regional TCP/443 probe succeeded",
+      "2405:8100:9a9d:8c8:a57c:8de0:5903:4110": "no regional TCP/443 probe succeeded"
     },
-    "rate_limit_remaining": 365,
-    "reserved_for_main_scan": 216,
+    "rate_limit_remaining": 250,
+    "reserved_for_main_scan": 0,
     "candidate_budget": 24,
     "probes_per_candidate": 6,
+    "created": 24,
     "selected": 24,
-    "verified_ips": 16
+    "verified_ips": 10
+  },
+  "regional_probe_cache": {
+    "entries": 24,
+    "with_region_success": 10,
+    "retention_days": 7
   },
   "region_method": "Globalping probes in HK/TW/JP/KR/SG/US must complete TCP/443 checks; region is the probe location, not GeoIP.",
   "qualification": "REGIONAL_TCP_DISCOVERY_ONLY: remote TCP reachability is not a TLS/WebSocket test or China-carrier qualification.",
@@ -58,27 +70,27 @@
   ],
   "region_counts": {
     "HK": {
-      "ipv4": 16,
+      "ipv4": 10,
       "ipv6": 0
     },
     "TW": {
-      "ipv4": 16,
+      "ipv4": 10,
       "ipv6": 0
     },
     "JP": {
-      "ipv4": 16,
+      "ipv4": 10,
       "ipv6": 0
     },
     "KR": {
-      "ipv4": 16,
+      "ipv4": 10,
       "ipv6": 0
     },
     "SG": {
-      "ipv4": 16,
+      "ipv4": 10,
       "ipv6": 0
     },
     "US": {
-      "ipv4": 16,
+      "ipv4": 10,
       "ipv6": 0
     }
   },
