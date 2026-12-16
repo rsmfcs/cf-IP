@@ -262,7 +262,7 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                      "failures":dict(list(failures.items())[:30])})
     return regional,metadata,tested
 
-def publish(list(combined_candidates.values()),combined_geo,meta,combined_regional,local_by_ip):
+def publish(candidates,geo,meta,regional,local_by_ip):
     OUT.mkdir(parents=True,exist_ok=True)
     geo_dir=OUT/"geoip"
     geo_dir.mkdir(parents=True,exist_ok=True)
@@ -381,7 +381,7 @@ def run():
                    "GeoIP files are kept separately and are not used as a substitute for regional probes.",
                    "No 776771 endpoint or TXT file is queried.",
                    "Existing China Unicom/Mobile/Telecom probe rules remain mandatory before subscription use."]}
-    publish(candidates,geo,meta,regional,local_by_ip)
+    publish(list(combined_candidates.values()),combined_geo,meta,combined_regional,local_by_ip)
     print(json.dumps(meta,ensure_ascii=False,indent=2)); return 0
 
 if __name__=="__main__": raise SystemExit(run())
