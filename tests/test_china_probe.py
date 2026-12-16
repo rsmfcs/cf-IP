@@ -390,6 +390,6 @@ def test_region_subscriptions_require_qualified_mainland_observed_edge(tmp_path,
 
     assert counts == {"hk": 1, "us": 1, "jp": 0, "sg": 0}
     assert (tmp_path / "output/ipv4/regions/hk.txt").read_text(encoding="utf-8") == (
-        "198.51.100.1:443#中国香港-HKG\\n"
+        "198.51.100.1:443#中国香港-HKG\n"
     )
     assert (tmp_path / "output/ipv4/regions/jp.txt").read_text(encoding="utf-8") == ""
