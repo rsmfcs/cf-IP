@@ -70,3 +70,10 @@ def test_parse_html_escaped_vless_and_source_region():
     assert rows[0]["sni"] == "cdn.example.com"
     assert rows[0]["source_region"] == "HK"
     assert rows[0]["remark_region"] == "HK"
+
+
+def test_cloudflare_anycast_uses_regional_hint_not_geoip():
+    from src.public_node_scanner import classify_region
+    assert classify_region("US", "AS13335 Cloudflare, Inc.", "HK", "HK") == ("HK", "cloudflare-anycast-hint")
+    assert classify_region("JP", "AS64500 Example", "", "SG") == ("JP", "geoip")
+    assert classify_region("", "", "", "TW") == ("TW", "source-hint")
