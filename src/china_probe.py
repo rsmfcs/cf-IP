@@ -35,7 +35,7 @@ ISP_LOCATIONS = [
     {"country": "CN", "asn": 9808, "tags": ["eyeball-network"], "limit": PROBES_PER_ISP},
 ]
 GLOBALPING_CREDITS_PER_IP = PROBES_PER_ISP * len(ISP_LOCATIONS)
-GLOBALPING_SAFETY_RESERVE_CREDITS = 2
+GLOBALPING_SAFETY_RESERVE_CREDITS = 1  # Leave one credit unused, but allow a final complete six-probe IPv6 check.
 # IPv4 runs first; reserve up to six complete IPv6 measurements (6 x 6 credits).
 # This is a ceiling, not an unconditional spend: IPv6 still uses only affordable credits.
 IPV6_RESERVED_MEASUREMENTS = 6
