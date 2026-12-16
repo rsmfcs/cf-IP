@@ -339,7 +339,7 @@ def test_source_colo_hints_normalize_termux_region_codes():
 
 
 
-def test_six_ipv6_measurements_split_two_focus_two_history_two_exploration():
+def test_six_ipv6_measurements_prioritize_three_focus_and_preserve_other_categories():
     from datetime import datetime, timezone
     from src.china_probe import select_probe_targets
 
@@ -361,10 +361,10 @@ def test_six_ipv6_measurements_split_two_focus_two_history_two_exploration():
     )
 
     assert len(selected) == 6
-    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 2
+    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 3
     assert sum(bool(item.get("priority_history")) for item in selected) == 2
     assert sum(not item.get("priority_focus_region") and not item.get("priority_history")
-               for item in selected) == 2
+               for item in selected) == 1
 
 
 def test_region_subscriptions_require_qualified_mainland_observed_edge(tmp_path, monkeypatch):
@@ -426,3 +426,26 @@ def test_ipv6_focus_probe_slots_spread_across_distinct_region_hints():
     }
     assert len(selected_focus) == 4
     assert selected_colos == {"HKG", "NRT", "KIX", "SIN"}
+
+
+
+def test_ipv6_small_budget_reserves_half_for_regional_discovery():
+    from datetime import datetime, timezone
+    from src.china_probe import select_probe_targets
+
+    focus = [
+        {"ip": f"2606:4700:1::{index}", "priority_focus_region": True,
+         "source_colos": [colo]}
+        for index, colo in enumerate(("HKG", "NRT", "KIX", "SIN"), 1)
+    ]
+    history = [
+        {"ip": f"2606:4700:2::{index}", "priority_history": True}
+        for index in range(1, 5)
+    ]
+    general = [{"ip": f"2606:4700:3::{index}"} for index in range(1, 5)]
+    selected = select_probe_targets(
+        focus + history + general, {},
+        datetime.min.replace(tzinfo=timezone.utc), 7
+    )
+    assert len(selected) == 7
+    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 4
