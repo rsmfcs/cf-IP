@@ -45,6 +45,7 @@ COUNTRY_API_URL = "http://ip-api.com/batch?fields=status,countryCode,country,cit
 HOSTMONIT_API_URL = "https://api.hostmonit.com/get_optimization_ip"
 HOSTMONIT_API_KEY = "o1zrmHAF"
 WETEST_IPV4_URL = "https://www.wetest.vip/page/cloudflare/address_v4.html"
+CFNEW_PREFERRED_CATALOG_URL = "https://raw.githubusercontent.com/byJoey/cfnew-panel/preferred-data/preferred-catalog.json"
 
 
 def country_flag(country_code: str | None) -> str:
@@ -377,10 +378,17 @@ def enrich_colo_info(results: list[dict[str, Any]], config: dict[str, Any]) -> N
                 print(f"Cloudflare colo lookup failed for {item['ip']}: {type(exc).__name__}: {exc}")
 
 
-def subscription_line(item: dict[str, Any]) -> str:
+def subscription_line(
+    item: dict[str, Any], region_label_override: str | None = None
+) -> str:
     # Prefer the edge actually observed by mainland carrier probes; GeoIP is
     # only a fallback and must never be presented as proof of an edge location.
-    region = str(item.get("china_edge_region") or item.get("region_zh") or region_label(item))
+    region = str(
+        region_label_override
+        or item.get("china_edge_region")
+        or item.get("region_zh")
+        or region_label(item)
+    )
     address = str(item["ip"])
     endpoint = f"[{address}]" if ipaddress.ip_address(address).version == 6 else address
     return f"{endpoint}:{int(item.get('port', 443))}#{region}"
@@ -443,6 +451,71 @@ def fetch_wetest_ipv4(
     metadata["candidate_count"] = len(accepted)
     metadata["note"] = "WeTest addresses are candidate seeds only; all existing TCP/TLS/HTTP, stability, speed and mainland carrier gates still apply."
     return accepted, metadata
+
+
+def fetch_cfnew_ipv4(
+    networks: list[ipaddress._BaseNetwork],
+    timeout: float = 20.0,
+    max_candidates: int = 100,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Fetch CFnew IPv4 seeds, retaining source colo hints after official-CF validation."""
+    metadata: dict[str, Any] = {
+        "source": "CFnew",
+        "url": CFNEW_PREFERRED_CATALOG_URL,
+        "fetched_at": utc_now(),
+        "rows_parsed": 0,
+        "cloudflare_accepted": 0,
+        "rejected_non_cloudflare": 0,
+        "candidate_count": 0,
+        "source_colo_counts": {},
+        "quality_status": "source_candidate_unverified",
+    }
+    payload = json.loads(fetch_text(CFNEW_PREFERRED_CATALOG_URL, timeout=timeout))
+    rows = payload.get("defaultIpv4") if isinstance(payload, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError("CFnew catalog is missing the defaultIpv4 list")
+
+    merged: dict[str, dict[str, Any]] = {}
+    official_networks = [network for network in networks if network.version == 4]
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        try:
+            address = ipaddress.ip_address(str(row.get("ip") or "").strip())
+        except ValueError:
+            continue
+        if address.version != 4 or not address.is_global:
+            continue
+        metadata["rows_parsed"] += 1
+        if not any(address in network for network in official_networks):
+            metadata["rejected_non_cloudflare"] += 1
+            continue
+        ip = str(address)
+        item = merged.setdefault(ip, {
+            "ip": ip, "source": "CFnew", "source_colos": [], "source_carriers": [],
+        })
+        colo = str(row.get("colo") or "").strip().upper()
+        if len(colo) == 3 and colo.isascii() and colo.isalpha() and colo not in item["source_colos"]:
+            item["source_colos"].append(colo)
+        carrier_names = {"移动": "CM", "联通": "CU", "电信": "CT"}
+        raw_carrier = str(row.get("isp") or "").strip()
+        carrier = carrier_names.get(raw_carrier, raw_carrier if raw_carrier in ("CM", "CU", "CT") else "")
+        if carrier and carrier not in item["source_carriers"]:
+            item["source_carriers"].append(carrier)
+
+    candidates = list(merged.values())[:max(0, int(max_candidates))]
+    metadata["cloudflare_accepted"] = len(merged)
+    metadata["candidate_count"] = len(candidates)
+    metadata["source_colo_counts"] = {
+        code: sum(1 for item in candidates if code in item["source_colos"])
+        for code in sorted({code for item in candidates for code in item["source_colos"]})
+    }
+    metadata["note"] = (
+        "CFnew rows are unverified Cloudflare candidate seeds. Non-Cloudflare addresses "
+        "are rejected, source colo labels are scheduling hints only, and every candidate "
+        "must pass this project's TCP/TLS/HTTP, stability and mainland carrier gates."
+    )
+    return candidates, metadata
 
 
 def fetch_hostmonit_ipv6(timeout: float = 25.0) -> tuple[list[dict[str, Any]], dict[str, Any]]:
@@ -1203,39 +1276,59 @@ def write_json(path: Path, payload: Any) -> None:
     temp.replace(path)
 
 
-REGION_SUBSCRIPTION_CODES = {
-    "hk": ("中国香港",),
-    "us": ("美国",),
-    "jp": ("日本",),
-    "sg": ("新加坡",),
-}
+def _region_evidence_label(item: dict[str, Any], region_code: str) -> str:
+    """Return a region label only when mainland probes observed its colo at least twice."""
+    from .china_probe import REGION_COLO_GROUPS
+
+    label, colos = REGION_COLO_GROUPS[region_code]
+    probe = item.get("china_probe") or {}
+    counts = probe.get("colo_counts")
+    if isinstance(counts, dict):
+        matched = [
+            (int(counts.get(colo, 0) or 0), colo)
+            for colo in colos
+            if int(counts.get(colo, 0) or 0) >= 2
+        ]
+        if not matched:
+            return ""
+        _, best_colo = max(matched)
+        return f"{label}-{best_colo}"
+
+    # Compatibility for older tests or imported records that predate colo_counts.
+    edge_region = str(item.get("china_edge_region") or "")
+    return edge_region if edge_region.startswith(label) else ""
 
 
 def write_region_subscriptions(
     version: int, qualified_items: list[dict[str, Any]]
 ) -> dict[str, int]:
-    """Publish per-region lists using only mainland-observed, domestically qualified edges.
+    """Publish multi-region lists from corroborated mainland-observed Cloudflare colos.
 
-    GeoIP is deliberately not used as a fallback: Cloudflare Anycast IPs can be
-    geolocated far from the edge actually reached by mainland probes.
+    An Anycast address may appear in more than one region list when distinct
+    mainland probes observed each region at least twice. GeoIP is never used
+    as proof of the edge location.
     """
+    from .china_probe import REGION_COLO_GROUPS
+
     family = "ipv4" if version == 4 else "ipv6"
     region_dir = OUTPUT / family / "regions"
     region_dir.mkdir(parents=True, exist_ok=True)
     counts: dict[str, int] = {}
-    for code, labels in REGION_SUBSCRIPTION_CODES.items():
-        items = [
-            item for item in qualified_items
-            if item.get("china_mobile_unicom_qualified", item.get("china_qualified"))
-            and str(item.get("china_edge_region") or "").startswith(labels)
-        ]
-        items.sort(key=lambda item: (
-            float(item.get("china_median_rtt_ms") or item.get("median_latency_ms")
-                  or item.get("latency_ms") or 999999),
-            -float(item.get("score") or 0),
-            str(item.get("ip") or ""),
+    for code in REGION_COLO_GROUPS:
+        items: list[tuple[dict[str, Any], str]] = []
+        for item in qualified_items:
+            if not item.get("china_mobile_unicom_qualified", item.get("china_qualified")):
+                continue
+            observed_label = _region_evidence_label(item, code)
+            if observed_label:
+                items.append((item, observed_label))
+        items.sort(key=lambda pair: (
+            float(pair[0].get("china_median_rtt_ms") or pair[0].get("median_latency_ms")
+                  or pair[0].get("latency_ms") or 999999),
+            -float(pair[0].get("score") or 0),
+            str(pair[0].get("ip") or ""),
         ))
-        payload = "\n".join(subscription_line(item) for item in items)
+        payload = "\n".join(subscription_line(item, region_label_override=label) for item, label in items)
         if payload:
             payload += "\n"
         (region_dir / f"{code}.txt").write_text(payload, encoding="utf-8")
@@ -1243,7 +1336,9 @@ def write_region_subscriptions(
     write_json(region_dir / "metadata.json", {
         "ip_version": version,
         "qualification": "China Mobile + China Unicom",
-        "region_evidence": "mainland-observed Cloudflare colo (at least two observations)",
+        "region_evidence": "Cloudflare colo observed by distinct mainland probes",
+        "minimum_distinct_probe_observations_per_region": 2,
+        "multi_region_membership": True,
         "counts": counts,
     })
     return counts
@@ -1355,20 +1450,40 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
             "note": "WeTest failure is isolated; official Cloudflare range scanning continues.",
         }
         print(f"WeTest IPv4 source unavailable; continue official scan: {type(exc).__name__}: {exc}")
+    try:
+        cfnew_ipv4_items, cfnew_ipv4_metadata = fetch_cfnew_ipv4(networks)
+        print("CFnew IPv4 source: " + json.dumps(cfnew_ipv4_metadata, ensure_ascii=False))
+    except Exception as exc:
+        cfnew_ipv4_items = []
+        cfnew_ipv4_metadata = {
+            "source": "CFnew", "url": CFNEW_PREFERRED_CATALOG_URL, "fetched_at": utc_now(),
+            "candidate_count": 0, "status": "source_failed",
+            "error": f"{type(exc).__name__}: {exc}",
+            "note": "CFnew failure is isolated; official Cloudflare range scanning continues.",
+        }
+        print(f"CFnew IPv4 source unavailable; continue official scan: {type(exc).__name__}: {exc}")
+    cfnew_ipv4_ips = [str(item["ip"]) for item in cfnew_ipv4_items]
     candidates = candidate_ips(
         networks,
         int(scan["max_candidates_per_family"]),
         int(scan["samples_per_network"]),
         scan.get("priority_ipv4_networks", []),
         int(scan.get("priority_samples_per_network", 300)),
-        extra_candidates=wetest_ips,
+        extra_candidates=wetest_ips + cfnew_ipv4_ips,
     )
     custom_seed_set = {str(ip) for ip in scan.get("custom_ipv4", [])}
     wetest_seed_set = set(wetest_ips)
+    cfnew_seed_set = set(cfnew_ipv4_ips)
     candidate_source_ips = {
         "cloudflare_official_ranges": set(candidates),
         "custom_ipv4": custom_seed_set.intersection(candidates),
         "WeTest": wetest_seed_set.intersection(candidates),
+        "CFnew": cfnew_seed_set.intersection(candidates),
+    }
+    candidate_source_colos = {
+        ip: list(item.get("source_colos") or [])
+        for item in cfnew_ipv4_items
+        for ip in [str(item["ip"])]
     }
     print(
         f"IPv4: {len(networks)} networks, {len(candidates)} candidate addresses "
@@ -1395,7 +1510,7 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         int(scan.get("region_fallback_candidates", 60)),
         scan.get("priority_ipv4_networks", []),
         int(scan.get("priority_region_candidates_per_network", 30)),
-        list(custom_seed_set | wetest_seed_set),
+        list(custom_seed_set | wetest_seed_set | cfnew_seed_set),
         int(scan.get("region_exploration_candidates", 120)),
     )
     geo_by_ip = {str(item["ip"]): item for item in geo_candidates}
@@ -1437,8 +1552,9 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
                     item["city"] = geo.get("city", "")
                     item["region_zh"] = geo.get("region_zh", "未知地区")
                     address = ipaddress.ip_address(str(item["ip"]))
-                    item["priority_seed"] = str(item["ip"]) in (custom_seed_set | wetest_seed_set)
+                    item["priority_seed"] = str(item["ip"]) in (custom_seed_set | wetest_seed_set | cfnew_seed_set)
                     item["candidate_sources"] = [name for name, ips in candidate_source_ips.items() if str(item["ip"]) in ips]
+                    item["source_colos"] = candidate_source_colos.get(str(item["ip"]), [])
                     item["priority_ipv4"] = any(
                         address in ipaddress.ip_network(value, strict=False)
                         for value in scan.get("priority_ipv4_networks", [])
@@ -1535,6 +1651,7 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
             for name, ips in candidate_source_ips.items()
         },
         "wetest_source": wetest_metadata,
+        "cfnew_ipv4_source": cfnew_ipv4_metadata,
         "preliminary_pass_count": len(preliminary),
         "tcp_tls_http_pass_count": len(preliminary),
         "usable_count": len(results),
@@ -1560,7 +1677,7 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         "colo_counts": colo_counts,
         "china_probe_edge_region_counts": china_edge_region_counts,
         "china_probe_edge_region_qualified_counts": china_edge_region_qualified_counts,
-        "geoip_note": "GeoIP is approximate; subscription HK/US labels require corroborated colo observations from mainland China probes.",
+        "geoip_note": "GeoIP is approximate; all six region subscriptions require at least two distinct mainland-probe observations of a matching Cloudflare colo. One Anycast IP may appear in multiple region files when routes differ.",
         "top_ip": next((item["ip"] for item in ranked if item.get("china_qualified")), None),
         "failure_reasons": failure_reasons,
         "output_dir": "output/ipv4/",
@@ -1636,17 +1753,18 @@ def main() -> None:
         for candidate in ipv6_candidates:
             candidate["priority_history"] = "previously_qualified" in candidate.get("source", [])
         ipv6_metadata["hostmonit"] = hostmonit_metadata
+        from .china_probe import FOCUS_COLO_CODES
         ipv6_metadata["source_colo_hint_counts"] = {
             code: sum(
                 1 for candidate in ipv6_candidates
                 if code in set(str(value).upper() for value in (candidate.get("source_colos") or []))
             )
-            for code in ("HKG", "NRT", "KIX", "SIN", "LAX", "SJC")
+            for code in sorted(FOCUS_COLO_CODES)
         }
         ipv6_metadata["focus_region_candidate_count"] = sum(
             1 for candidate in ipv6_candidates
             if set(str(value).upper() for value in (candidate.get("source_colos") or []))
-            & {"HKG", "NRT", "KIX", "SIN"}
+            & FOCUS_COLO_CODES
         )
         enrich_country_info(ipv6_candidates)
         ipv6_country_candidates = select_country_top_candidates(
@@ -1728,7 +1846,7 @@ def main() -> None:
                     for reason in ("focus_region", "regional_history", "history_refresh", "general_exploration")
                 },
             },
-            "note": "IPv4 reserves up to six IPv6 measurements plus safety credits. IPv6 allocates up to four available measurements to HKG/NRT/KIX/SIN hinted or historically observed candidates when the probe budget is 12 (up to two when the budget is six), with remaining slots split between history refresh and general exploration; hints affect scheduling only and never bypass mainland CU+CM verification.",
+            "note": "IPv4 reserves up to six IPv6 measurements plus safety credits. IPv6 rotates up to four available measurements across HK/TW/JP/KR/SG/US source-colo hints or mainland-observed history; hints affect scheduling only and never bypass mainland CU+CM verification.",
         }
 
     write_json(OUTPUT / "summary.json", summary)
