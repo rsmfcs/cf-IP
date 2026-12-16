@@ -51,11 +51,27 @@ US_COLO_CODES = {
     "PHX", "PIT", "RDU", "SAN", "SAT", "SDF", "SEA", "SFO", "SJC",
     "SLC", "SMF", "STL", "TPA", "TUL",
 }
-JAPAN_COLO_CODES = {"NRT", "KIX"}
+TAIWAN_COLO_CODES = {"TPE", "KHH"}
+JAPAN_COLO_CODES = {"NRT", "KIX", "FUK", "OKA"}
+KOREA_COLO_CODES = {"ICN"}
 SINGAPORE_COLO_CODES = {"SIN"}
-# Focus discovery on the user's target Asia-Pacific edges. US remains a valid
-# target region, but already has broad representation in current results.
-FOCUS_COLO_CODES = {"HKG", "NRT", "KIX", "SIN"}
+
+# Region subscriptions use Cloudflare colo evidence observed by mainland
+# probes. One address may legitimately appear in more than one region file
+# when different mainland routes reach different Cloudflare edges.
+REGION_COLO_GROUPS = {
+    "hk": ("中国香港", frozenset({"HKG"})),
+    "tw": ("中国台湾", frozenset(TAIWAN_COLO_CODES)),
+    "jp": ("日本", frozenset(JAPAN_COLO_CODES)),
+    "kr": ("韩国", frozenset(KOREA_COLO_CODES)),
+    "sg": ("新加坡", frozenset(SINGAPORE_COLO_CODES)),
+    "us": ("美国", frozenset(US_COLO_CODES)),
+}
+FOCUS_REGION_GROUPS = tuple(
+    (region, values[1]) for region, values in REGION_COLO_GROUPS.items()
+)
+FOCUS_COLO_CODES = set().union(*(codes for _, codes in FOCUS_REGION_GROUPS))
+TARGET_COLO_CODES = FOCUS_COLO_CODES
 
 
 def _source_colo_hints(item: dict) -> set[str]:
@@ -77,22 +93,17 @@ def _source_colo_hints(item: dict) -> set[str]:
 
 
 def _edge_region_from_colos(colo_counts: dict[str, int]) -> str:
-    """Classify the strongest corroborated Cloudflare colo seen by mainland probes."""
+    """Return the dominant corroborated region for the legacy single-label field."""
     counts = {str(code).upper(): int(count) for code, count in colo_counts.items()}
     candidates: list[tuple[int, int, str]] = []
-    if counts.get("HKG", 0) >= 2:
-        candidates.append((counts["HKG"], 0, "中国香港-HKG"))
-    for code in JAPAN_COLO_CODES:
-        if counts.get(code, 0) >= 2:
-            candidates.append((counts[code], 1, f"日本-{code}"))
-    if counts.get("SIN", 0) >= 2:
-        candidates.append((counts["SIN"], 2, "新加坡-SIN"))
-    for code in US_COLO_CODES:
-        if counts.get(code, 0) >= 2:
-            candidates.append((counts[code], 3, f"美国-{code}"))
+    for priority, (label, colos) in enumerate(REGION_COLO_GROUPS.values()):
+        matches = [(counts.get(code, 0), code) for code in colos if counts.get(code, 0) >= 2]
+        if matches:
+            count, code = max(matches)
+            candidates.append((count, -priority, f"{label}-{code}"))
     if not candidates:
         return ""
-    return max(candidates, key=lambda row: (row[0], -row[1], row[2]))[2]
+    return max(candidates, key=lambda row: (row[0], row[1], row[2]))[2]
 
 
 def calculate_probe_budget(remaining_credits: int, configured_budget: int, reserve_credits: int = 2) -> int:
@@ -257,7 +268,8 @@ def _probe_target_sort_key(item: dict, last_tested: dict, oldest: datetime) -> t
 
 
 def select_probe_targets(
-    candidates: list[dict], last_tested: dict, oldest: datetime, budget: int
+    candidates: list[dict], last_tested: dict, oldest: datetime, budget: int,
+    region_cursor: int = 0,
 ) -> list[dict]:
     """Balance historical refresh, focus-region discovery and general exploration."""
     budget = max(0, int(budget))
@@ -265,17 +277,14 @@ def select_probe_targets(
         return []
     key = lambda item: _probe_target_sort_key(item, last_tested, oldest)
 
-    # Reserve up to four measurements for HKG/NRT/KIX/SIN discovery.
-    # This keeps the six-IP budget split 2/2/2, while a 12-IP budget becomes
-    # 4 focus / 4 history-priority / 4 general exploration. Hints never qualify
-    # an address; all candidates still need the same mainland CU+CM evidence.
+    # Reserve up to four measurements for regional discovery, rotating through
+    # HK, TW, JP, KR, SG and US so fixed iteration order cannot starve later regions.
+    # Hints only affect scheduling; all candidates still need the unchanged
+    # mainland CU+CM verification gate.
     focus = sorted(
         (item for item in candidates if item.get("priority_focus_region")),
         key=key,
     )
-    # Regional discovery is the main IPv6 bottleneck. When candidates exist,
-    # devote roughly half of a small IPv6 budget to distinct target colos;
-    # larger budgets retain the four-slot cap to preserve history/general refresh.
     focus_quota = min(len(focus), min(4, max(2, (budget + 1) // 2)))
 
     remaining_budget = budget - focus_quota
@@ -304,11 +313,14 @@ def select_probe_targets(
     # hints only; the mainland CU+CM verification gate remains unchanged.
     selected_focus: list[dict] = []
     remaining_focus = list(focus)
-    for colo in ("HKG", "NRT", "KIX", "SIN"):
+    groups = FOCUS_REGION_GROUPS
+    offset = int(region_cursor) % len(groups)
+    rotated_groups = groups[offset:] + groups[:offset]
+    for _, region_colos in rotated_groups:
         if len(selected_focus) >= focus_quota:
             break
         match = next(
-            (item for item in remaining_focus if colo in _source_colo_hints(item)),
+            (item for item in remaining_focus if _source_colo_hints(item) & region_colos),
             None,
         )
         if match is not None:
@@ -400,7 +412,7 @@ def probe_and_rank(
         oldest = datetime.min.replace(tzinfo=timezone.utc)
         # Promote addresses whose recent mainland probes actually reached
         # target Cloudflare edges. GeoIP labels are deliberately not used here.
-        target_colos = US_COLO_CODES | JAPAN_COLO_CODES | SINGAPORE_COLO_CODES | {"HKG"}
+        target_colos = TARGET_COLO_CODES
         focus_history_ips = {
             str(row.get("ip")) for row in records
             if row.get("ok") and str(row.get("colo") or "").upper() in FOCUS_COLO_CODES
@@ -418,7 +430,10 @@ def probe_and_rank(
             candidate["priority_focus_region"] = (
                 ip in focus_history_ips or bool(source_hints & FOCUS_COLO_CODES)
             )
-        targets = select_probe_targets(window, last_tested, oldest, budget)
+        region_cursor = int(history.get("region_cursor") or 0)
+        targets = select_probe_targets(
+            window, last_tested, oldest, budget, region_cursor=region_cursor
+        )
         selected_ids = {str(item.get("ip")) for item in targets}
         for candidate in window:
             candidate["china_probe_selected_this_run"] = str(candidate.get("ip")) in selected_ids
@@ -462,6 +477,10 @@ def probe_and_rank(
                     break
         records = (fresh + records)[:6000]
         history["cursor"] = cursor + len(targets)
+        selected_focus_count = sum(1 for item in targets if item.get("priority_focus_region"))
+        history["region_cursor"] = (
+            region_cursor + max(1, selected_focus_count)
+        ) % len(FOCUS_REGION_GROUPS)
         history["updated_at"] = now.isoformat(timespec="seconds")
         history["records"] = records
         _save_history(history_path, history)
