@@ -324,17 +324,45 @@ def publish(candidates,geo,meta,regional,local_by_ip):
     (OUT/"summary.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
 
 def run():
-    now=datetime.now(timezone.utc); ranges=official_ranges()
-    count=int(os.getenv("MULTIREGION_SAMPLES_PER_FAMILY","800")); rows=[]
-    for version in (4,6):
-        rows.extend({"ip":ip,"source":"official-cidr-sample"} for ip in
-                     sample_ranges(ranges[version],count,int(now.strftime("%Y%m%d"))+version))
-    errors={}
-    try: rows.extend(parse_cfnew(json.loads(fetch(CFNEW).decode())))
-    except Exception as e: errors["CFnew"]=f"{type(e).__name__}: {e}"
-    try: rows.extend(parse_wetest_v4(fetch(WETEST).decode("utf-8","replace")))
-    except Exception as e: errors["WeTest"]=f"{type(e).__name__}: {e}"
-    candidates=merge(rows,ranges); print(f"CIDR-validated candidates: {len(candidates)}")
+    now=datetime.now(timezone.utc)
+    OUT.mkdir(parents=True,exist_ok=True)
+    pool_path=OUT/"candidate-pool.json"
+    count=int(os.getenv("MULTIREGION_SAMPLES_PER_FAMILY","300"))
+    errors={}; candidates=None; source_counts={}; pool_reused=False
+    pool_generated_at=""
+    try:
+        pool=json.loads(pool_path.read_text(encoding="utf-8"))
+        generated=datetime.fromisoformat(pool.get("generated_at",""))
+        if generated.tzinfo is None: generated=generated.replace(tzinfo=timezone.utc)
+        if 0 <= (now-generated).total_seconds() <= 7*86400 and isinstance(pool.get("candidates"),list) and pool["candidates"]:
+            candidates=pool["candidates"]
+            count=int(pool.get("sampled_per_family",count))
+            errors=pool.get("source_errors",{})
+            source_counts=pool.get("source_candidate_counts",{})
+            pool_generated_at=pool.get("generated_at","")
+            pool_reused=True
+    except (OSError,ValueError,TypeError):
+        pass
+    if candidates is None:
+        ranges=official_ranges(); rows=[]
+        for version in (4,6):
+            rows.extend({"ip":ip,"source":"official-cidr-sample"} for ip in
+                         sample_ranges(ranges[version],count,int(now.strftime("%Y%m%d"))+version))
+        try: rows.extend(parse_cfnew(json.loads(fetch(CFNEW).decode())))
+        except Exception as e: errors["CFnew"]=f"{type(e).__name__}: {e}"
+        try: rows.extend(parse_wetest_v4(fetch(WETEST).decode("utf-8","replace")))
+        except Exception as e: errors["WeTest"]=f"{type(e).__name__}: {e}"
+        candidates=merge(rows,ranges)
+        for item in candidates:
+            for source in item["sources"]: source_counts[source]=source_counts.get(source,0)+1
+        pool_generated_at=now.isoformat(timespec="seconds")
+        pool_path.write_text(json.dumps({"generated_at":pool_generated_at,
+                                         "sampled_per_family":count,
+                                         "source_errors":errors,
+                                         "source_candidate_counts":source_counts,
+                                         "candidates":candidates},
+                                        ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    print(f"CIDR-validated candidates: {len(candidates)}; pool reused={pool_reused}")
     checked=[]
     with concurrent.futures.ThreadPoolExecutor(max_workers=int(os.getenv("MULTIREGION_WORKERS","100"))) as pool:
         futures=[pool.submit(probe,x,float(os.getenv("MULTIREGION_TIMEOUT","3.5"))) for x in candidates]
@@ -387,7 +415,8 @@ def run():
 
     meta={"generated_at":datetime.now(timezone.utc).isoformat(timespec="seconds"),
           "scanner":"independent-multiregion-v2","candidate_sources":["Cloudflare official IPv4/IPv6 CIDRs","CFnew preferred catalog","WeTest IPv4 page"],
-          "source_errors":errors,"source_candidate_counts":source_counts,"sampled_per_family":count,
+          "source_errors":errors,"source_candidate_counts":source_counts,"sampled_per_family":count,"candidate_pool_generated_at":pool_generated_at,
+          "candidate_pool_reused":pool_reused,
           "candidate_count":len(candidates),"local_tls_http_verified":len(alive),
           "local_probe_failed":len(candidates)-len(alive),"geoip_count":len(geo),
           "regional_probe":regional_meta,
