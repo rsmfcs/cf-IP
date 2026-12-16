@@ -249,8 +249,12 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
             if result is None:
                 failures[row["ip"]]="TimeoutError: measurement timed out"
                 continue
+            result_items=result.get("results",[])
+            if not result_items:
+                failures[row["ip"]]="measurement completed without regional probe results"
+                continue
             tested.append(row["ip"]); regional[row["ip"]]=[]
-            for item in result.get("results",[]):
+            for item in result_items:
                 probe=item.get("probe") or {}
                 test=item.get("result") or {}
                 country=str(probe.get("country") or "").upper()
