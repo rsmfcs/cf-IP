@@ -121,6 +121,24 @@ def geo_lookup(rows):
 
 GLOBALPING_API="https://api.globalping.io/v1"
 REGION_COUNTRIES=("HK","TW","JP","KR","SG","US")
+
+COLO_TO_REGION={
+    "HKG":"HK",
+    "TPE":"TW","KHH":"TW",
+    "NRT":"JP","KIX":"JP",
+    "ICN":"KR",
+    "SIN":"SG",
+    "ATL":"US","AUS":"US","BNA":"US","BOS":"US","BUF":"US","BWI":"US",
+    "CHS":"US","CLE":"US","CLT":"US","CMH":"US","CVG":"US","DAL":"US",
+    "DEN":"US","DFW":"US","DTW":"US","EWR":"US","FLL":"US","HNL":"US",
+    "HOU":"US","IAD":"US","IAH":"US","IND":"US","JAX":"US","JFK":"US",
+    "LAS":"US","LAX":"US","MCI":"US","MCO":"US","MIA":"US","MKE":"US",
+    "MSP":"US","MSY":"US","NYC":"US","OAK":"US","OKC":"US","OMA":"US",
+    "ONT":"US","ORD":"US","ORF":"US","PDX":"US","PHL":"US","PHX":"US",
+    "PIT":"US","RDU":"US","RIC":"US","SAN":"US","SAT":"US","SDF":"US",
+    "SEA":"US","SFO":"US","SJC":"US","SLC":"US","SMF":"US","STL":"US",
+    "TPA":"US"
+}
 GLOBALPING_RESERVE=216
 PROBE_VERSION="https-trace-v1"
 
@@ -209,6 +227,8 @@ def select_regional_candidates(candidates,local_alive,limit,tried_state,now=None
 
 def globalping_regional_scan(candidates,local_alive,tried_state,token):
     metadata={"enabled":False,"tested":0,"reachable_by_region":{r:0 for r in REGIONS},
+              "http_reachable_by_probe_region":{r:0 for r in REGIONS},
+              "colo_mismatches":{},
               "auth_mode":"token" if token else "anonymous","failures":{}}
     active_token=token
     try:
@@ -293,13 +313,20 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                 response_time=timings.get("total")
                 try: response_time=float(response_time) if response_time is not None else None
                 except (TypeError,ValueError): response_time=None
-                entry={"region":country,"colo":colo_match.group(1) if colo_match else "",
+                colo=colo_match.group(1)
+                colo_region=COLO_TO_REGION.get(colo)
+                metadata["http_reachable_by_probe_region"][country]+=1
+                if colo_region!=country:
+                    mismatch_key=country+"->"+colo
+                    metadata["colo_mismatches"][mismatch_key]=metadata["colo_mismatches"].get(mismatch_key,0)+1
+                    continue
+                entry={"region":country,"colo":colo,"colo_region":colo_region,
                        "probe_asn":probe.get("asn"),"probe_network":probe.get("network"),
                        "latency_ms":response_time,"status_code":status_code}
                 regional[row["ip"]].append(entry)
                 metadata["reachable_by_region"][country]+=1
             if not regional[row["ip"]]:
-                failures[row["ip"]]="no regional HTTPS /cdn-cgi/trace probe succeeded"
+                failures[row["ip"]]="no regional HTTPS trace with a matching Cloudflare colo"
     metadata.update({"enabled":True,"created":len(pending),"tested":len(tested),
                      "selected":len(selected),"verified_ips":sum(bool(v) for v in regional.values()),
                      "failures":dict(list(failures.items())[:30])})
