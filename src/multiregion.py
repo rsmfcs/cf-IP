@@ -294,7 +294,7 @@ def publish(candidates,geo,meta,regional,local_by_ip):
                 min((p["latency_ms"] for p in x["regional_probes"] if p["region"]==region and p["latency_ms"] is not None),default=1e9),
                 x["ip"]))
             (OUT/f"{region.lower()}-ipv{version}-candidates.txt").write_text(
-                "".join(f"{x['ip']}:{PORT}#probe={region};local_tls={int(x['local_probe_ok'])};sources={','.join(x['sources'])}\n" for x in bucket),
+                "".join(f"{format_endpoint(x['ip'],PORT)}#probe={region};local_tls={int(x['local_probe_ok'])};sources={','.join(x['sources'])}\n" for x in bucket),
                 encoding="utf-8")
         geo_bucket=[x for x in rows if x["geo_country"]==region]
         meta["geoip_region_counts"][region]={
@@ -303,7 +303,7 @@ def publish(candidates,geo,meta,regional,local_by_ip):
         for version in (4,6):
             geo_version=[x for x in geo_bucket if x["version"]==version]
             (geo_dir/f"{region.lower()}-ipv{version}-geolocation.txt").write_text(
-                "".join(f"{x['ip']}:{PORT}\n" for x in geo_version),encoding="utf-8")
+                "".join(f"{format_endpoint(x['ip'],PORT)}\n" for x in geo_version),encoding="utf-8")
     (OUT/"all-candidates.json").write_text(json.dumps(rows,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     (OUT/"summary.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
 
