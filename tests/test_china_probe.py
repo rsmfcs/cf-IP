@@ -375,15 +375,15 @@ def test_region_subscriptions_require_qualified_mainland_observed_edge(tmp_path,
     items = [
         {
             "ip": "198.51.100.1", "port": 443, "china_edge_region": "中国香港-HKG",
-            "china_median_rtt_ms": 40, "score": 80,
+            "china_mobile_unicom_qualified": True, "china_median_rtt_ms": 40, "score": 80,
         },
         {
             "ip": "198.51.100.2", "port": 443, "china_edge_region": "美国-LAX",
-            "china_median_rtt_ms": 90, "score": 70,
+            "china_mobile_unicom_qualified": True, "china_median_rtt_ms": 90, "score": 70,
         },
         {
             "ip": "198.51.100.3", "port": 443, "country_code": "JP",
-            "region_zh": "日本-东京", "score": 99,
+            "region_zh": "日本-东京", "china_mobile_unicom_qualified": False, "score": 99,
         },
     ]
     counts = main.write_region_subscriptions(4, items)
