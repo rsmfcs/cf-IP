@@ -25,6 +25,11 @@ FEEDS={
  "kamaji-KR":"https://raw.githubusercontent.com/shabane/kamaji/master/hub/KR.txt",
  "kamaji-SG":"https://raw.githubusercontent.com/shabane/kamaji/master/hub/SG.txt",
  "kamaji-US":"https://raw.githubusercontent.com/shabane/kamaji/master/hub/US.txt",
+ "configforge-HK":"https://raw.githubusercontent.com/ShatakVPN/ConfigForge-V2Ray/main/configs/hk/all.txt",
+ "configforge-JP":"https://raw.githubusercontent.com/ShatakVPN/ConfigForge-V2Ray/main/configs/jp/all.txt",
+ "configforge-KR":"https://raw.githubusercontent.com/ShatakVPN/ConfigForge-V2Ray/main/configs/kr/all.txt",
+ "configforge-SG":"https://raw.githubusercontent.com/ShatakVPN/ConfigForge-V2Ray/main/configs/sg/all.txt",
+ "configforge-US":"https://raw.githubusercontent.com/ShatakVPN/ConfigForge-V2Ray/main/configs/us/all.txt",
 }
 MAX_NODES_PER_REGION=120
 REGIONS=("HK","TW","JP","KR","SG","US")
