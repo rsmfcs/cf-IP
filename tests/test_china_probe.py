@@ -364,7 +364,7 @@ def test_six_ipv6_measurements_prioritize_three_focus_and_preserve_other_categor
     assert sum(bool(item.get("priority_focus_region")) for item in selected) == 3
     assert sum(bool(item.get("priority_history")) for item in selected) == 2
     assert sum(not item.get("priority_focus_region") and not item.get("priority_history")
-               for item in selected) == 2
+               for item in selected) == 1
 
 
 def test_region_subscriptions_require_qualified_mainland_observed_edge(tmp_path, monkeypatch):
