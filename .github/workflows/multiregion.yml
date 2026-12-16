@@ -1,0 +1,56 @@
+name: Independent Multi-Region Discovery
+
+on:
+  schedule:
+    - cron: "41 1 * * *"
+  workflow_dispatch:
+    inputs:
+      samples_per_family:
+        description: "Random official-CIDR candidates per IP family"
+        required: false
+        default: "2500"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: independent-multiregion-discovery
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Run tests
+        run: pytest -q
+      - name: Run independent regional discovery
+        env:
+          PYTHONUNBUFFERED: "1"
+          MULTIREGION_SAMPLES_PER_FAMILY: \${{ inputs.samples_per_family || '2500' }}
+          MULTIREGION_WORKERS: "100"
+          MULTIREGION_TIMEOUT: "3.5"
+        run: python -m src.multiregion
+      - name: Publish discovery-only outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add output/multiregion/
+          if git diff --cached --quiet; then
+            echo "No discovery output changes."
+            exit 0
+          fi
+          git commit -m "chore: update independent multi-region candidates"
+          git push origin HEAD:main
