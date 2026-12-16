@@ -284,11 +284,11 @@ def select_globalping_candidates(rows,limit=36):
  return selected
 
 def globalping_ws_probe(row,token):
- if row["sni"].lower()!=row["ws_host"].lower():
+ if row.get("tls",True) and row["sni"].lower()!=row["ws_host"].lower():
   return {"ip":row["ip"],"port":row["port"],"ok":False,"error":"SNI and WebSocket Host differ; remote probe skipped"}
  locations=[{"country":"CN","asn":asn,"tags":["eyeball-network"],"limit":1} for asn in CARRIER_ASNS.values()]
  body={"type":"http","target":row["ip"],"locations":locations,
-       "measurementOptions":{"protocol":"HTTPS","port":row["port"],
+       "measurementOptions":{"protocol":"HTTPS" if row.get("tls",True) else "HTTP","port":row["port"],
         "request":{"host":row["ws_host"],"path":row["path"],"method":"GET",
          "headers":{"Upgrade":"websocket","Connection":"Upgrade",
                     "Sec-WebSocket-Key":WS_KEY,"Sec-WebSocket-Version":"13"}}}}
