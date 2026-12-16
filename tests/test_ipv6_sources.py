@@ -140,3 +140,18 @@ def test_parse_cfnew_catalog_ipv6_keeps_colo_hints_as_unverified_candidates():
         {"ip": "2606:4700:8ca4::e69f:df23", "source": "CFnew", "source_carrier": "CM", "source_colo": "BOM"},
         {"ip": "2606:4700:8ca4::e69f:df23", "source": "CFnew", "source_carrier": "CU", "source_colo": "BOM"},
     ]
+
+
+
+def test_parse_ipdb_ipv6_plain_text_source():
+    items = ipv6_sources.parse_plain_ipv6(
+        "[2606:4700:3036::1]:443#JP-NRT\n"
+        "2606:4700:3036::2#HK-HKG\n"
+        "2001:db8::1",
+        source="IPDB",
+        carrier="",
+    )
+    assert [item["ip"] for item in items] == [
+        "2606:4700:3036::1",
+        "2606:4700:3036::2",
+    ]
