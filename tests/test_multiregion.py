@@ -57,7 +57,7 @@ def test_globalping_regional_scan_uses_https_trace_and_accepts_ipv6(monkeypatch)
     for country in countries:
         results.append({
             "probe":{"country":country,"asn":12345,"network":"Test ISP"},
-            "result":{"statusCode":200,"rawBody":"fl=1\\ncolo=HKG\\n","responseTime":35}
+            "result":{"statusCode":200,"rawBody":"fl=1\ncolo=HKG\n","timings":{"total":35}}
         })
     monkeypatch.setattr(scanner, "globalping_wait", lambda *args, **kwargs: {"status":"finished","results":results})
     candidates=[
@@ -105,7 +105,7 @@ def test_globalping_uses_anonymous_fallback_when_token_limits_are_forbidden(monk
     }))
     result={"status":"finished","results":[
         {"probe":{"country":"HK","asn":45102,"network":"Probe"},
-         "result":{"statusCode":200,"rawBody":"colo=HKG\\n","responseTime":5}}
+         "result":{"statusCode":200,"rawBody":"colo=HKG\n","timings":{"total":5}}}
     ]}
     monkeypatch.setattr(scanner, "globalping_wait", lambda *args, **kwargs: result)
     candidate={"ip":"104.16.1.9","version":4,"port":443,"sources":["official-cidr-sample"]}
