@@ -1226,7 +1226,8 @@ def write_region_subscriptions(
     for code, labels in REGION_SUBSCRIPTION_CODES.items():
         items = [
             item for item in qualified_items
-            if str(item.get("china_edge_region") or "").startswith(labels)
+            if item.get("china_mobile_unicom_qualified", item.get("china_qualified"))
+            and str(item.get("china_edge_region") or "").startswith(labels)
         ]
         items.sort(key=lambda item: (
             float(item.get("china_median_rtt_ms") or item.get("median_latency_ms")
