@@ -17,14 +17,14 @@ on:
       samples_per_family:
         description: "Random official-CIDR candidates per IP family"
         required: false
-        default: "800"
+        default: "300"
         type: string
 
 permissions:
   contents: write
 
 concurrency:
-  group: independent-multiregion-discovery-v3
+  group: independent-multiregion-discovery-v4
   cancel-in-progress: false
 
 jobs:
@@ -48,7 +48,7 @@ jobs:
         continue-on-error: true
         env:
           PYTHONUNBUFFERED: "1"
-          MULTIREGION_SAMPLES_PER_FAMILY: ${{ inputs.samples_per_family || '800' }}
+          MULTIREGION_SAMPLES_PER_FAMILY: ${{ inputs.samples_per_family || '300' }}
           MULTIREGION_WORKERS: "100"
           MULTIREGION_TIMEOUT: "3.5"
           GLOBALPING_TOKEN: ${{ secrets.GLOBALPING_API_TOKEN }}
