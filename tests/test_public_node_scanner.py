@@ -48,7 +48,8 @@ def test_globalping_verification_uses_safe_anonymous_mode_without_token(monkeypa
     assert verified == {}
     assert meta["enabled"] is True
     assert meta["auth_mode"] == "anonymous"
-    assert meta["candidate_limit"] == 6
+    assert meta["tested"] == 0
+    assert meta["reason"] == "no candidates"
 
 
 def test_globalping_budget_preserves_main_scan_capacity():
