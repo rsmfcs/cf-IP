@@ -1,6 +1,7 @@
 {
-  "generated_at": "2026-12-16T10:16:51+00:00",
-  "scanner": "independent-multiregion-v2",
+  "generated_at": "2026-12-16T10:17:54+00:00",
+  "scanner": "independent-multiregion-v3",
+  "regional_probe_version": "https-trace-v1",
   "candidate_sources": [
     "Cloudflare official IPv4/IPv6 CIDRs",
     "CFnew preferred catalog",
@@ -23,23 +24,17 @@
     "enabled": true,
     "tested": 12,
     "reachable_by_region": {
-      "HK": 4,
-      "TW": 4,
-      "JP": 4,
-      "KR": 4,
-      "SG": 4,
-      "US": 4
+      "HK": 10,
+      "TW": 10,
+      "JP": 10,
+      "KR": 10,
+      "SG": 10,
+      "US": 10
     },
     "auth_mode": "anonymous-fallback",
     "failures": {
-      "162.158.146.252": "no regional HTTPS /cdn-cgi/trace probe succeeded",
-      "104.22.27.103": "no regional HTTPS /cdn-cgi/trace probe succeeded",
-      "2a06:98c3:31d5:529a:95e0:cb0c:1ba4:80f4": "no regional HTTPS /cdn-cgi/trace probe succeeded",
-      "2405:8100:f378:4f51:62bc:2b03:59cc:63d0": "no regional HTTPS /cdn-cgi/trace probe succeeded",
-      "2a06:98c1:cd5c:e40e:6de1:bbfd:bab:2507": "no regional HTTPS /cdn-cgi/trace probe succeeded",
-      "2a06:98c1:b6fc:79ef:e47b:2995:4adf:c72a": "no regional HTTPS /cdn-cgi/trace probe succeeded",
-      "2a06:98c3:b910:9754:d9a4:9db7:ba32:6b5e": "no regional HTTPS /cdn-cgi/trace probe succeeded",
-      "2400:cb00:135d:21b3:f10e:b5d4:fbf5:1212": "no regional HTTPS /cdn-cgi/trace probe succeeded"
+      "172.69.100.200": "no regional HTTPS /cdn-cgi/trace probe succeeded",
+      "172.71.64.159": "no regional HTTPS /cdn-cgi/trace probe succeeded"
     },
     "rate_limit_remaining": 250,
     "reserved_for_main_scan": 0,
@@ -47,12 +42,12 @@
     "probes_per_candidate": 6,
     "created": 12,
     "selected": 12,
-    "verified_ips": 4
+    "verified_ips": 10
   },
   "regional_probe_cache": {
-    "entries": 48,
-    "with_region_success": 20,
-    "retention_days": 7
+    "entries": 12,
+    "with_region_success": 10,
+    "retention_days": 14
   },
   "region_method": "Globalping probes in HK/TW/JP/KR/SG/US must receive HTTP 200 from Cloudflare trace through each candidate IP; region is probe country and colo is Cloudflare edge code.",
   "qualification": "REGIONAL_HTTPS_TRACE_DISCOVERY_ONLY: remote HTTPS/trace success is not a proxy WebSocket test or China-carrier qualification.",
@@ -66,28 +61,28 @@
   ],
   "region_counts": {
     "HK": {
-      "ipv4": 18,
-      "ipv6": 2
+      "ipv4": 4,
+      "ipv6": 6
     },
     "TW": {
-      "ipv4": 18,
-      "ipv6": 2
+      "ipv4": 4,
+      "ipv6": 6
     },
     "JP": {
-      "ipv4": 18,
-      "ipv6": 2
+      "ipv4": 4,
+      "ipv6": 6
     },
     "KR": {
-      "ipv4": 18,
-      "ipv6": 2
+      "ipv4": 4,
+      "ipv6": 6
     },
     "SG": {
-      "ipv4": 18,
-      "ipv6": 2
+      "ipv4": 4,
+      "ipv6": 6
     },
     "US": {
-      "ipv4": 18,
-      "ipv6": 2
+      "ipv4": 4,
+      "ipv6": 6
     }
   },
   "geoip_region_counts": {
@@ -112,7 +107,7 @@
       "ipv6": 0
     },
     "US": {
-      "ipv4": 145,
+      "ipv4": 141,
       "ipv6": 0
     }
   }
