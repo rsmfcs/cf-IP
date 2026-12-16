@@ -58,6 +58,7 @@ jobs:
         continue-on-error: true
         env:
           PYTHONUNBUFFERED: "1"
+          GLOBALPING_TOKEN: ${{ secrets.GLOBALPING_API_TOKEN }}
         run: python -m src.public_node_scanner
 
       - name: Require at least one discovery engine to succeed
