@@ -28,3 +28,14 @@ def test_chinese_region_aliases():
     assert remark_region("香港专线") == "HK"
     assert remark_region("日本东京") == "JP"
     assert remark_region("新加坡节点") == "SG"
+
+
+def test_globalping_candidate_selection_spreads_regions():
+    from src.public_node_scanner import select_globalping_candidates
+    rows = [
+        {"ip": f"104.16.0.{i+1}", "port": 443, "sni": "a", "path": "/", "remark_region": region}
+        for i, region in enumerate(["HK", "HK", "HK", "JP", "JP", "SG", "US"])
+    ]
+    selected = select_globalping_candidates(rows, limit=4)
+    assert len(selected) == 4
+    assert {x["remark_region"] for x in selected} >= {"HK", "JP", "SG"}
