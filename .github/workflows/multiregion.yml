@@ -43,21 +43,35 @@ jobs:
         run: pip install -r requirements.txt
       - name: Run tests
         run: pytest -q
-      - name: Run independent regional discovery
+      - name: Run independent Cloudflare candidate engine
+        id: cf
+        continue-on-error: true
         env:
           PYTHONUNBUFFERED: "1"
           MULTIREGION_SAMPLES_PER_FAMILY: ${{ inputs.samples_per_family || '800' }}
           MULTIREGION_WORKERS: "100"
           MULTIREGION_TIMEOUT: "3.5"
-        run: |
-          python -m src.multiregion
-          python -m src.public_node_scanner
+        run: python -m src.multiregion
+
+      - name: Run public TLS-WebSocket node engine
+        id: nodes
+        continue-on-error: true
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python -m src.public_node_scanner
+
+      - name: Require at least one discovery engine to succeed
+        if: steps.cf.outcome == 'failure' && steps.nodes.outcome == 'failure'
+        run: exit 1
+
       - name: Publish discovery-only outputs
+        if: always() && (steps.cf.outcome == 'success' || steps.nodes.outcome == 'success')
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p output/multiregion/ output/multiregion-nodes/
           tar -czf /tmp/multiregion-results.tar.gz output/multiregion/ output/multiregion-nodes/
           for attempt in 1 2 3; do
             echo "Publish attempt ${attempt}/3"
