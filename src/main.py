@@ -1599,13 +1599,13 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         list(custom_seed_set | wetest_seed_set | cfnew_seed_set | recovery_seed_set),
         int(scan.get("region_exploration_candidates", 120)),
     )
+    geo_by_ip = {str(item["ip"]): item for item in geo_candidates}
+    selected_ips = [str(item["ip"]) for item in selected_geo]
     # Previously qualified addresses are retested even when the current
     # GeoIP sample would otherwise omit them from the regional retest quota.
     selected_ips = list(dict.fromkeys(
         selected_ips + [ip for ip in recovery_seed_ips if ip in set(preliminary)]
     ))
-    geo_by_ip = {str(item["ip"]): item for item in geo_candidates}
-    selected_ips = [str(item["ip"]) for item in selected_geo]
     selected_ip_set = set(selected_ips)
     priority_selected_counts = {}
     for raw_network in scan.get("priority_ipv4_networks", []):
