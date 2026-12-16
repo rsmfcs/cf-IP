@@ -46,7 +46,7 @@ jobs:
       - name: Run independent regional discovery
         env:
           PYTHONUNBUFFERED: "1"
-          MULTIREGION_SAMPLES_PER_FAMILY: ${{ inputs.samples_per_family || '2500' }}
+          MULTIREGION_SAMPLES_PER_FAMILY: ${{ inputs.samples_per_family || '800' }}
           MULTIREGION_WORKERS: "100"
           MULTIREGION_TIMEOUT: "3.5"
         run: |
