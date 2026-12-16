@@ -238,18 +238,31 @@ def globalping_ws_probe(row,token):
  except Exception as e:
   return {"ip":row["ip"],"port":row["port"],"ok":False,"error":f"{type(e).__name__}: {e}"}
 
+def calculate_globalping_candidate_budget(remaining,authenticated):
+ if remaining is None: return 0
+ reserve_for_main=216  # Keep the existing main scanner's six-probe budget intact.
+ cap=36 if authenticated else 6
+ return min(cap,max(0,(max(0,int(remaining))-reserve_for_main)//3))
+
 def globalping_verify(rows):
  token=os.getenv("GLOBALPING_TOKEN","").strip()
- # Anonymous Globalping allows 250 tests/hour; 6 nodes x 3 carrier probes = 18 tests.
- # With a configured token, use a larger but still bounded sample.
- limit=36 if token else 6
+ if not rows:
+  return {},{"enabled":True,"auth_mode":"token" if token else "anonymous","tested":0,"verified":0,"reason":"no candidates"}
+ try:
+  limits=globalping_request(f"{GLOBALPING_API}/limits",token,timeout=15)
+  remaining=int(limits.get("rateLimit",{}).get("measurements",{}).get("create",{}).get("remaining"))
+ except Exception as e:
+  return {},{"enabled":False,"reason":f"could not read Globalping quota: {type(e).__name__}: {e}","tested":0,"verified":0}
+ limit=calculate_globalping_candidate_budget(remaining,bool(token))
+ if limit<=0:
+  return {},{"enabled":False,"reason":"reserved quota protects the existing China carrier scanner","rate_limit_remaining":remaining,"tested":0,"verified":0}
  selected=select_globalping_candidates(rows,limit=limit)
  results=[]
  for row in selected:
   results.append(globalping_ws_probe(row,token))
   time.sleep(0.25)
  verified={(x["ip"],x["port"]):x for x in results if x.get("ok")}
- meta={"enabled":True,"auth_mode":"token" if token else "anonymous","candidate_limit":limit,"tests_per_candidate":3,"tested":len(results),"verified":len(verified),
+ meta={"enabled":True,"auth_mode":"token" if token else "anonymous","candidate_limit":limit,"tests_per_candidate":3,"rate_limit_remaining":remaining,"reserved_for_main_scan":216,"tested":len(results),"verified":len(verified),
        "carrier_success_counts":{carrier:sum(carrier in x.get("china_carriers",[]) for x in results) for carrier in CARRIER_ASNS},
        "failures":dict(Counter(x.get("error","HTTP upgrade rejected or no China probe succeeded") for x in results if not x.get("ok")))}
  return verified,meta
