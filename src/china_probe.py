@@ -273,7 +273,10 @@ def select_probe_targets(
         (item for item in candidates if item.get("priority_focus_region")),
         key=key,
     )
-    focus_quota = min(len(focus), min(4, budget // 3))
+    # Regional discovery is the main IPv6 bottleneck. When candidates exist,
+    # devote roughly half of a small IPv6 budget to distinct target colos;
+    # larger budgets retain the four-slot cap to preserve history/general refresh.
+    focus_quota = min(len(focus), min(4, max(2, (budget + 1) // 2)))
 
     remaining_budget = budget - focus_quota
     priority = sorted(
