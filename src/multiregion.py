@@ -102,6 +102,8 @@ def geo_lookup(rows):
     ips=list(dict.fromkeys(x["ip"] for x in rows)); found={}
     for offset in range(0,len(ips),100):
         batch=ips[offset:offset+100]
+        if offset:
+            time.sleep(4.1)  # Stay below the public GeoIP batch API rate limit.
         try:
             req=Request("http://ip-api.com/batch?fields=status,countryCode,query",
                 data=json.dumps(batch).encode(),headers={"Content-Type":"application/json","User-Agent":UA},method="POST")
@@ -145,9 +147,12 @@ def run():
         futures=[pool.submit(probe,x,float(os.getenv("MULTIREGION_TIMEOUT","3.5"))) for x in candidates]
         for f in concurrent.futures.as_completed(futures): checked.append(f.result())
     alive=[x for x in checked if x.get("ok")]; geo=geo_lookup(alive)
+    source_counts={}
+    for item in candidates:
+        for source in item["sources"]: source_counts[source]=source_counts.get(source,0)+1
     meta={"generated_at":datetime.now(timezone.utc).isoformat(timespec="seconds"),
           "scanner":"independent-multiregion-v1","candidate_sources":["Cloudflare official IPv4/IPv6 CIDRs","CFnew preferred catalog","WeTest IPv4 page"],
-          "source_errors":errors,"sampled_per_family":count,"candidate_count":len(candidates),
+          "source_errors":errors,"source_candidate_counts":source_counts,"sampled_per_family":count,"candidate_count":len(candidates),
           "reachable_count":len(alive),"failed_count":len(candidates)-len(alive),"geoip_count":len(geo),
           "region_method":"GeoIP countryCode; not actual Anycast colo proof",
           "qualification":"DISCOVERY_ONLY: candidates are not China-carrier-qualified subscriptions",
