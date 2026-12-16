@@ -280,7 +280,7 @@ def publish(candidates,geo,meta,regional,local_by_ip):
                 min((p["latency_ms"] for p in x["regional_probes"] if p["region"]==region and p["latency_ms"] is not None),default=1e9),
                 x["ip"]))
             (OUT/f"{region.lower()}-ipv{version}-candidates.txt").write_text(
-                "".join(f"{x['ip']}:{PORT}#probe={region};local_tls={int(x['local_probe_ok'])};sources={','.join(x['sources'])}\\n" for x in bucket),
+                "".join(f"{x['ip']}:{PORT}#probe={region};local_tls={int(x['local_probe_ok'])};sources={','.join(x['sources'])}\n" for x in bucket),
                 encoding="utf-8")
         geo_bucket=[x for x in rows if x["geo_country"]==region]
         meta["geoip_region_counts"][region]={
@@ -289,9 +289,9 @@ def publish(candidates,geo,meta,regional,local_by_ip):
         for version in (4,6):
             geo_version=[x for x in geo_bucket if x["version"]==version]
             (geo_dir/f"{region.lower()}-ipv{version}-geolocation.txt").write_text(
-                "".join(f"{x['ip']}:{PORT}\\n" for x in geo_version),encoding="utf-8")
-    (OUT/"all-candidates.json").write_text(json.dumps(rows,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
-    (OUT/"summary.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+                "".join(f"{x['ip']}:{PORT}\n" for x in geo_version),encoding="utf-8")
+    (OUT/"all-candidates.json").write_text(json.dumps(rows,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    (OUT/"summary.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
 
 def run():
     now=datetime.now(timezone.utc); ranges=official_ranges()
@@ -308,21 +308,41 @@ def run():
     checked=[]
     with concurrent.futures.ThreadPoolExecutor(max_workers=int(os.getenv("MULTIREGION_WORKERS","100"))) as pool:
         futures=[pool.submit(probe,x,float(os.getenv("MULTIREGION_TIMEOUT","3.5"))) for x in candidates]
-        for f in concurrent.futures.as_completed(futures): checked.append(f.result())
-    alive=[x for x in checked if x.get("ok")]; geo=geo_lookup(alive)
+        for future in concurrent.futures.as_completed(futures): checked.append(future.result())
+    alive=[x for x in checked if x.get("ok")]
+    local_by_ip={x["ip"]:x for x in checked}
+    geo=geo_lookup(alive)
     source_counts={}
     for item in candidates:
         for source in item["sources"]: source_counts[source]=source_counts.get(source,0)+1
+
+    OUT.mkdir(parents=True,exist_ok=True)
+    state_path=OUT/"regional-probe-state.json"
+    try:
+        tried_state=json.loads(state_path.read_text(encoding="utf-8"))
+        if not isinstance(tried_state,dict): tried_state={}
+    except (OSError,ValueError):
+        tried_state={}
+    regional,regional_meta,tested_ips=globalping_regional_scan(
+        candidates,alive,tried_state,os.getenv("GLOBALPING_TOKEN","").strip())
+    for ip in tested_ips: tried_state[ip]=time.time()
+    state_path.write_text(json.dumps(tried_state,indent=2)+"\n",encoding="utf-8")
+
     meta={"generated_at":datetime.now(timezone.utc).isoformat(timespec="seconds"),
-          "scanner":"independent-multiregion-v1","candidate_sources":["Cloudflare official IPv4/IPv6 CIDRs","CFnew preferred catalog","WeTest IPv4 page"],
-          "source_errors":errors,"source_candidate_counts":source_counts,"sampled_per_family":count,"candidate_count":len(candidates),
-          "reachable_count":len(alive),"failed_count":len(candidates)-len(alive),"geoip_count":len(geo),
-          "region_method":"GeoIP countryCode; not actual Anycast colo proof",
-          "qualification":"DISCOVERY_ONLY: candidates are not China-carrier-qualified subscriptions",
+          "scanner":"independent-multiregion-v2","candidate_sources":["Cloudflare official IPv4/IPv6 CIDRs","CFnew preferred catalog","WeTest IPv4 page"],
+          "source_errors":errors,"source_candidate_counts":source_counts,"sampled_per_family":count,
+          "candidate_count":len(candidates),"local_tls_http_verified":len(alive),
+          "local_probe_failed":len(candidates)-len(alive),"geoip_count":len(geo),
+          "regional_probe":regional_meta,
+          "region_method":"Globalping probes in HK/TW/JP/KR/SG/US must complete TCP/443 checks; region is the probe location, not GeoIP.",
+          "qualification":"REGIONAL_TCP_DISCOVERY_ONLY: remote TCP reachability is not a TLS/WebSocket test or China-carrier qualification.",
           "notes":["Only global IPs inside official Cloudflare CIDRs are accepted.",
-                   "Probe requires TCP, certificate-verified TLS and HTTP 200 from /cdn-cgi/trace.",
+                   "Local runner additionally requires certificate-verified TLS and HTTP 200 from /cdn-cgi/trace.",
+                   "Regional lists contain only candidates that passed TCP/443 from a probe in that region.",
+                   "GeoIP files are kept separately and are not used as a substitute for regional probes.",
                    "No 776771 endpoint or TXT file is queried.",
                    "Existing China Unicom/Mobile/Telecom probe rules remain mandatory before subscription use."]}
-    publish(alive,geo,meta); print(json.dumps(meta,ensure_ascii=False,indent=2)); return 0
+    publish(candidates,geo,meta,regional,local_by_ip)
+    print(json.dumps(meta,ensure_ascii=False,indent=2)); return 0
 
 if __name__=="__main__": raise SystemExit(run())
