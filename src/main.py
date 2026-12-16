@@ -1234,9 +1234,9 @@ def write_region_subscriptions(
             -float(item.get("score") or 0),
             str(item.get("ip") or ""),
         ))
-        payload = "\\n".join(subscription_line(item) for item in items)
+        payload = "\n".join(subscription_line(item) for item in items)
         if payload:
-            payload += "\\n"
+            payload += "\n"
         (region_dir / f"{code}.txt").write_text(payload, encoding="utf-8")
         counts[code] = len(items)
     write_json(region_dir / "metadata.json", {
