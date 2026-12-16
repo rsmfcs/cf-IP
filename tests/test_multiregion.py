@@ -39,10 +39,14 @@ def test_regional_candidate_selection_balances_ip_families_and_skips_recent():
     assert "104.16.1.1" not in {x["ip"] for x in selected}
 
 
-def test_globalping_regional_scan_uses_probe_country_and_tcp_success(monkeypatch):
+def test_globalping_regional_scan_uses_https_trace_and_accepts_ipv6(monkeypatch):
     import src.multiregion as scanner
     monkeypatch.setattr(scanner, "globalping_remaining", lambda token: 500)
-    monkeypatch.setattr(scanner, "globalping_request", lambda *args, **kwargs: {"id":"measurement-1"})
+    calls=[]
+    def fake_request(url,token,method,body,timeout):
+        calls.append(body)
+        return {"id":"measurement-1"}
+    monkeypatch.setattr(scanner, "globalping_request", fake_request)
     monkeypatch.setattr(scanner, "time", type("Clock", (), {
         "sleep": staticmethod(lambda seconds: None),
         "monotonic": staticmethod(lambda: 0),
@@ -53,14 +57,20 @@ def test_globalping_regional_scan_uses_probe_country_and_tcp_success(monkeypatch
     for country in countries:
         results.append({
             "probe":{"country":country,"asn":12345,"network":"Test ISP"},
-            "result":{"status":"finished","stats":{"loss":0,"rcv":1,"avg":35}}
+            "result":{"statusCode":200,"rawBody":"fl=1\\ncolo=HKG\\n","responseTime":35}
         })
     monkeypatch.setattr(scanner, "globalping_wait", lambda *args, **kwargs: {"status":"finished","results":results})
-    candidate={"ip":"104.16.1.2","version":4,"port":443,"sources":["official-cidr-sample"]}
-    regional,meta,tested=scanner.globalping_regional_scan([candidate],[],{},"test-token")
-    assert tested == ["104.16.1.2"]
-    assert {x["region"] for x in regional["104.16.1.2"]} == set(countries)
-    assert meta["reachable_by_region"] == {country:1 for country in countries}
+    candidates=[
+        {"ip":"104.16.1.2","version":4,"port":443,"sources":["official-cidr-sample"]},
+        {"ip":"2606:4700:4700::1111","version":6,"port":443,"sources":["official-cidr-sample"]},
+    ]
+    regional,meta,tested=scanner.globalping_regional_scan(candidates,[],{},"test-token")
+    assert set(tested) == {"104.16.1.2","2606:4700:4700::1111"}
+    assert all({x["region"] for x in regional[ip]} == set(countries) for ip in tested)
+    assert all(x["colo"] == "HKG" for values in regional.values() for x in values)
+    assert meta["reachable_by_region"] == {country:2 for country in countries}
+    assert all(call["type"]=="http" and call["measurementOptions"]["protocol"]=="HTTPS" for call in calls)
+    assert {call["target"] for call in calls} == set(tested)
 
 
 def test_regional_selection_keeps_exploration_slots_for_runner_failures():
@@ -95,7 +105,7 @@ def test_globalping_uses_anonymous_fallback_when_token_limits_are_forbidden(monk
     }))
     result={"status":"finished","results":[
         {"probe":{"country":"HK","asn":45102,"network":"Probe"},
-         "result":{"status":"finished","stats":{"loss":0,"rcv":1,"avg":5}}}
+         "result":{"statusCode":200,"rawBody":"colo=HKG\\n","responseTime":5}}
     ]}
     monkeypatch.setattr(scanner, "globalping_wait", lambda *args, **kwargs: result)
     candidate={"ip":"104.16.1.9","version":4,"port":443,"sources":["official-cidr-sample"]}
