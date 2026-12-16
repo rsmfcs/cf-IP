@@ -211,6 +211,26 @@ def test_mainland_observed_colo_region_requires_two_observations():
     assert _edge_region_from_colos({"YYZ": 4}) == ""
 
 
+def test_low_globalping_quota_shares_one_measurement_between_ipv4_and_ipv6():
+    from src.china_probe import (
+        calculate_probe_budget, GLOBALPING_CREDITS_PER_IP,
+        GLOBALPING_SAFETY_RESERVE_CREDITS, IPV6_RESERVED_CREDITS,
+    )
+    remaining = 13
+    ipv4_reserve = GLOBALPING_SAFETY_RESERVE_CREDITS + min(
+        IPV6_RESERVED_CREDITS,
+        max(0, remaining - GLOBALPING_SAFETY_RESERVE_CREDITS - GLOBALPING_CREDITS_PER_IP),
+    )
+    ipv4 = calculate_probe_budget(remaining, 24, ipv4_reserve)
+    ipv6 = calculate_probe_budget(
+        remaining - ipv4 * GLOBALPING_CREDITS_PER_IP, 12,
+        GLOBALPING_SAFETY_RESERVE_CREDITS,
+    )
+    assert ipv4 == 1
+    assert ipv6 == 1
+    assert (ipv4 + ipv6) * GLOBALPING_CREDITS_PER_IP + GLOBALPING_SAFETY_RESERVE_CREDITS <= remaining
+
+
 def test_ipv4_budget_reserves_six_ipv6_measurements_without_increasing_total_credits():
     from src.china_probe import (
         calculate_probe_budget, GLOBALPING_SAFETY_RESERVE_CREDITS,
