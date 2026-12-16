@@ -371,7 +371,11 @@ def run():
   futures=[pool.submit(websocket_probe,row) for row in endpoints]
   for f in concurrent.futures.as_completed(futures): checked.append(f.result())
  local_alive=[x for x in checked if x.get("ok")]
- globalping_verified,globalping_meta=globalping_verify(endpoints)
+ if os.getenv("PUBLIC_NODE_GLOBALPING","0")=="1":
+  globalping_verified,globalping_meta=globalping_verify(endpoints)
+ else:
+  globalping_verified={}
+  globalping_meta={"enabled":False,"reason":"quota reserved for regional Cloudflare candidate probes","tested":0,"verified":0}
  alive=list(local_alive)
  for row in endpoints:
   remote=globalping_verified.get((row["ip"],row["port"]))
