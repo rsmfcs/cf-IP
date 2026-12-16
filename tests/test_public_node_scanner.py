@@ -77,3 +77,40 @@ def test_cloudflare_anycast_uses_regional_hint_not_geoip():
     assert classify_region("US", "AS13335 Cloudflare, Inc.", "HK", "HK") == ("HK", "cloudflare-anycast-hint")
     assert classify_region("JP", "AS64500 Example", "", "SG") == ("JP", "geoip")
     assert classify_region("", "", "", "TW") == ("TW", "source-hint")
+
+def test_parse_vmess_tls_and_plaintext_websocket():
+    import base64, json
+    from src.public_node_scanner import parse_vless
+
+    tls_node = {
+        "add": "jp.example.net", "port": "443", "net": "ws", "tls": "tls",
+        "sni": "cdn.example.net", "host": "ws.example.net", "path": "/v2",
+        "ps": "Tokyo JP"
+    }
+    plain_node = {
+        "add": "hk.example.net", "port": "80", "net": "ws", "tls": "",
+        "host": "hk.example.net", "path": "/ws", "ps": "香港节点"
+    }
+    def share(obj):
+        raw = json.dumps(obj).encode()
+        return "vmess://" + base64.b64encode(raw).decode()
+
+    rows = parse_vless("\\n".join([share(tls_node), share(plain_node)]), "test")
+    assert len(rows) == 2
+    by_host = {row["host"]: row for row in rows}
+    assert by_host["jp.example.net"]["tls"] is True
+    assert by_host["jp.example.net"]["sni"] == "cdn.example.net"
+    assert by_host["jp.example.net"]["ws_host"] == "ws.example.net"
+    assert by_host["hk.example.net"]["tls"] is False
+    assert by_host["hk.example.net"]["remark_region"] == "HK"
+
+
+def test_parse_plaintext_vless_websocket():
+    from src.public_node_scanner import parse_vless
+    rows = parse_vless(
+        "vless://uuid@192.0.2.10:80?security=none&type=ws&host=ws.example.net&path=%2Fws#HK",
+        "kamaji-HK"
+    )
+    assert len(rows) == 1
+    assert rows[0]["tls"] is False
+    assert rows[0]["port"] == 80
