@@ -20,3 +20,20 @@ def test_sampling_deterministic():
     nets=[ipaddress.ip_network("104.16.0.0/24")]
     a=sample_ranges(nets,20,123)
     assert a==sample_ranges(nets,20,123) and len(a)==20
+
+
+def test_regional_candidate_selection_balances_ip_families_and_skips_recent():
+    from src.multiregion import select_regional_candidates
+    candidates = [
+        {"ip":"104.16.1.1","version":4},
+        {"ip":"104.16.1.2","version":4},
+        {"ip":"104.16.1.3","version":4},
+        {"ip":"2606:4700::1","version":6},
+        {"ip":"2606:4700::2","version":6},
+        {"ip":"2606:4700::3","version":6},
+    ]
+    local = [{"ip":"104.16.1.1","latency_ms":20,"ok":True}]
+    selected = select_regional_candidates(candidates,local,3,{"104.16.1.1":1000},now=2000)
+    assert len(selected)==3
+    assert sum(x["version"]==6 for x in selected)==1
+    assert "104.16.1.1" not in {x["ip"] for x in selected}
