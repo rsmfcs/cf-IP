@@ -72,3 +72,9 @@ def test_regional_selection_keeps_exploration_slots_for_runner_failures():
     assert len(selected)==3
     assert len(selected_ips & {x["ip"] for x in local})==2
     assert "104.16.1.4" in selected_ips
+
+
+def test_format_endpoint_brackets_ipv6():
+    from src.multiregion import format_endpoint
+    assert format_endpoint("2001:db8::1", 443) == "[2001:db8::1]:443"
+    assert format_endpoint("104.16.1.1", 443) == "104.16.1.1:443"
