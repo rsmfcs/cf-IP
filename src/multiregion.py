@@ -122,6 +122,7 @@ def geo_lookup(rows):
 GLOBALPING_API="https://api.globalping.io/v1"
 REGION_COUNTRIES=("HK","TW","JP","KR","SG","US")
 GLOBALPING_RESERVE=216
+PROBE_VERSION="https-trace-v1"
 
 def globalping_request(url,token,method="GET",body=None,timeout=20):
     headers={"User-Agent":UA}
@@ -188,7 +189,16 @@ def select_regional_candidates(candidates,local_alive,limit,tried_state,now=None
                      key=lambda x:(alive_by_ip[x["ip"]].get("latency_ms",1e9),x["ip"]))
         alive_ips={x["ip"] for x in alive}
         other=[x for x in pool if x["ip"] not in alive_ips]
-        rng.shuffle(other)
+        def source_rank(row):
+            sources={str(value).lower() for value in row.get("sources",[])}
+            if "cfnew" in sources: return 0
+            if "wetest" in sources: return 1
+            return 2
+        buckets={}
+        for item in other: buckets.setdefault(source_rank(item),[]).append(item)
+        other=[]
+        for rank in sorted(buckets):
+            rng.shuffle(buckets[rank]); other.extend(buckets[rank])
         target=targets[version]
         # Keep one third of each family for regional exploration: an IP that
         # fails from the GitHub runner may still be reachable from another POP.
@@ -409,7 +419,9 @@ def run():
     OUT.mkdir(parents=True,exist_ok=True)
     state_path=OUT/"regional-probe-state.json"
     try:
-        tried_state=json.loads(state_path.read_text(encoding="utf-8"))
+        state_doc=json.loads(state_path.read_text(encoding="utf-8"))
+        tried_state=(state_doc.get("tested",{}) if isinstance(state_doc,dict) and
+                     state_doc.get("version")==PROBE_VERSION else {})
         if not isinstance(tried_state,dict): tried_state={}
     except (OSError,ValueError):
         tried_state={}
@@ -420,6 +432,8 @@ def run():
     try:
         regional_cache=json.loads(cache_path.read_text(encoding="utf-8"))
         if not isinstance(regional_cache,dict): regional_cache={}
+        regional_cache={ip:item for ip,item in regional_cache.items()
+                        if isinstance(item,dict) and item.get("probe_version")==PROBE_VERSION}
     except (OSError,ValueError):
         regional_cache={}
     legacy_path=OUT/"all-candidates.json"
@@ -436,7 +450,7 @@ def run():
         for old_row in legacy_rows if isinstance(legacy_rows,list) else []:
             old_probes=old_row.get("regional_probes") or []
             ip=old_row.get("ip")
-            if not ip or not old_probes: continue
+            if old_row.get("probe_version")!=PROBE_VERSION or not ip or not old_probes: continue
             existing=regional_cache.get(ip) or {}
             if len(old_probes)>len(existing.get("regional_probes",[])):
                 candidate={key:old_row[key] for key in ("ip","version","port","sources") if key in old_row}
@@ -452,13 +466,14 @@ def run():
     regional,regional_meta,tested_ips=globalping_regional_scan(
         candidates,alive,tried_state,os.getenv("GLOBALPING_TOKEN","").strip())
     for ip in tested_ips: tried_state[ip]=time.time()
-    state_path.write_text(json.dumps(tried_state,indent=2)+"\n",encoding="utf-8")
+    state_path.write_text(json.dumps({"version":PROBE_VERSION,"tested":tried_state},indent=2)+"\n",encoding="utf-8")
 
     candidate_by_ip={x["ip"]:x for x in candidates}
     for ip in tested_ips:
         regional_cache[ip]={"candidate":candidate_by_ip.get(ip),
                             "regional_probes":regional.get(ip,[]),
                             "geo_country":geo.get(ip,""),
+                            "probe_version":PROBE_VERSION,
                             "tested_at":time.time()}
     cutoff=time.time()-7*86400
     regional_cache={ip:item for ip,item in regional_cache.items()
@@ -474,7 +489,7 @@ def run():
     cache_path.write_text(json.dumps(regional_cache,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
 
     meta={"generated_at":datetime.now(timezone.utc).isoformat(timespec="seconds"),
-          "scanner":"independent-multiregion-v2","candidate_sources":["Cloudflare official IPv4/IPv6 CIDRs","CFnew preferred catalog","WeTest IPv4 page"],
+          "scanner":"independent-multiregion-v3","regional_probe_version":PROBE_VERSION,"candidate_sources":["Cloudflare official IPv4/IPv6 CIDRs","CFnew preferred catalog","WeTest IPv4 page"],
           "source_errors":errors,"source_candidate_counts":source_counts,"sampled_per_family":count,"candidate_pool_generated_at":pool_generated_at,
           "candidate_pool_reused":pool_reused,
           "candidate_count":len(candidates),"local_tls_http_verified":len(alive),
