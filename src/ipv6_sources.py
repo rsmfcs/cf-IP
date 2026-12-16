@@ -102,15 +102,32 @@ def parse_wetest_ipv6(html: str) -> list[dict[str, str]]:
 
 
 def parse_plain_ipv6(text: str, *, source: str, carrier: str) -> list[dict[str, str]]:
-    """Extract IPv6 literals from a plain-text community source."""
-    candidates = re.findall(r"(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{0,4}:){2,}[0-9A-Fa-f:]{2,}(?![0-9A-Fa-f:])", text)
+    """Extract IPv6 literals and trustworthy-format colo hints from plain-text feeds.
+
+    A trailing label such as '#JP-NRT' or '#HK-HKG' is retained only as a
+    scheduling hint. It never represents domestic verification or region proof.
+    """
     items: list[dict[str, str]] = []
     seen: set[str] = set()
-    for candidate in candidates:
-        ip = _valid_global_v6(candidate)
-        if ip and ip not in seen:
+    for line in text.splitlines():
+        matches = re.findall(
+            r"(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{0,4}:){2,}[0-9A-Fa-f:]{2,}(?![0-9A-Fa-f:])",
+            line,
+        )
+        if not matches:
+            continue
+        label = line.upper()
+        colo_match = re.search(r"(?<![A-Z])(HKG|NRT|KIX|SIN)(?![A-Z])", label)
+        colo = colo_match.group(1) if colo_match else ""
+        for candidate in matches:
+            ip = _valid_global_v6(candidate)
+            if not ip or ip in seen:
+                continue
             seen.add(ip)
-            items.append({"ip": ip, "source": source, "source_carrier": carrier})
+            item = {"ip": ip, "source": source, "source_carrier": carrier}
+            if colo:
+                item["source_colo"] = colo
+            items.append(item)
     return items
 
 
