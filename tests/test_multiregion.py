@@ -122,3 +122,12 @@ def test_regional_candidate_selection_reserves_half_for_ipv6():
     selected=select_regional_candidates(candidates,[],24,{},now=1000000)
     assert len(selected)==24
     assert sum(x["version"]==6 for x in selected)==12
+
+
+def test_cfnew_ipv6_sources_are_prioritized_for_regional_sampling():
+    from src.multiregion import select_regional_candidates
+    candidates=[{"ip":f"2606:4700::{i}","version":6,"sources":["official-cidr-sample"]} for i in range(1,20)]
+    candidates.append({"ip":"2606:4700:83b3::53f4:e2ff","version":6,"sources":["CFnew"]})
+    candidates.extend([{"ip":f"104.16.1.{i}","version":4,"sources":["official-cidr-sample"]} for i in range(1,20)])
+    selected=select_regional_candidates(candidates,[],6,{},now=1000000)
+    assert any(x["sources"]==["CFnew"] for x in selected if x["version"]==6)
