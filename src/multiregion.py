@@ -277,7 +277,7 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                 try: status_code=int(test.get("statusCode") or 0)
                 except (TypeError,ValueError): status_code=0
                 raw_body=str(test.get("rawBody") or test.get("body") or "")
-                colo_match=re.search(r"(?m)^colo=([A-Z]{3})\\s*$",raw_body)
+                colo_match=re.search(r"(?m)^colo=([A-Z]{3})\s*$",raw_body)
                 if status_code!=200: continue
                 response_time=test.get("responseTime")
                 try: response_time=float(response_time) if response_time is not None else None
