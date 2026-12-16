@@ -167,7 +167,7 @@ def select_regional_candidates(candidates,local_alive,limit,tried_state,now=None
         if now-last>7*86400: fresh.append(row)
     if limit<=0 or not fresh: return []
     alive_by_ip={x["ip"]:x for x in local_alive}
-    rng=random.Random(int(now//3600))
+    rng=random.Random(int(now))
     groups={4:[],6:[]}
     for row in fresh:
         groups[row["version"]].append(row)
