@@ -226,6 +226,8 @@ def globalping_ws_probe(row,token):
   for item in result.get("results",[]):
    probe=item.get("probe") or {}; response=item.get("result") or {}
    status=response.get("statusCode")
+   try: status=int(status)
+   except (TypeError,ValueError): status=0
    asn=int(probe.get("asn") or 0)
    carrier=next((name for name,value in CARRIER_ASNS.items() if value==asn),"")
    details.append({"carrier":carrier,"status":status,"asn":asn})
