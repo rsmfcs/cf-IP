@@ -12,6 +12,7 @@ from http.client import HTTPSConnection
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/"output"/"multiregion-nodes"
@@ -173,7 +174,16 @@ def globalping_request(url,token,method="GET",body=None,timeout=18):
  if body is not None:
   headers["Content-Type"]="application/json"; data=json.dumps(body).encode()
  req=Request(url,data=data,headers=headers,method=method)
- with urlopen(req,timeout=timeout) as r: return json.loads(r.read().decode())
+ for attempt in range(2):
+  try:
+   with urlopen(req,timeout=timeout) as r: return json.loads(r.read().decode())
+  except HTTPError as e:
+   if e.code!=429 or attempt: raise
+   try: wait=min(30,max(3,int(e.headers.get("Retry-After","5"))))
+   except (TypeError,ValueError): wait=5
+   print(f"Globalping rate-limited; retrying after {wait}s")
+   time.sleep(wait)
+ raise RuntimeError("Globalping request failed after retry")
 
 def globalping_wait(measurement_id,token,timeout_seconds=30):
  deadline=time.monotonic()+timeout_seconds
@@ -260,7 +270,7 @@ def globalping_verify(rows):
  results=[]
  for row in selected:
   results.append(globalping_ws_probe(row,token))
-  time.sleep(0.25)
+  time.sleep(1.25)
  verified={(x["ip"],x["port"]):x for x in results if x.get("ok")}
  meta={"enabled":True,"auth_mode":"token" if token else "anonymous","candidate_limit":limit,"tests_per_candidate":3,"rate_limit_remaining":remaining,"reserved_for_main_scan":216,"tested":len(results),"verified":len(verified),
        "carrier_success_counts":{carrier:sum(carrier in x.get("china_carriers",[]) for x in results) for carrier in CARRIER_ASNS},
