@@ -91,3 +91,15 @@
 ## 注意
 
 Cloudflare Anycast 的路由会随时间和地区变化。测试结果是本轮探针环境下的实测结果，不保证所有省份、地区和网络线路的体验完全一致。
+
+## 独立多区域发现引擎（实验阶段）
+
+本模块与主扫描流程隔离，不读取 `776771.xyz`，也不会自动把候选地址加入正式运营商订阅。
+
+- 工作流：`.github/workflows/multiregion.yml`，每天北京时间 09:41 自动运行，也支持 Actions 手动触发。
+- Cloudflare 候选引擎：`src/multiregion.py`，从官方 IPv4/IPv6 网段抽样，并合并 CFnew、WeTest 候选；通过 TCP、证书校验 TLS 和 `/cdn-cgi/trace` HTTP 验证后，按 GeoIP 国家代码分组。
+- 公共节点引擎：`src/public_node_scanner.py`，从公开订阅源提取 TLS + WebSocket 类型 VLESS 节点，解析服务器地址、SNI、Host 和路径，执行真实 WebSocket Upgrade 校验；握手较快的前 120 个候选再尝试 Cloudflare 下载测速。
+- 公共节点地区分类优先使用 GeoIP；GeoIP 不可用时才使用订阅备注作为低置信度标签，并在输出中标明 `region_basis=remark-only`。
+- Cloudflare 候选输出位于 `output/multiregion/`；公开节点输出位于 `output/multiregion-nodes/`，分别生成 HK、TW、JP、KR、SG、US 文件及 JSON 诊断。
+- 两条引擎的结果均为发现阶段候选，不等同于中国移动、联通、电信实测合格地址。正式订阅仍必须经过现有中国大陆探针验证门槛；不得因候选数量不足而降低标准。
+- 公开订阅源只是可替换的社区候选来源，并没有证据证明它们就是 776771.xyz 的直接上游。
