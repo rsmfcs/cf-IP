@@ -207,13 +207,13 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
         metadata["reason"]="quota lookup failed: "+type(exc).__name__+": "+str(exc)
         return {},metadata,[]
     reserve=GLOBALPING_RESERVE if active_token else 0
-    budget=min(36,max(0,(remaining-reserve)//len(REGION_COUNTRIES)))
+    budget=min(6,max(0,(remaining-reserve)//len(REGION_COUNTRIES)))
     if budget<=0 and active_token:
         try:
             anonymous_remaining=globalping_remaining("")
             if anonymous_remaining>=len(REGION_COUNTRIES):
                 active_token=""; remaining=anonymous_remaining; reserve=0
-                budget=min(24,remaining//len(REGION_COUNTRIES))
+                budget=min(6,remaining//len(REGION_COUNTRIES))
                 metadata["auth_mode"]="anonymous-fallback"
         except Exception:
             pass
@@ -236,12 +236,12 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
             pending.append((row,measurement_id))
         except Exception as exc:
             failures[row["ip"]]=type(exc).__name__+": "+str(exc)
-        time.sleep(1.1)
+        time.sleep(6.0)
 
     regional={}; tested=[]
     def wait_one(item):
         row,measurement_id=item
-        return row,globalping_wait(measurement_id,active_token,timeout_seconds=20)
+        return row,globalping_wait(measurement_id,active_token,timeout_seconds=12)
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
         futures=[pool.submit(wait_one,item) for item in pending]
         for future in concurrent.futures.as_completed(futures):
