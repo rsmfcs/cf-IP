@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T10:14:55+00:00",
+  "generated_at": "2026-12-16T10:17:00+00:00",
   "sources": [
     "kamaji-HK",
     "kamaji-TW",
@@ -29,12 +29,11 @@
     "OSError: [Errno 101] Network is unreachable": 17,
     "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 409 Conflict": 26,
     "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)": 84,
-    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 403 Forbidden": 78,
-    "ConnectionRefusedError: [Errno 111] Connection refused": 25,
+    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 403 Forbidden": 79,
     "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 530 <none>": 11,
-    "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'www.microsoft.com'. (_ssl.c:1018)": 1,
+    "ConnectionRefusedError: [Errno 111] Connection refused": 24,
     "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'www.facebook.com'. (_ssl.c:1018)": 1,
-    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 404 Not Found": 15,
+    "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'www.microsoft.com'. (_ssl.c:1018)": 1,
     "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'virmach.qweasdzxc.gq'. (_ssl.c:1018)": 1,
     "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'tse1.mm.bing.net'. (_ssl.c:1018)": 1,
     "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: IP address mismatch, certificate is not valid for '141.193.213.20'. (_ssl.c:1018)": 1,
@@ -42,6 +41,7 @@
     "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'www.31733109.xyz'. (_ssl.c:1018)": 1,
     "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'www.19289243.xyz'. (_ssl.c:1018)": 1,
     "SSLError: [SSL: TLSV1_UNRECOGNIZED_NAME] tlsv1 unrecognized name (_ssl.c:1018)": 1,
+    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 404 Not Found": 15,
     "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: IP address mismatch, certificate is not valid for '146.190.82.241'. (_ssl.c:1018)": 1,
     "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 302 Found": 2,
     "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'fr1.trump2023.org'. (_ssl.c:1018)": 1,
@@ -61,11 +61,16 @@
     "ConnectionResetError: [Errno 104] Connection reset by peer": 2,
     "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for '52yunwang.dpdns.org'. (_ssl.c:1018)": 1,
     "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 522 <none>": 1,
-    "TimeoutError: timed out": 68,
-    "TimeoutError: The read operation timed out": 2,
-    "TimeoutError: _ssl.c:1001: The handshake operation timed out": 1
+    "TimeoutError: timed out": 69,
+    "TimeoutError: _ssl.c:1001: The handshake operation timed out": 1,
+    "TimeoutError: The read operation timed out": 1
   },
   "probe_failure_examples": [
+    {
+      "ip": "2606:4700:3031::ac43:a59b",
+      "port": 443,
+      "error": "OSError: [Errno 101] Network is unreachable"
+    },
     {
       "ip": "2606:4700:3031::6815:ffb",
       "port": 443,
@@ -77,24 +82,9 @@
       "error": "OSError: [Errno 101] Network is unreachable"
     },
     {
-      "ip": "2606:4700:3031::ac43:a59b",
-      "port": 443,
-      "error": "OSError: [Errno 101] Network is unreachable"
-    },
-    {
       "ip": "172.67.217.144",
       "port": 80,
       "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 409 Conflict"
-    },
-    {
-      "ip": "154.92.9.8",
-      "port": 443,
-      "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)"
-    },
-    {
-      "ip": "154.92.9.73",
-      "port": 443,
-      "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)"
     },
     {
       "ip": "104.19.51.232",
@@ -102,12 +92,17 @@
       "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 409 Conflict"
     },
     {
+      "ip": "154.92.9.29",
+      "port": 443,
+      "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)"
+    },
+    {
       "ip": "154.92.9.70",
       "port": 443,
       "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)"
     },
     {
-      "ip": "206.238.237.41",
+      "ip": "154.92.9.8",
       "port": 443,
       "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)"
     },
@@ -117,7 +112,12 @@
       "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)"
     },
     {
-      "ip": "154.92.9.29",
+      "ip": "206.238.237.41",
+      "port": 443,
+      "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)"
+    },
+    {
+      "ip": "154.92.9.73",
       "port": 443,
       "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)"
     },
@@ -137,14 +137,14 @@
       "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 403 Forbidden"
     },
     {
-      "ip": "2400:52e0:1a05::1431:1",
+      "ip": "172.64.145.93",
       "port": 443,
-      "error": "OSError: [Errno 101] Network is unreachable"
+      "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 403 Forbidden"
     },
     {
-      "ip": "45.251.240.229",
-      "port": 34237,
-      "error": "ConnectionRefusedError: [Errno 111] Connection refused"
+      "ip": "2400:52e0:1a05::1120:1",
+      "port": 443,
+      "error": "OSError: [Errno 101] Network is unreachable"
     },
     {
       "ip": "206.238.237.150",
@@ -152,34 +152,9 @@
       "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 530 <none>"
     },
     {
-      "ip": "206.238.237.197",
-      "port": 443,
-      "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 530 <none>"
-    },
-    {
-      "ip": "172.64.145.93",
-      "port": 443,
-      "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 403 Forbidden"
-    },
-    {
-      "ip": "193.123.232.91",
-      "port": 443,
+      "ip": "45.251.240.229",
+      "port": 34237,
       "error": "ConnectionRefusedError: [Errno 111] Connection refused"
-    },
-    {
-      "ip": "130.162.141.104",
-      "port": 443,
-      "error": "ConnectionRefusedError: [Errno 111] Connection refused"
-    },
-    {
-      "ip": "104.26.4.10",
-      "port": 443,
-      "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)"
-    },
-    {
-      "ip": "173.245.59.8",
-      "port": 443,
-      "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 403 Forbidden"
     },
     {
       "ip": "104.26.5.10",
@@ -187,9 +162,34 @@
       "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)"
     },
     {
+      "ip": "206.238.237.197",
+      "port": 443,
+      "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 530 <none>"
+    },
+    {
+      "ip": "104.26.4.10",
+      "port": 443,
+      "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)"
+    },
+    {
+      "ip": "193.123.232.91",
+      "port": 443,
+      "error": "ConnectionRefusedError: [Errno 111] Connection refused"
+    },
+    {
       "ip": "172.67.73.39",
       "port": 443,
       "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)"
+    },
+    {
+      "ip": "130.162.141.104",
+      "port": 443,
+      "error": "ConnectionRefusedError: [Errno 111] Connection refused"
+    },
+    {
+      "ip": "173.245.59.8",
+      "port": 443,
+      "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 403 Forbidden"
     },
     {
       "ip": "172.67.130.140",
@@ -202,8 +202,8 @@
       "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 409 Conflict"
     },
     {
-      "ip": "103.235.18.206",
-      "port": 10008,
+      "ip": "118.107.46.173",
+      "port": 443,
       "error": "ConnectionRefusedError: [Errno 111] Connection refused"
     },
     {
@@ -219,8 +219,8 @@
   ],
   "regions": {
     "HK": {
-      "total": 6,
-      "geoip": 2,
+      "total": 5,
+      "geoip": 1,
       "remark_only": 0,
       "source_hint": 1,
       "cloudflare_anycast_hint": 3,
