@@ -317,7 +317,7 @@ def globalping_ws_probe(row,token):
 def calculate_globalping_candidate_budget(remaining,authenticated):
  if remaining is None: return 0
  reserve_for_main=216  # Keep the existing main scanner's six-probe budget intact.
- cap=36 if authenticated else 6
+ cap=12 if authenticated else 6
  return min(cap,max(0,(max(0,int(remaining))-reserve_for_main)//3))
 
 def globalping_verify(rows):
