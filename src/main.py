@@ -1459,8 +1459,7 @@ def load_ipv4_recovery_seeds(now: datetime | None = None) -> list[str]:
 
 
 def save_ipv4_recovery_seeds(
-    existing_ips: list[str], qualified_items: list[dict[str, Any]],
-    now: datetime | None = None,
+    qualified_items: list[dict[str, Any]], now: datetime | None = None,
 ) -> None:
     """Retain candidate addresses only while their domestic evidence is within 7 days."""
     now = now or datetime.now(timezone.utc)
@@ -1479,13 +1478,6 @@ def save_ipv4_recovery_seeds(
             continue
         if expiry.tzinfo and expiry > now:
             expiry_by_ip[ip] = expiry
-    for ip in existing_ips:
-        try:
-            normalized = str(ipaddress.IPv4Address(ip))
-        except ValueError:
-            continue
-        if normalized in expiry_by_ip:
-            continue
     for item in qualified_items:
         try:
             ip = str(ipaddress.IPv4Address(str(item.get("ip") or "")))
@@ -1673,7 +1665,6 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
     }, ensure_ascii=False))
     ranked = apply_china_probes(ranked)
     save_ipv4_recovery_seeds(
-        recovery_seed_ips,
         [item for item in ranked if item.get("china_mobile_unicom_qualified", item.get("china_qualified"))],
     )
     china_verified = sum(1 for item in ranked if item.get("china_qualified"))
