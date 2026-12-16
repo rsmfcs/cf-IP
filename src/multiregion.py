@@ -172,9 +172,9 @@ def select_regional_candidates(candidates,local_alive,limit,tried_state,now=None
     for row in fresh:
         groups[row["version"]].append(row)
     selected=[]
-    # Reserve roughly one third of the sample for IPv6, even when the local
-    # GitHub runner has no IPv6 route. Regional probes may still reach it.
-    v6_target=min(limit//3,len(groups[6]))
+    # Reserve half of the sample for IPv6, even when the local GitHub runner
+    # has no IPv6 route. Regional probes may still reach it.
+    v6_target=min(limit//2,len(groups[6]))
     targets={6:v6_target,4:min(limit-v6_target,len(groups[4]))}
     remaining=limit-sum(targets.values())
     if remaining:
