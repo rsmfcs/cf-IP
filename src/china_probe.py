@@ -36,10 +36,20 @@ ISP_LOCATIONS = [
 ]
 GLOBALPING_CREDITS_PER_IP = PROBES_PER_ISP * len(ISP_LOCATIONS)
 GLOBALPING_SAFETY_RESERVE_CREDITS = 1  # Leave one credit unused, but allow a final complete six-probe IPv6 check.
-# IPv4 runs first; reserve up to six complete IPv6 measurements (6 x 6 credits).
-# This is a ceiling, not an unconditional spend: IPv6 still uses only affordable credits.
+# IPv4 runs first. Reserve up to six IPv6 measurements only when quota permits,
+# while always allowing one IPv4 measurement whenever the quota can afford it.
 IPV6_RESERVED_MEASUREMENTS = 6
 IPV6_RESERVED_CREDITS = IPV6_RESERVED_MEASUREMENTS * GLOBALPING_CREDITS_PER_IP
+
+
+def dynamic_ipv6_reserve(remaining_credits: int) -> int:
+    """Reserve only the IPv6 credits left after protecting one affordable IPv4 check."""
+    remaining = max(0, int(remaining_credits))
+    spendable_after_safety = max(0, remaining - GLOBALPING_SAFETY_RESERVE_CREDITS)
+    ipv4_floor = min(GLOBALPING_CREDITS_PER_IP, spendable_after_safety)
+    available_for_ipv6 = max(0, spendable_after_safety - ipv4_floor)
+    whole_measurements = available_for_ipv6 // GLOBALPING_CREDITS_PER_IP
+    return min(IPV6_RESERVED_CREDITS, whole_measurements * GLOBALPING_CREDITS_PER_IP)
 
 # Cloudflare colo codes observed from mainland Globalping probes.
 # HKG is the Hong Kong edge; these well-known airport codes identify US metros.
@@ -378,18 +388,22 @@ def probe_and_rank(
     budget_name = "CHINA_IPV6_PROBE_BUDGET" if ip_version == 6 else "CHINA_PROBE_BUDGET"
     default_budget = 12 if ip_version == 6 else DEFAULT_BUDGET
     configured_budget = max(0, min(30, int(os.getenv(budget_name, default_budget))))
-    # IPv4 runs first but must leave credits for up to six IPv6 measurements.
+    # Dynamically reserve only affordable IPv6 checks. A fixed 36-credit
+    # reservation starved IPv4 entirely when the shared balance fell to 13.
     reserve_credits = GLOBALPING_SAFETY_RESERVE_CREDITS
-    if ip_version == 4:
-        reserve_credits += IPV6_RESERVED_CREDITS
     budget = 0
     try:
         limits = _request(f"{API}/limits", timeout=8)
         remaining = int(limits.get("rateLimit", {}).get("measurements", {}).get("create", {}).get("remaining"))
+        if ip_version == 4:
+            ipv6_reserve = dynamic_ipv6_reserve(remaining)
+            reserve_credits += ipv6_reserve
+        else:
+            ipv6_reserve = 0
         budget = calculate_probe_budget(remaining, configured_budget, reserve_credits)
         print(
             f"Globalping remaining credits={remaining}; reserved={reserve_credits}; "
-            f"credits_per_ip={GLOBALPING_CREDITS_PER_IP}; IPv6_reserved={IPV6_RESERVED_CREDITS if ip_version == 4 else 0}; China probe budget={budget}"
+            f"credits_per_ip={GLOBALPING_CREDITS_PER_IP}; IPv6_reserved={ipv6_reserve}; China probe budget={budget}"
         )
     except (OSError, ValueError, TypeError, HTTPError, URLError) as exc:
         budget = 0
