@@ -146,11 +146,15 @@ def resolve_endpoint(host):
  return sorted(found)
 
 def expand_ips(nodes):
- out=[]
- for node in nodes:
+ def expand_one(node):
+  expanded=[]
   for ip in resolve_endpoint(node["host"]):
    row=dict(node); row["ip"]=ip; row["version"]=ipaddress.ip_address(ip).version
-   out.append(row)
+   expanded.append(row)
+  return expanded
+ out=[]
+ with concurrent.futures.ThreadPoolExecutor(max_workers=40) as pool:
+  for expanded in pool.map(expand_one,nodes): out.extend(expanded)
  return out
 
 def websocket_probe(row,timeout=5):
