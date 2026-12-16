@@ -37,3 +37,26 @@ def test_regional_candidate_selection_balances_ip_families_and_skips_recent():
     assert len(selected)==3
     assert sum(x["version"]==6 for x in selected)==1
     assert "104.16.1.1" not in {x["ip"] for x in selected}
+
+
+def test_globalping_regional_scan_uses_probe_country_and_tcp_success(monkeypatch):
+    import src.multiregion as scanner
+    monkeypatch.setattr(scanner, "globalping_remaining", lambda token: 500)
+    monkeypatch.setattr(scanner, "globalping_request", lambda *args, **kwargs: {"id":"measurement-1"})
+    monkeypatch.setattr(scanner, "time", type("Clock", (), {
+        "sleep": staticmethod(lambda seconds: None),
+        "monotonic": staticmethod(lambda: 0),
+    }))
+    countries = ("HK","TW","JP","KR","SG","US")
+    results = []
+    for country in countries:
+        results.append({
+            "probe":{"country":country,"asn":12345,"network":"Test ISP"},
+            "result":{"status":"finished","stats":{"loss":0,"rcv":1,"avg":35}}
+        })
+    monkeypatch.setattr(scanner, "globalping_wait", lambda *args, **kwargs: {"status":"finished","results":results})
+    candidate={"ip":"104.16.1.2","version":4,"port":443,"sources":["official-cidr-sample"]}
+    regional,meta,tested=scanner.globalping_regional_scan([candidate],[],{},"test-token")
+    assert tested == ["104.16.1.2"]
+    assert {x["region"] for x in regional["104.16.1.2"]} == set(countries)
+    assert meta["reachable_by_region"] == {country:1 for country in countries}
