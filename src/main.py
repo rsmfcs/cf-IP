@@ -538,15 +538,15 @@ def parse_cachecrawler_ipv4_page(
     stats = {"rows_parsed": 0, "cloudflare_accepted": 0, "rejected_non_cloudflare": 0}
 
     for raw_row in re.findall(
-        r"<tr\\b[^>]*>(.*?)</tr>", page_html, flags=re.IGNORECASE | re.DOTALL
+        r"<tr\b[^>]*>(.*?)</tr>", page_html, flags=re.IGNORECASE | re.DOTALL
     ):
         raw_cells = re.findall(
-            r"<(?:td|th)\\b[^>]*>(.*?)</(?:td|th)>",
+            r"<(?:td|th)\b[^>]*>(.*?)</(?:td|th)>",
             raw_row,
             flags=re.IGNORECASE | re.DOTALL,
         )
         cells = [
-            html.unescape(re.sub(r"<[^>]+>", "", cell)).replace("\\xa0", " ").strip()
+            html.unescape(re.sub(r"<[^>]+>", "", cell)).replace("\xa0", " ").strip()
             for cell in raw_cells
         ]
         if len(cells) < 5 or cells[0].strip().upper() != expected:
@@ -619,7 +619,7 @@ def fetch_cachecrawler_ipv4(
             per_colo["pages_fetched"] += 1
             if page_number == 1:
                 page_match = re.search(
-                    r"Page\\s+1\\s+of\\s+(\\d+)",
+                    r"Page\s+1\s+of\s+(\d+)",
                     page_html,
                     flags=re.IGNORECASE,
                 )
