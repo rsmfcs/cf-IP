@@ -21,6 +21,13 @@
 - WeTest 与官方网段候选去重；补充地址占用现有候选总上限，不额外放大每轮扫描规模。候选来源统计写入 `output/summary.json`，包括候选数、HTTP 初筛通过数、进入稳定性复测数、稳定性通过数及 CU+CM 合格数。
 - WeTest 页面显示的运营商、延迟、速度和数据中心信息仅作为来源参考，不作为本项目的合格证明；地区订阅标签继续以中国大陆探针观测到的 Cloudflare colo 结果为准。
 
+## IPv4 候选来源补充（CFnew）
+
+- 增加 byJoey/cfnew-panel 的 preferred-catalog IPv4 地址作为候选种子，并保留上游 colo 提示用于探测排队。
+- 来源：`https://raw.githubusercontent.com/byJoey/cfnew-panel/preferred-data/preferred-catalog.json` 的 `defaultIpv4` 字段。
+- 上游地址先经过 Cloudflare 官方 IPv4 CIDR 校验；不在官方网段内的地址直接拒绝。colo/运营商信息只用于候选排序，不代表本项目实测合格。
+- CFnew 来源失败时仅记录错误，不影响官方网段扫描和 WeTest 来源。
+
 ## IPv6 候选来源补充\n\n- 增加 byJoey/cfnew-panel 发布的 preferred-catalog IPv6 地址作为候选发现来源，并保留其运营商/colo 提示用于探测排序。来源项目：[byJoey/cfnew-panel](https://github.com/byJoey/cfnew-panel)。这些数据仅作候选，不代表本项目实测结果，也不绕过 Cloudflare 官方网段校验及中国大陆移动、联通双网准入。\n\n## 国内运营商验证规则
 
 - 电信（CT）、联通（CU）、移动（CM）分别独立判断是否合格。
@@ -47,6 +54,23 @@
 - IPv6：汇总 HostMonit、WeTest、4ce、联通 Termux、BestCFip、CMLiu 和上轮已通过 CU+CM 的历史地址；每个来源独立失败隔离、去重，并通过 Cloudflare 官方 IPv6 CIDR 清单校验。HostMonit 的 NETCUP 欧洲节点数据排除。候选最多保留 500 个，历史合格地址优先进入复测队列，同时保留新来源探索名额。所有候选仍需通过 Globalping 国内 IPv6 探测；历史资格和来源运营商标签均不绕过本轮/7天有效期的双网准入规则。
 - GeoIP 仅用于订阅中的地区文字标注，不代表每位用户实际连接到的 Cloudflare 边缘机房。
 - Globalping 每轮探针分配受公共额度、Token 额度和探针在线情况影响；不满足验证门槛时宁可不发布。
+
+## 六个地区观察列表
+
+项目按中国大陆探针实际观测到的 Cloudflare colo 输出六个地区文件：香港、台湾、日本、韩国、新加坡和美国。IPv4 与 IPv6 分开生成：
+
+| 地区 | IPv4 文件 | IPv6 文件 |
+|---|---|---|
+| 香港 | `output/ipv4/regions/hk.txt` | `output/ipv6/regions/hk.txt` |
+| 台湾 | `output/ipv4/regions/tw.txt` | `output/ipv6/regions/tw.txt` |
+| 日本 | `output/ipv4/regions/jp.txt` | `output/ipv6/regions/jp.txt` |
+| 韩国 | `output/ipv4/regions/kr.txt` | `output/ipv6/regions/kr.txt` |
+| 新加坡 | `output/ipv4/regions/sg.txt` | `output/ipv6/regions/sg.txt` |
+| 美国 | `output/ipv4/regions/us.txt` | `output/ipv6/regions/us.txt` |
+
+- 地区证据必须来自至少两个不同的中国大陆探针观测到对应 Cloudflare colo；GeoIP 国家标签和上游地区标签不能代替实测。
+- Cloudflare 使用 Anycast，同一 IP 可能被不同地区的中国大陆探针路由到不同边缘机房。因此，同一 IP 在满足证据门槛时可以同时出现在多个地区文件，地区文件显示各自实际观察到的 colo。
+- 每个地区文件仍要求该地址通过本项目的中国移动、联通双网准入。当前没有足够观测的地区会保留空文件，不用其它国家节点填充冒充。
 
 ## 其他文件
 
