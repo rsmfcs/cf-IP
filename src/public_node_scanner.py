@@ -170,11 +170,11 @@ def geo_lookup(rows):
   if offset: time.sleep(4.1)
   batch=ips[offset:offset+100]
   try:
-   req=Request("http://ip-api.com/batch?fields=status,countryCode,query",
+   req=Request("http://ip-api.com/batch?fields=status,countryCode,query,as",
     data=json.dumps(batch).encode(),headers={"Content-Type":"application/json","User-Agent":UA},method="POST")
    with urlopen(req,timeout=20) as r: payload=json.loads(r.read().decode())
    for x in payload if isinstance(payload,list) else []:
-    if x.get("status")=="success": found[x["query"]]=str(x.get("countryCode","")).upper()
+    if x.get("status")=="success": found[x["query"]]={"country":str(x.get("countryCode","")).upper(),"asn":str(x.get("as",""))}
   except Exception as e: print(f"GeoIP batch failed: {type(e).__name__}: {e}")
  return found
 
@@ -289,6 +289,18 @@ def globalping_verify(rows):
        "failures":dict(Counter(x.get("error","HTTP upgrade rejected or no China probe succeeded") for x in results if not x.get("ok")))}
  return verified,meta
 
+
+def classify_region(geo_country,geo_asn,remark,source):
+ # Cloudflare anycast GeoIP is often pinned to one country; use the regional
+ # node feed/remark hint for AS13335 instead of treating that GeoIP as physical.
+ if "AS13335" in str(geo_asn).upper():
+  region=remark or source
+  if region in REGIONS: return region,"cloudflare-anycast-hint"
+ if geo_country in GEO_TO_REGION: return geo_country,"geoip"
+ if remark in REGIONS: return remark,"remark-conflict" if geo_country else "remark-only"
+ if source in REGIONS: return source,"source-conflict" if geo_country else "source-hint"
+ return "", "geoip-non-target" if geo_country else "unknown"
+
 def run():
  errors={}; nodes=[]
  for name,url in FEEDS.items():
@@ -330,15 +342,10 @@ def run():
  for row in alive:
   tested=speed_by.get((row["ip"],row["port"],row["sni"],row["path"]))
   if tested: row.update({k:v for k,v in tested.items() if k.startswith("speed_")})
-  row["geo_country"]=geo.get(row["ip"],"")
-  if row["geo_country"] in GEO_TO_REGION:
-   row["region"]=GEO_TO_REGION[row["geo_country"]]; row["region_basis"]="geoip"
-  elif row["remark_region"]:
-   row["region"]=row["remark_region"]; row["region_basis"]="remark-conflict" if row["geo_country"] else "remark-only"
-  elif row.get("source_region"):
-   row["region"]=row["source_region"]; row["region_basis"]="source-conflict" if row["geo_country"] else "source-hint"
-  else:
-   row["region"]=""; row["region_basis"]="geoip-non-target" if row["geo_country"] else "unknown"
+  geo_record=geo.get(row["ip"],{})
+  row["geo_country"]=geo_record.get("country","")
+  row["geo_asn"]=geo_record.get("asn","")
+  row["region"],row["region_basis"]=classify_region(row["geo_country"],row["geo_asn"],row["remark_region"],row.get("source_region",""))
  OUT.mkdir(parents=True,exist_ok=True)
  counts={}
  for region in REGIONS:
@@ -349,6 +356,7 @@ def run():
   counts[region]={"total":len(selected),"geoip":sum(x["region_basis"]=="geoip" for x in selected),
                   "remark_only":sum(x["region_basis"] in ("remark-only","remark-conflict") for x in selected),
                   "source_hint":sum(x["region_basis"] in ("source-hint","source-conflict") for x in selected),
+                  "cloudflare_anycast_hint":sum(x["region_basis"]=="cloudflare-anycast-hint" for x in selected),
                   "speed_tested":sum("speed_mbps" in x for x in selected)}
   (OUT/f"{region.lower()}.txt").write_text(
    "".join(f"{x['ip']}:{x['port']}#latency={x['latency_ms']}ms;region_basis={x['region_basis']};speed={x.get('speed_mbps','NA')}Mbps\n" for x in selected),
@@ -357,7 +365,7 @@ def run():
  meta={"generated_at":datetime.now(timezone.utc).isoformat(timespec="seconds"),"sources":list(FEEDS),
        "source_errors":errors,"subscription_nodes_parsed":len(nodes),"public_endpoints_resolved":len(endpoints),
        "websocket_verified":len(alive),"local_websocket_verified":len(local_alive),"globalping":globalping_meta,"speed_tested":len(sped),"probe_failure_reasons":dict(failures),"probe_failure_examples":[{"ip":x["ip"],"port":x["port"],"error":x.get("error")} for x in checked if not x.get("ok")][:30],"regions":counts,
-       "region_method":"GeoIP first; node remark fallback, then country-feed source hint; all fallbacks are explicitly marked as lower-confidence",
+       "region_method":"GeoIP for ordinary networks; for Cloudflare AS13335 Anycast, use node remark/source region hint because GeoIP country is not the edge location; hints are explicitly marked",
        "qualification":"DISCOVERY_ONLY: TLS/WebSocket and optional direct speed check are not China-carrier qualification",
        "note":"These feeds are independent public candidate sources discovered in community projects; they are not proven upstreams of 776771. No 776771 endpoint is queried."}
  (OUT/"summary.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
