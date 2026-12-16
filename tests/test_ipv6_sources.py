@@ -125,6 +125,26 @@ def test_collect_ipv6_sources_are_isolated_and_previous_qualified_is_priority(mo
     assert "WeTest" in metadata["source_errors"]
 
 
+def test_parse_plain_ipv6_preserves_all_six_region_colo_hints():
+    items = ipv6_sources.parse_plain_ipv6(
+        "2606:4700:3036::1#HK-HKG\n"
+        "2606:4700:3036::2#TW-TPE\n"
+        "2606:4700:3036::3#TW-KHH\n"
+        "2606:4700:3036::4#JP-NRT\n"
+        "2606:4700:3036::5#JP-KIX\n"
+        "2606:4700:3036::6#JP-FUK\n"
+        "2606:4700:3036::7#JP-OKA\n"
+        "2606:4700:3036::8#KR-ICN\n"
+        "2606:4700:3036::9#SG-SIN",
+        source="IPDB",
+        carrier="",
+    )
+    by_ip = {item["ip"]: item for item in items}
+    assert [by_ip[f"2606:4700:3036::{index}"]["source_colo"] for index in range(1, 10)] == [
+        "HKG", "TPE", "KHH", "NRT", "KIX", "FUK", "OKA", "ICN", "SIN",
+    ]
+
+
 def test_parse_cfnew_catalog_ipv6_keeps_colo_hints_as_unverified_candidates():
     items = ipv6_sources.parse_cfnew_catalog_ipv6({
         "defaultIpv6": [
