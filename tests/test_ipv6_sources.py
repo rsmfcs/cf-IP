@@ -160,7 +160,7 @@ def test_parse_ipdb_ipv6_plain_text_source():
 
 def test_parse_plain_ipv6_preserves_asia_pacific_colo_hints():
     items = ipv6_sources.parse_plain_ipv6(
-        "2606:4700:3036::1:443#JP-NRT\n"
+        "2606:4700:3036::1#JP-NRT\n"
         "[2606:4700:3036::2]:443#HK-HKG\n"
         "2606:4700:3036::3#SG-SIN\n"
         "2606:4700:3036::4#US-LAX",
