@@ -344,6 +344,10 @@ def globalping_verify(rows):
  return verified,meta
 
 
+def format_endpoint(ip,port):
+    address=ipaddress.ip_address(str(ip))
+    return f"[{address.compressed}]:{int(port)}" if address.version==6 else f"{address.compressed}:{int(port)}"
+
 def classify_region(geo_country,geo_asn,remark,source):
  # Cloudflare anycast GeoIP is often pinned to one country; use the regional
  # node feed/remark hint for AS13335 instead of treating that GeoIP as physical.
@@ -417,7 +421,7 @@ def run():
                   "cloudflare_anycast_hint":sum(x["region_basis"]=="cloudflare-anycast-hint" for x in selected),
                   "speed_tested":sum("speed_mbps" in x for x in selected)}
   (OUT/f"{region.lower()}.txt").write_text(
-   "".join(f"{x['ip']}:{x['port']}#latency={x['latency_ms']}ms;region_basis={x['region_basis']};speed={x.get('speed_mbps','NA')}Mbps\n" for x in selected),
+   "".join(f"{format_endpoint(x['ip'],x['port'])}#latency={x['latency_ms']}ms;region_basis={x['region_basis']};speed={x.get('speed_mbps','NA')}Mbps\n" for x in selected),
    encoding="utf-8")
  (OUT/"all.json").write_text(json.dumps(alive,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
  meta={"generated_at":datetime.now(timezone.utc).isoformat(timespec="seconds"),"sources":list(FEEDS),
