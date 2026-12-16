@@ -422,6 +422,33 @@ def test_wetest_ipv4_parser_accepts_only_official_cloudflare_addresses(monkeypat
     assert metadata["quality_status"] == "source_candidate_unverified"
 
 
+def test_cfnew_ipv4_candidates_keep_region_hints_and_reject_non_cloudflare_ips(monkeypatch):
+    payload = {
+        "defaultIpv4": [
+            {"ip": "104.16.149.120", "isp": "移动", "colo": "HKG"},
+            {"ip": "104.16.149.120", "isp": "联通", "colo": "HKG"},
+            {"ip": "104.16.149.121", "isp": "电信", "colo": "NRT"},
+            {"ip": "35.206.196.5", "isp": "移动", "colo": "TPE"},
+        ]
+    }
+    monkeypatch.setattr(
+        main, "fetch_text", lambda url, timeout=20.0: __import__("json").dumps(payload)
+    )
+    networks = [ipaddress.ip_network("104.16.0.0/13")]
+    candidates, metadata = main.fetch_cfnew_ipv4(networks)
+
+    assert [item["ip"] for item in candidates] == [
+        "104.16.149.120", "104.16.149.121",
+    ]
+    assert candidates[0]["source_colos"] == ["HKG"]
+    assert candidates[0]["source_carriers"] == ["CM", "CU"]
+    assert candidates[1]["source_colos"] == ["NRT"]
+    assert metadata["rows_parsed"] == 4
+    assert metadata["cloudflare_accepted"] == 2
+    assert metadata["rejected_non_cloudflare"] == 1
+    assert metadata["source_colo_counts"] == {"HKG": 1, "NRT": 1}
+
+
 def test_wetest_ipv4_candidates_are_kept_inside_total_candidate_limit():
     networks = [ipaddress.ip_network("104.16.0.0/13")]
     seeds = ["104.16.149.120", "104.16.149.121"]
