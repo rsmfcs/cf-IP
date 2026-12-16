@@ -22,3 +22,9 @@ def test_region_keyword_matching():
     assert remark_region("Singapore 01")=="SG"
     assert remark_region("Hong Kong node")=="HK"
     assert remark_region("random")==""
+
+
+def test_chinese_region_aliases():
+    assert remark_region("香港专线") == "HK"
+    assert remark_region("日本东京") == "JP"
+    assert remark_region("新加坡节点") == "SG"
