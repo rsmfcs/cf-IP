@@ -6,6 +6,7 @@ engine does not use 776771 and does not modify carrier-qualified subscriptions.
 """
 from __future__ import annotations
 import base64, concurrent.futures, hashlib, ipaddress, json, re, socket, ssl, time
+from collections import Counter
 from datetime import datetime, timezone
 from http.client import HTTPSConnection
 from pathlib import Path
@@ -178,7 +179,10 @@ def run():
   futures=[pool.submit(websocket_probe,row) for row in endpoints]
   for f in concurrent.futures.as_completed(futures): checked.append(f.result())
  alive=[x for x in checked if x.get("ok")]
+ failures=Counter(x.get("error","unknown") for x in checked if not x.get("ok"))
  print(f"TLS/WebSocket verified: {len(alive)}")
+ print("Probe failure reasons:",json.dumps(failures,ensure_ascii=False))
+ print("Probe failure examples:",json.dumps([{"ip":x["ip"],"port":x["port"],"error":x.get("error")} for x in checked if not x.get("ok")][:12],ensure_ascii=False))
  geo=geo_lookup(alive)
  # Speed-test the 120 fastest handshake candidates; failures remain visible in JSON.
  shortlist=sorted(alive,key=lambda x:x["latency_ms"])[:120]
@@ -213,7 +217,7 @@ def run():
  (OUT/"all.json").write_text(json.dumps(alive,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
  meta={"generated_at":datetime.now(timezone.utc).isoformat(timespec="seconds"),"sources":list(FEEDS),
        "source_errors":errors,"subscription_nodes_parsed":len(nodes),"public_endpoints_resolved":len(endpoints),
-       "websocket_verified":len(alive),"speed_tested":len(sped),"regions":counts,
+       "websocket_verified":len(alive),"speed_tested":len(sped),"probe_failure_reasons":dict(failures),"probe_failure_examples":[{"ip":x["ip"],"port":x["port"],"error":x.get("error")} for x in checked if not x.get("ok")][:30],"regions":counts,
        "region_method":"GeoIP first; subscription remark fallback is explicitly marked as low-confidence",
        "qualification":"DISCOVERY_ONLY: TLS/WebSocket and optional direct speed check are not China-carrier qualification",
        "note":"These feeds are independent public candidate sources discovered in community projects; they are not proven upstreams of 776771. No 776771 endpoint is queried."}
