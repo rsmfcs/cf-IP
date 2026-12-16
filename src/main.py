@@ -1434,6 +1434,82 @@ def check_egress(version: int, timeout: float = 3.0) -> dict[str, Any]:
         sock.close()
 
 
+IPV4_RECOVERY_SEEDS_PATH = OUTPUT / "china-probe" / "ipv4-qualified-seeds.json"
+
+
+def load_ipv4_recovery_seeds(now: datetime | None = None) -> list[str]:
+    """Load still-valid previously qualified IPv4 addresses for mandatory retesting."""
+    now = now or datetime.now(timezone.utc)
+    try:
+        payload = json.loads(IPV4_RECOVERY_SEEDS_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    selected = []
+    for row in payload.get("items", []) if isinstance(payload, dict) else []:
+        if not isinstance(row, dict):
+            continue
+        try:
+            address = ipaddress.ip_address(str(row.get("ip") or ""))
+            expiry = datetime.fromisoformat(str(row.get("expires_at") or "").replace("Z", "+00:00"))
+        except (ValueError, TypeError):
+            continue
+        if address.version == 4 and address.is_global and expiry.tzinfo and expiry > now:
+            selected.append(str(address))
+    return list(dict.fromkeys(selected))
+
+
+def save_ipv4_recovery_seeds(
+    existing_ips: list[str], qualified_items: list[dict[str, Any]],
+    now: datetime | None = None,
+) -> None:
+    """Retain candidate addresses only while their domestic evidence is within 7 days."""
+    now = now or datetime.now(timezone.utc)
+    expiry_by_ip: dict[str, datetime] = {}
+    try:
+        payload = json.loads(IPV4_RECOVERY_SEEDS_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        payload = {}
+    for row in payload.get("items", []) if isinstance(payload, dict) else []:
+        if not isinstance(row, dict):
+            continue
+        try:
+            ip = str(ipaddress.IPv4Address(str(row.get("ip") or "")))
+            expiry = datetime.fromisoformat(str(row.get("expires_at") or "").replace("Z", "+00:00"))
+        except (ValueError, TypeError):
+            continue
+        if expiry.tzinfo and expiry > now:
+            expiry_by_ip[ip] = expiry
+    for ip in existing_ips:
+        try:
+            normalized = str(ipaddress.IPv4Address(ip))
+        except ValueError:
+            continue
+        if normalized in expiry_by_ip:
+            continue
+    for item in qualified_items:
+        try:
+            ip = str(ipaddress.IPv4Address(str(item.get("ip") or "")))
+            age_hours = float(item.get("china_evidence_age_hours"))
+        except (ValueError, TypeError):
+            continue
+        if not item.get("china_mobile_unicom_qualified", item.get("china_qualified")):
+            continue
+        if not math.isfinite(age_hours) or age_hours < 0 or age_hours > 168:
+            continue
+        evidence_at = now - timedelta(hours=age_hours)
+        expiry_by_ip[ip] = evidence_at + timedelta(hours=168)
+    IPV4_RECOVERY_SEEDS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    write_json(IPV4_RECOVERY_SEEDS_PATH, {
+        "updated_at": now.isoformat(timespec="seconds"),
+        "retention_hours": 168,
+        "items": [
+            {"ip": ip, "expires_at": expiry.isoformat(timespec="seconds")}
+            for ip, expiry in sorted(expiry_by_ip.items())
+            if expiry > now
+        ],
+    })
+
+
 def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
     scan = config["scan"]
     egress = check_egress(4)
@@ -1465,22 +1541,28 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         }
         print(f"CFnew IPv4 source unavailable; continue official scan: {type(exc).__name__}: {exc}")
     cfnew_ipv4_ips = [str(item["ip"]) for item in cfnew_ipv4_items]
+    recovery_seed_ips = [
+        ip for ip in load_ipv4_recovery_seeds()
+        if any(ipaddress.ip_address(ip) in network for network in networks if network.version == 4)
+    ]
     candidates = candidate_ips(
         networks,
         int(scan["max_candidates_per_family"]),
         int(scan["samples_per_network"]),
         scan.get("priority_ipv4_networks", []),
         int(scan.get("priority_samples_per_network", 300)),
-        extra_candidates=wetest_ips + cfnew_ipv4_ips,
+        extra_candidates=wetest_ips + cfnew_ipv4_ips + recovery_seed_ips,
     )
     custom_seed_set = {str(ip) for ip in scan.get("custom_ipv4", [])}
     wetest_seed_set = set(wetest_ips)
     cfnew_seed_set = set(cfnew_ipv4_ips)
+    recovery_seed_set = set(recovery_seed_ips).intersection(candidates)
     candidate_source_ips = {
         "cloudflare_official_ranges": set(candidates),
         "custom_ipv4": custom_seed_set.intersection(candidates),
         "WeTest": wetest_seed_set.intersection(candidates),
         "CFnew": cfnew_seed_set.intersection(candidates),
+        "previously_qualified_recovery": recovery_seed_set,
     }
     candidate_source_colos: dict[str, list[str]] = {}
     for source_item in cfnew_ipv4_items:
@@ -1514,9 +1596,14 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         int(scan.get("region_fallback_candidates", 60)),
         scan.get("priority_ipv4_networks", []),
         int(scan.get("priority_region_candidates_per_network", 30)),
-        list(custom_seed_set | wetest_seed_set | cfnew_seed_set),
+        list(custom_seed_set | wetest_seed_set | cfnew_seed_set | recovery_seed_set),
         int(scan.get("region_exploration_candidates", 120)),
     )
+    # Previously qualified addresses are retested even when the current
+    # GeoIP sample would otherwise omit them from the regional retest quota.
+    selected_ips = list(dict.fromkeys(
+        selected_ips + [ip for ip in recovery_seed_ips if ip in set(preliminary)]
+    ))
     geo_by_ip = {str(item["ip"]): item for item in geo_candidates}
     selected_ips = [str(item["ip"]) for item in selected_geo]
     selected_ip_set = set(selected_ips)
@@ -1585,6 +1672,10 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         for code in sorted({str(item.get("country_code") or "ZZ").upper() for item in ranked})
     }, ensure_ascii=False))
     ranked = apply_china_probes(ranked)
+    save_ipv4_recovery_seeds(
+        recovery_seed_ips,
+        [item for item in ranked if item.get("china_mobile_unicom_qualified", item.get("china_qualified"))],
+    )
     china_verified = sum(1 for item in ranked if item.get("china_qualified"))
     china_carrier_counts = {
         isp: sum(1 for item in ranked if (item.get("china_carrier_qualified") or {}).get(isp))
