@@ -364,7 +364,13 @@ def publish(candidates,geo,meta,regional,local_by_ip):
     meta["geoip_region_counts"]={}
     for region in REGIONS:
         selected=[x for x in rows if region in x["regions_reachable"]]
-        meta["region_counts"][region]={}
+        meta["region_counts"][region]={"total":len(selected)}
+        combined=sorted(selected,key=lambda x:(
+            min((p["latency_ms"] for p in x["regional_probes"]
+                 if p["region"]==region and p["latency_ms"] is not None),default=1e9),
+            x["ip"]))
+        (OUT/f"{region.lower()}.txt").write_text(
+            "".join(f"{format_endpoint(x['ip'],PORT)}\n" for x in combined),encoding="utf-8")
         for version in (4,6):
             bucket=[x for x in selected if x["version"]==version]
             meta["region_counts"][region][f"ipv{version}"]=len(bucket)
