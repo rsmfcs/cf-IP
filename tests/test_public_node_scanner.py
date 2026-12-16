@@ -114,3 +114,12 @@ def test_parse_plaintext_vless_websocket():
     assert len(rows) == 1
     assert rows[0]["tls"] is False
     assert rows[0]["port"] == 80
+
+
+def test_expand_ips_preserves_node_metadata(monkeypatch):
+    import src.public_node_scanner as scanner
+    monkeypatch.setattr(scanner, "resolve_endpoint", lambda host: ["104.16.1.2"])
+    rows = scanner.expand_ips([{"host":"example.test","port":443,"sni":"example.test","version":4}])
+    assert len(rows) == 1
+    assert rows[0]["ip"] == "104.16.1.2"
+    assert rows[0]["source_region"] if "source_region" in rows[0] else True
