@@ -58,3 +58,15 @@ def test_globalping_budget_preserves_main_scan_capacity():
     assert calculate_globalping_candidate_budget(250, False) == 6
     assert calculate_globalping_candidate_budget(200, True) == 0
     assert calculate_globalping_candidate_budget(None, True) == 0
+
+
+def test_parse_html_escaped_vless_and_source_region():
+    from src.public_node_scanner import parse_vless
+    line = ("vless://uuid@104.16.1.2:443?security=tls&amp;type=ws&amp;"
+            "sni=cdn.example.com&amp;host=cdn.example.com&amp;path=%2Fws"
+            "#[123][HK][0][VLESS]")
+    rows = parse_vless(line, "kamaji-HK")
+    assert len(rows) == 1
+    assert rows[0]["sni"] == "cdn.example.com"
+    assert rows[0]["source_region"] == "HK"
+    assert rows[0]["remark_region"] == "HK"
