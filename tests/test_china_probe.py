@@ -339,7 +339,7 @@ def test_source_colo_hints_normalize_termux_region_codes():
 
 
 
-def test_six_ipv6_measurements_split_two_focus_two_history_two_exploration():
+def test_six_ipv6_measurements_prioritize_three_focus_and_preserve_other_categories():
     from datetime import datetime, timezone
     from src.china_probe import select_probe_targets
 
@@ -361,7 +361,7 @@ def test_six_ipv6_measurements_split_two_focus_two_history_two_exploration():
     )
 
     assert len(selected) == 6
-    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 2
+    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 3
     assert sum(bool(item.get("priority_history")) for item in selected) == 2
     assert sum(not item.get("priority_focus_region") and not item.get("priority_history")
                for item in selected) == 2
