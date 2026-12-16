@@ -155,3 +155,20 @@ def test_parse_ipdb_ipv6_plain_text_source():
         "2606:4700:3036::1",
         "2606:4700:3036::2",
     ]
+
+
+
+def test_parse_plain_ipv6_preserves_asia_pacific_colo_hints():
+    items = ipv6_sources.parse_plain_ipv6(
+        "2606:4700:3036::1:443#JP-NRT\n"
+        "[2606:4700:3036::2]:443#HK-HKG\n"
+        "2606:4700:3036::3#SG-SIN\n"
+        "2606:4700:3036::4#US-LAX",
+        source="IPDB",
+        carrier="",
+    )
+    by_ip = {item["ip"]: item for item in items}
+    assert by_ip["2606:4700:3036::1"]["source_colo"] == "NRT"
+    assert by_ip["2606:4700:3036::2"]["source_colo"] == "HKG"
+    assert by_ip["2606:4700:3036::3"]["source_colo"] == "SIN"
+    assert "source_colo" not in by_ip["2606:4700:3036::4"]
