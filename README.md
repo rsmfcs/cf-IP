@@ -99,7 +99,7 @@ Cloudflare Anycast 的路由会随时间和地区变化。测试结果是本轮�
 - 工作流：`.github/workflows/multiregion.yml`，每 6 小时运行一次，另支持 Actions 手动触发；候选池固定保留 14 天，逐轮轮测，避免每天更换样本导致长期覆盖不足。
 - Cloudflare 候选引擎：`src/multiregion.py`，从官方 IPv4/IPv6 网段抽样，并合并 CFnew、WeTest 候选；本地先通过 TCP、证书校验 TLS 和 `/cdn-cgi/trace` HTTP 初筛。
 - 多区域验证：对初筛候选使用 Globalping 在香港、台湾、日本、韩国、新加坡、美国各选探针经候选 IP 请求 `https://www.cloudflare.com/cdn-cgi/trace`，必须返回 HTTP 200 并解析到 Cloudflare `colo`，且 `colo` 对应的实际国家/地区与探针地区一致，才进入该地区列表；同一 Anycast IP 可以在不同探针地区返回不同 `colo`，因此可能进入多个地区。
-- Globalping 配额：优先使用仓库已有 `GLOBALPING_API_TOKEN`，为主扫描预留 216 次测试；Token 配额不足或限额接口拒绝时尝试独立匿名额度，并限制每轮最多 12 个候选（每个候选在六个地区各测一次）。每轮至少一半名额用于 IPv6，且每个地址族保留部分本地初筛未通过的探索名额；已测地址、候选池和结果缓存保留 14 天，逐轮覆盖固定候选池。
+- Globalping 配额：优先使用仓库已有 `GLOBALPING_API_TOKEN`，为主扫描预留 216 次测试；Token 配额不足或限额接口拒绝时尝试独立匿名额度，并限制每轮最多 12 个候选（每个候选在六个地区各由两个独立探针测试）。每轮至少一半名额用于 IPv6，且每个地址族保留部分本地初筛未通过的探索名额；已测地址、候选池和结果缓存保留 14 天，逐轮覆盖固定候选池。
 - 地区文件位于 `output/multiregion/`，文件名为 `hk-ipv4-candidates.txt`、`hk-ipv6-candidates.txt` 等；每行附带地区探针的 Cloudflare `colo`、HTTPS 请求耗时和本地 TLS 状态。完整探针 ASN、网络、colo 和逐 IP 耗时保存在 `regional-details.json`。这些文件按探针地区与实际 `colo` 双重核验分类，不再用 GeoIP 国家代码冒充实际边缘位置。GeoIP 结果单独保存在 `output/multiregion/geoip/`。
 - 公共节点引擎：`src/public_node_scanner.py`，从 Kamaji 六地区公开节点库解析 VLESS/VMess 的 TLS 或明文 WebSocket 配置，提取服务器地址、SNI、Host 和路径，执行真实 WebSocket Upgrade 校验；只对 TLS 443 的本地合格节点做 Cloudflare 下载测速。Globalping 配额优先留给 Cloudflare 六地区候选扫描。
 - 公开节点地区备注仅是来源标签，不能证明真实机房位置；其结果与 Cloudflare IP 多区域探测分开保存。
