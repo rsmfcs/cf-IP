@@ -97,6 +97,7 @@ def _decode_share_json(value):
 
 def parse_vless(text,source):
  """Parse VLESS and VMess-style WS endpoints from mixed public subscription feeds."""
+ text=text.replace(chr(92)+"r"+chr(92)+"n","\n").replace(chr(92)+"n","\n")
  rows=[]; seen=set()
  for line in text.splitlines():
   line=unescape(line.strip())
