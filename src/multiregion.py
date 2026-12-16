@@ -184,7 +184,12 @@ def select_regional_candidates(candidates,local_alive,limit,tried_state,now=None
         alive_ips={x["ip"] for x in alive}
         other=[x for x in pool if x["ip"] not in alive_ips]
         rng.shuffle(other)
-        selected.extend((alive+other)[:targets[version]])
+        target=targets[version]
+        # Keep one third of each family for regional exploration: an IP that
+        # fails from the GitHub runner may still be reachable from another POP.
+        local_target=min(len(alive),(target*2)//3)
+        selected.extend(alive[:local_target])
+        selected.extend(other[:target-local_target])
     return selected[:limit]
 
 def globalping_regional_scan(candidates,local_alive,tried_state,token):
