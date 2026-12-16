@@ -123,3 +123,9 @@ def test_expand_ips_preserves_node_metadata(monkeypatch):
     assert len(rows) == 1
     assert rows[0]["ip"] == "104.16.1.2"
     assert rows[0]["port"] == 443 and rows[0]["sni"] == "example.test"
+
+
+def test_public_endpoint_formatter_brackets_ipv6():
+    from src.public_node_scanner import format_endpoint
+    assert format_endpoint("2001:db8::1", 443) == "[2001:db8::1]:443"
+    assert format_endpoint("104.16.1.1", 443) == "104.16.1.1:443"
