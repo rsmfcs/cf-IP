@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T09:52:43+00:00",
+  "generated_at": "2026-12-16T09:54:08+00:00",
   "sources": [
     "sosorg-google",
     "sosorg-baidu"
@@ -10,26 +10,34 @@
   "websocket_verified": 0,
   "local_websocket_verified": 0,
   "globalping": {
-    "enabled": false,
-    "reason": "GLOBALPING_TOKEN is not configured",
-    "tested": 0,
-    "verified": 0
+    "enabled": true,
+    "tested": 36,
+    "verified": 0,
+    "carrier_success_counts": {
+      "CT": 0,
+      "CU": 0,
+      "CM": 0
+    },
+    "failures": {
+      "HTTP upgrade rejected or no China probe succeeded": 2,
+      "HTTPError: HTTP Error 429: Too Many Requests": 34
+    }
   },
   "speed_tested": 0,
   "probe_failure_reasons": {
     "OSError: [Errno 101] Network is unreachable": 12,
-    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 200 OK": 173,
+    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 200 OK": 171,
     "ConnectionRefusedError: [Errno 111] Connection refused": 4,
-    "ConnectionResetError: [Errno 104] Connection reset by peer": 1,
     "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)": 1,
+    "ConnectionResetError: [Errno 104] Connection reset by peer": 1,
     "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 403 Forbidden": 1,
-    "TimeoutError: timed out": 6,
+    "TimeoutError: timed out": 7,
     "TimeoutError: The read operation timed out": 1,
-    "TimeoutError: _ssl.c:1001: The handshake operation timed out": 1
+    "TimeoutError: _ssl.c:1001: The handshake operation timed out": 2
   },
   "probe_failure_examples": [
     {
-      "ip": "2606:4700:8de2::c3:1e8c",
+      "ip": "2606:4700:8ca9::18fd:217b",
       "port": 443,
       "error": "OSError: [Errno 101] Network is unreachable"
     },
@@ -39,12 +47,12 @@
       "error": "OSError: [Errno 101] Network is unreachable"
     },
     {
-      "ip": "2408:8719:64:50:3cc0:dba3:39d0:fffe",
+      "ip": "2408:8763:0:2c9:3de1:e0cd:5aa4:fffe",
       "port": 443,
       "error": "OSError: [Errno 101] Network is unreachable"
     },
     {
-      "ip": "2606:4700:90c2::e7cc:f9ea",
+      "ip": "2606:4700:8de2::c3:1e8c",
       "port": 443,
       "error": "OSError: [Errno 101] Network is unreachable"
     },
@@ -54,7 +62,7 @@
       "error": "OSError: [Errno 101] Network is unreachable"
     },
     {
-      "ip": "2606:4700:8ca9::18fd:217b",
+      "ip": "2606:4700:90c2::e7cc:f9ea",
       "port": 443,
       "error": "OSError: [Errno 101] Network is unreachable"
     },
@@ -64,12 +72,42 @@
       "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 200 OK"
     },
     {
+      "ip": "38.189.55.119",
+      "port": 8443,
+      "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 200 OK"
+    },
+    {
+      "ip": "2a06:98c1:310b::ac40:9242",
+      "port": 443,
+      "error": "OSError: [Errno 101] Network is unreachable"
+    },
+    {
+      "ip": "193.221.202.84",
+      "port": 8443,
+      "error": "ConnectionRefusedError: [Errno 111] Connection refused"
+    },
+    {
+      "ip": "202.61.72.139",
+      "port": 8443,
+      "error": "ConnectionRefusedError: [Errno 111] Connection refused"
+    },
+    {
       "ip": "2a06:98c1:3100::6812:29be",
       "port": 443,
       "error": "OSError: [Errno 101] Network is unreachable"
     },
     {
-      "ip": "2a06:98c1:310b::ac40:9242",
+      "ip": "149.104.31.58",
+      "port": 2087,
+      "error": "ConnectionRefusedError: [Errno 111] Connection refused"
+    },
+    {
+      "ip": "2606:4700:4b:56d4:21b8:5bd2:a220:6156",
+      "port": 443,
+      "error": "OSError: [Errno 101] Network is unreachable"
+    },
+    {
+      "ip": "2606:4700:4b:db57:b087:b9fd:76cc:fb4",
       "port": 443,
       "error": "OSError: [Errno 101] Network is unreachable"
     },
@@ -79,39 +117,9 @@
       "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 200 OK"
     },
     {
-      "ip": "104.18.41.190",
-      "port": 443,
-      "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 200 OK"
-    },
-    {
-      "ip": "104.18.38.194",
-      "port": 443,
-      "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 200 OK"
-    },
-    {
       "ip": "104.18.38.47",
       "port": 443,
       "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 200 OK"
-    },
-    {
-      "ip": "172.64.149.209",
-      "port": 443,
-      "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 200 OK"
-    },
-    {
-      "ip": "193.221.202.84",
-      "port": 8443,
-      "error": "ConnectionRefusedError: [Errno 111] Connection refused"
-    },
-    {
-      "ip": "172.64.146.66",
-      "port": 443,
-      "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 200 OK"
-    },
-    {
-      "ip": "2606:4700:4b:56d4:21b8:5bd2:a220:6156",
-      "port": 443,
-      "error": "OSError: [Errno 101] Network is unreachable"
     },
     {
       "ip": "2a06:98c1:3103::ac40:9052",
@@ -124,57 +132,57 @@
       "error": "OSError: [Errno 101] Network is unreachable"
     },
     {
-      "ip": "104.18.42.55",
+      "ip": "173.242.118.112",
       "port": 443,
       "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 200 OK"
     },
     {
-      "ip": "2606:4700:4b:db57:b087:b9fd:76cc:fb4",
-      "port": 443,
-      "error": "OSError: [Errno 101] Network is unreachable"
-    },
-    {
-      "ip": "162.159.130.234",
+      "ip": "172.64.149.153",
       "port": 443,
       "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 200 OK"
     },
     {
-      "ip": "162.159.135.234",
+      "ip": "144.34.136.149",
       "port": 443,
       "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 200 OK"
     },
     {
-      "ip": "104.17.185.207",
+      "ip": "80.251.223.139",
       "port": 443,
       "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 200 OK"
     },
     {
-      "ip": "104.18.34.88",
+      "ip": "172.64.146.66",
       "port": 443,
       "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 200 OK"
     },
     {
-      "ip": "172.64.144.82",
+      "ip": "216.195.213.84",
+      "port": 1891,
+      "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 200 OK"
+    },
+    {
+      "ip": "216.195.213.236",
+      "port": 1891,
+      "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 200 OK"
+    },
+    {
+      "ip": "95.169.3.234",
       "port": 443,
       "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 200 OK"
     },
     {
-      "ip": "104.18.43.174",
+      "ip": "180.130.114.66",
       "port": 443,
+      "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)"
+    },
+    {
+      "ip": "216.195.213.238",
+      "port": 1891,
       "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 200 OK"
     },
     {
-      "ip": "104.18.38.88",
-      "port": 443,
-      "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 200 OK"
-    },
-    {
-      "ip": "202.61.72.139",
-      "port": 8443,
-      "error": "ConnectionRefusedError: [Errno 111] Connection refused"
-    },
-    {
-      "ip": "104.17.101.139",
+      "ip": "104.18.38.194",
       "port": 443,
       "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 200 OK"
     }
