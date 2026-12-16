@@ -24,6 +24,10 @@ BESTCFIP_URLS = (
     "https://cdn.jsdelivr.net/gh/joname1/BestCFip@main/ipv6.txt",
     "https://raw.githubusercontent.com/joname1/BestCFip/main/ipv6.txt",
 )
+IPDB_IPV6_URLS = (
+    "https://cdn.jsdelivr.net/gh/ymyuuu/IPDB@main/BestCF/bestcfv6.txt",
+    "https://raw.githubusercontent.com/ymyuuu/IPDB/main/BestCF/bestcfv6.txt",
+)
 MAX_IPV6_CANDIDATES = 500
 CMLIU_MOBILE_IPV6_URL = "https://addressesapi.090227.xyz/cmcc-ipv6"
 CLOUDFLARE_IPV6_RANGES_URL = "https://www.cloudflare.com/ips-v6"
@@ -237,6 +241,9 @@ def collect_ipv6_candidates(
         ("4ce", lambda: parse_4ce_ipv6(json.loads(_fetch_first(FOURCE_URLS)))),
         ("Termux", lambda: parse_termux_ipv6(_fetch_first(TERMUX_URLS))),
         ("BestCFip", lambda: parse_bestcfip_ipv6(_fetch_first(BESTCFIP_URLS))),
+        ("IPDB", lambda: parse_plain_ipv6(
+            _fetch_first(IPDB_IPV6_URLS), source="IPDB", carrier=""
+        )),
         ("CMLiu", lambda: parse_plain_ipv6(
             _fetch_text(CMLIU_MOBILE_IPV6_URL), source="CMLiu", carrier="CM"
         )),
@@ -292,7 +299,7 @@ def collect_ipv6_candidates(
     result.sort(key=lambda row: (0 if "previously_qualified" in row["source"] else 1, row["ip"]))
     result = result[:MAX_IPV6_CANDIDATES]
     metadata = {
-        "sources": ["HostMonit", "WeTest", "CFnew", "4ce", "Termux", "BestCFip", "CMLiu", "previously_qualified"],
+        "sources": ["HostMonit", "WeTest", "CFnew", "4ce", "Termux", "BestCFip", "IPDB", "CMLiu", "previously_qualified"],
         "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "source_counts": source_counts, "source_errors": errors,
         "official_prefix_validation": CLOUDFLARE_IPV6_RANGES_URL,
