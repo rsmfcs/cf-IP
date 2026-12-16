@@ -1465,13 +1465,40 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         }
         print(f"CFnew IPv4 source unavailable; continue official scan: {type(exc).__name__}: {exc}")
     cfnew_ipv4_ips = [str(item["ip"]) for item in cfnew_ipv4_items]
+
+    # Keep previously domestic-qualified IPv4 addresses in the candidate pool.
+    # They are NOT trusted blindly: every address must pass this run's official
+    # CIDR membership, TCP/TLS/HTTP and stability checks again.
+    previous_qualified_ipv4_items: list[dict[str, Any]] = []
+    previous_qualified_path = OUTPUT / "ipv4" / "retained-qualified.json"
+    for previous_path in (previous_qualified_path, OUTPUT / "ipv4" / "all.json"):
+        try:
+            previous_rows = json.loads(previous_path.read_text(encoding="utf-8"))
+            if isinstance(previous_rows, list):
+                previous_qualified_ipv4_items.extend(
+                    row for row in previous_rows
+                    if isinstance(row, dict)
+                    and row.get("china_mobile_unicom_qualified", row.get("china_qualified"))
+                    and float(row.get("china_evidence_age_hours") or 0) <= 168
+                )
+                if previous_qualified_ipv4_items:
+                    break
+        except (OSError, ValueError, TypeError):
+            continue
+    previous_qualified_ipv4_items = list({
+        str(row.get("ip")): row for row in previous_qualified_ipv4_items if row.get("ip")
+    }.values())
+    previous_qualified_ips = [str(row["ip"]) for row in previous_qualified_ipv4_items]
+    previous_qualified_set = set(previous_qualified_ips)
+    print(f"IPv4 retained qualified candidates queued for full recheck: {len(previous_qualified_ips)}")
+
     candidates = candidate_ips(
         networks,
         int(scan["max_candidates_per_family"]),
         int(scan["samples_per_network"]),
         scan.get("priority_ipv4_networks", []),
         int(scan.get("priority_samples_per_network", 300)),
-        extra_candidates=wetest_ips + cfnew_ipv4_ips,
+        extra_candidates=previous_qualified_ips + wetest_ips + cfnew_ipv4_ips,
     )
     custom_seed_set = {str(ip) for ip in scan.get("custom_ipv4", [])}
     wetest_seed_set = set(wetest_ips)
@@ -1481,6 +1508,7 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         "custom_ipv4": custom_seed_set.intersection(candidates),
         "WeTest": wetest_seed_set.intersection(candidates),
         "CFnew": cfnew_seed_set.intersection(candidates),
+        "previously_qualified": previous_qualified_set.intersection(candidates),
     }
     candidate_source_colos: dict[str, list[str]] = {}
     for source_item in cfnew_ipv4_items:
@@ -1514,7 +1542,7 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         int(scan.get("region_fallback_candidates", 60)),
         scan.get("priority_ipv4_networks", []),
         int(scan.get("priority_region_candidates_per_network", 30)),
-        list(custom_seed_set | wetest_seed_set | cfnew_seed_set),
+        list(custom_seed_set | wetest_seed_set | cfnew_seed_set | previous_qualified_set),
         int(scan.get("region_exploration_candidates", 120)),
     )
     geo_by_ip = {str(item["ip"]): item for item in geo_candidates}
@@ -1556,7 +1584,7 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
                     item["city"] = geo.get("city", "")
                     item["region_zh"] = geo.get("region_zh", "未知地区")
                     address = ipaddress.ip_address(str(item["ip"]))
-                    item["priority_seed"] = str(item["ip"]) in (custom_seed_set | wetest_seed_set | cfnew_seed_set)
+                    item["priority_seed"] = str(item["ip"]) in (custom_seed_set | wetest_seed_set | cfnew_seed_set | previous_qualified_set)
                     item["candidate_sources"] = [name for name, ips in candidate_source_ips.items() if str(item["ip"]) in ips]
                     item["source_colos"] = candidate_source_colos.get(str(item["ip"]), [])
                     item["priority_ipv4"] = any(
