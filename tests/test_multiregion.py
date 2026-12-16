@@ -78,3 +78,28 @@ def test_format_endpoint_brackets_ipv6():
     from src.multiregion import format_endpoint
     assert format_endpoint("2001:db8::1", 443) == "[2001:db8::1]:443"
     assert format_endpoint("104.16.1.1", 443) == "104.16.1.1:443"
+
+
+def test_globalping_uses_anonymous_fallback_when_token_limits_are_forbidden(monkeypatch):
+    import src.multiregion as scanner
+    def remaining(token):
+        if token:
+            raise RuntimeError("HTTP 403")
+        return 250
+    monkeypatch.setattr(scanner, "globalping_remaining", remaining)
+    monkeypatch.setattr(scanner, "globalping_request", lambda *args, **kwargs: {"id":"anonymous-measurement"})
+    monkeypatch.setattr(scanner, "time", type("Clock", (), {
+        "sleep": staticmethod(lambda seconds: None),
+        "monotonic": staticmethod(lambda: 0),
+        "time": staticmethod(lambda: 1000000),
+    }))
+    result={"status":"finished","results":[
+        {"probe":{"country":"HK","asn":45102,"network":"Probe"},
+         "result":{"status":"finished","stats":{"loss":0,"rcv":1,"avg":5}}}
+    ]}
+    monkeypatch.setattr(scanner, "globalping_wait", lambda *args, **kwargs: result)
+    candidate={"ip":"104.16.1.9","version":4,"port":443,"sources":["official-cidr-sample"]}
+    regional,meta,tested=scanner.globalping_regional_scan([candidate],[],{},"bad-token")
+    assert meta["auth_mode"]=="anonymous-fallback"
+    assert tested==["104.16.1.9"]
+    assert regional["104.16.1.9"][0]["region"]=="HK"
