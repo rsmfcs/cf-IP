@@ -180,7 +180,9 @@ def select_country_top_candidates(
         code = str(item.get("country_code") or "ZZ").strip().upper() or "ZZ"
         grouped.setdefault(code, []).append(item)
 
-    focus_codes = {"HKG", "NRT", "KIX", "SIN"}
+    from .china_probe import FOCUS_COLO_CODES
+
+    focus_codes = FOCUS_COLO_CODES
 
     def source_hints(item: dict[str, Any]) -> set[str]:
         values = item.get("source_colos") or []
