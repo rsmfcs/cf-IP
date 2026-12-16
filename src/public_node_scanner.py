@@ -5,7 +5,7 @@ resolved, then independently checked with TLS + a real WebSocket upgrade. This
 engine does not use 776771 and does not modify carrier-qualified subscriptions.
 """
 from __future__ import annotations
-import base64, concurrent.futures, hashlib, ipaddress, json, re, socket, ssl, time
+import base64, concurrent.futures, hashlib, ipaddress, json, os, re, socket, ssl, time
 from collections import Counter
 from datetime import datetime, timezone
 from http.client import HTTPSConnection
@@ -30,6 +30,8 @@ GEO_TO_REGION={x:x for x in REGIONS}
 WS_GUID="258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 WS_KEY=base64.b64encode(b"0123456789abcdef").decode()
 WS_ACCEPT=base64.b64encode(hashlib.sha1((WS_KEY+WS_GUID).encode()).digest()).decode()
+GLOBALPING_API="https://api.globalping.io/v1"
+CARRIER_ASNS={"CT":4134,"CU":4837,"CM":9808}
 
 def fetch(url,timeout=20):
  req=Request(url,headers={"User-Agent":UA})
@@ -163,6 +165,91 @@ def geo_lookup(rows):
   except Exception as e: print(f"GeoIP batch failed: {type(e).__name__}: {e}")
  return found
 
+
+def globalping_request(url,token,method="GET",body=None,timeout=18):
+ headers={"User-Agent":UA,"Authorization":f"Bearer {token}"}
+ data=None
+ if body is not None:
+  headers["Content-Type"]="application/json"; data=json.dumps(body).encode()
+ req=Request(url,data=data,headers=headers,method=method)
+ with urlopen(req,timeout=timeout) as r: return json.loads(r.read().decode())
+
+def globalping_wait(measurement_id,token,timeout_seconds=30):
+ deadline=time.monotonic()+timeout_seconds
+ while time.monotonic()<deadline:
+  time.sleep(1.2)
+  try: result=globalping_request(f"{GLOBALPING_API}/measurements/{measurement_id}",token,timeout=12)
+  except Exception: continue
+  if result.get("status") and result.get("status")!="in-progress": return result
+ return None
+
+def select_globalping_candidates(rows,limit=36):
+ groups={region:[] for region in REGIONS}
+ for row in rows:
+  region=row.get("remark_region","")
+  if region in groups: groups[region].append(row)
+ for values in groups.values(): values.sort(key=lambda x:(x["ip"],x["port"]))
+ selected=[]; index=0
+ while len(selected)<limit:
+  added=False
+  for region in REGIONS:
+   if index<len(groups[region]):
+    selected.append(groups[region][index]); added=True
+    if len(selected)>=limit: break
+  if not added: break
+  index+=1
+ if len(selected)<limit:
+  seen={(x["ip"],x["port"],x["sni"],x["path"]) for x in selected}
+  for row in rows:
+   key=(row["ip"],row["port"],row["sni"],row["path"])
+   if key not in seen:
+    selected.append(row); seen.add(key)
+    if len(selected)>=limit: break
+ return selected
+
+def globalping_ws_probe(row,token):
+ if row["sni"].lower()!=row["ws_host"].lower():
+  return {"ip":row["ip"],"port":row["port"],"ok":False,"error":"SNI and WebSocket Host differ; remote probe skipped"}
+ locations=[{"country":"CN","asn":asn,"tags":["eyeball-network"],"limit":1} for asn in CARRIER_ASNS.values()]
+ body={"type":"http","target":row["ip"],"locations":locations,
+       "measurementOptions":{"protocol":"HTTPS","port":row["port"],
+        "request":{"host":row["ws_host"],"path":row["path"],"method":"GET",
+         "headers":{"Upgrade":"websocket","Connection":"Upgrade",
+                    "Sec-WebSocket-Key":WS_KEY,"Sec-WebSocket-Version":"13"}}}}
+ try:
+  created=globalping_request(f"{GLOBALPING_API}/measurements",token,"POST",body,20)
+  mid=created.get("id")
+  if not mid: raise RuntimeError("Globalping returned no measurement id")
+  result=globalping_wait(str(mid),token)
+  if not result: raise TimeoutError("Globalping measurement timed out")
+  carriers=[]; details=[]
+  for item in result.get("results",[]):
+   probe=item.get("probe") or {}; response=item.get("result") or {}
+   status=response.get("statusCode")
+   asn=int(probe.get("asn") or 0)
+   carrier=next((name for name,value in CARRIER_ASNS.items() if value==asn),"")
+   details.append({"carrier":carrier,"status":status,"asn":asn})
+   if status==101 and carrier: carriers.append(carrier)
+  return {"ip":row["ip"],"port":row["port"],"ok":bool(carriers),
+          "china_carriers":sorted(set(carriers)),"details":details,"measurement_id":str(mid)}
+ except Exception as e:
+  return {"ip":row["ip"],"port":row["port"],"ok":False,"error":f"{type(e).__name__}: {e}"}
+
+def globalping_verify(rows):
+ token=os.getenv("GLOBALPING_TOKEN","").strip()
+ if not token:
+  return {},{"enabled":False,"reason":"GLOBALPING_TOKEN is not configured","tested":0,"verified":0}
+ selected=select_globalping_candidates(rows)
+ results=[]
+ for row in selected:
+  results.append(globalping_ws_probe(row,token))
+  time.sleep(0.25)
+ verified={(x["ip"],x["port"]):x for x in results if x.get("ok")}
+ meta={"enabled":True,"tested":len(results),"verified":len(verified),
+       "carrier_success_counts":{carrier:sum(carrier in x.get("china_carriers",[]) for x in results) for carrier in CARRIER_ASNS},
+       "failures":dict(Counter(x.get("error","HTTP upgrade rejected or no China probe succeeded") for x in results if not x.get("ok")))}
+ return verified,meta
+
 def run():
  errors={}; nodes=[]
  for name,url in FEEDS.items():
@@ -178,14 +265,24 @@ def run():
  with concurrent.futures.ThreadPoolExecutor(max_workers=80) as pool:
   futures=[pool.submit(websocket_probe,row) for row in endpoints]
   for f in concurrent.futures.as_completed(futures): checked.append(f.result())
- alive=[x for x in checked if x.get("ok")]
+ local_alive=[x for x in checked if x.get("ok")]
+ globalping_verified,globalping_meta=globalping_verify(endpoints)
+ alive=list(local_alive)
+ for row in endpoints:
+  remote=globalping_verified.get((row["ip"],row["port"]))
+  if remote:
+   row["china_carriers"]=remote.get("china_carriers",[])
+   row["china_globalping_verified"]=True
+   if not any(x["ip"]==row["ip"] and x["port"]==row["port"] for x in alive):
+    row["latency_ms"]=None
+    alive.append(row)
  failures=Counter(x.get("error","unknown") for x in checked if not x.get("ok"))
  print(f"TLS/WebSocket verified: {len(alive)}")
  print("Probe failure reasons:",json.dumps(failures,ensure_ascii=False))
- print("Probe failure examples:",json.dumps([{"ip":x["ip"],"port":x["port"],"error":x.get("error")} for x in checked if not x.get("ok")][:12],ensure_ascii=False))
+ print("Probe failure examples:",json.dumps([{"ip":x["ip"],"port":x["port"],"sni":x.get("sni"),"ws_host":x.get("ws_host"),"path":x.get("path"),"error":x.get("error")} for x in checked if not x.get("ok")][:12],ensure_ascii=False))
  geo=geo_lookup(alive)
- # Speed-test the 120 fastest handshake candidates; failures remain visible in JSON.
- shortlist=sorted(alive,key=lambda x:x["latency_ms"])[:120]
+ # Only runner-local verified sockets are speed-tested; remote-only checks have no local RTT.
+ shortlist=sorted(local_alive,key=lambda x:x["latency_ms"])[:120]
  sped=[]
  with concurrent.futures.ThreadPoolExecutor(max_workers=20) as pool:
   futures=[pool.submit(speed_probe,row) for row in shortlist]
@@ -195,12 +292,12 @@ def run():
   tested=speed_by.get((row["ip"],row["port"],row["sni"],row["path"]))
   if tested: row.update({k:v for k,v in tested.items() if k.startswith("speed_")})
   row["geo_country"]=geo.get(row["ip"],"")
-  if row["geo_country"]:
-   row["region"]=GEO_TO_REGION.get(row["geo_country"],"")
-   row["region_basis"]="geoip" if row["region"] else "geoip-non-target"
+  if row["geo_country"] in GEO_TO_REGION:
+   row["region"]=GEO_TO_REGION[row["geo_country"]]; row["region_basis"]="geoip"
+  elif row["remark_region"]:
+   row["region"]=row["remark_region"]; row["region_basis"]="remark-conflict" if row["geo_country"] else "remark-only"
   else:
-   row["region"]=row["remark_region"]
-   row["region_basis"]="remark-only" if row["region"] else "unknown"
+   row["region"]=""; row["region_basis"]="geoip-non-target" if row["geo_country"] else "unknown"
  OUT.mkdir(parents=True,exist_ok=True)
  counts={}
  for region in REGIONS:
@@ -209,7 +306,7 @@ def run():
   selected=list({(x["ip"],x["port"]):x for x in reversed(selected)}.values())
   selected.sort(key=lambda x:(x.get("speed_mbps") is None,-x.get("speed_mbps",0),x["latency_ms"]))
   counts[region]={"total":len(selected),"geoip":sum(x["region_basis"]=="geoip" for x in selected),
-                  "remark_only":sum(x["region_basis"]=="remark-only" for x in selected),
+                  "remark_only":sum(x["region_basis"] in ("remark-only","remark-conflict") for x in selected),
                   "speed_tested":sum("speed_mbps" in x for x in selected)}
   (OUT/f"{region.lower()}.txt").write_text(
    "".join(f"{x['ip']}:{x['port']}#latency={x['latency_ms']}ms;region_basis={x['region_basis']};speed={x.get('speed_mbps','NA')}Mbps\n" for x in selected),
@@ -217,7 +314,7 @@ def run():
  (OUT/"all.json").write_text(json.dumps(alive,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
  meta={"generated_at":datetime.now(timezone.utc).isoformat(timespec="seconds"),"sources":list(FEEDS),
        "source_errors":errors,"subscription_nodes_parsed":len(nodes),"public_endpoints_resolved":len(endpoints),
-       "websocket_verified":len(alive),"speed_tested":len(sped),"probe_failure_reasons":dict(failures),"probe_failure_examples":[{"ip":x["ip"],"port":x["port"],"error":x.get("error")} for x in checked if not x.get("ok")][:30],"regions":counts,
+       "websocket_verified":len(alive),"local_websocket_verified":len(local_alive),"globalping":globalping_meta,"speed_tested":len(sped),"probe_failure_reasons":dict(failures),"probe_failure_examples":[{"ip":x["ip"],"port":x["port"],"error":x.get("error")} for x in checked if not x.get("ok")][:30],"regions":counts,
        "region_method":"GeoIP first; subscription remark fallback is explicitly marked as low-confidence",
        "qualification":"DISCOVERY_ONLY: TLS/WebSocket and optional direct speed check are not China-carrier qualification",
        "note":"These feeds are independent public candidate sources discovered in community projects; they are not proven upstreams of 776771. No 776771 endpoint is queried."}
