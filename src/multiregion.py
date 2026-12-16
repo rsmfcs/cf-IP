@@ -132,7 +132,7 @@ def publish(rows,geo,meta):
 
 def run():
     now=datetime.now(timezone.utc); ranges=official_ranges()
-    count=int(os.getenv("MULTIREGION_SAMPLES_PER_FAMILY","2500")); rows=[]
+    count=int(os.getenv("MULTIREGION_SAMPLES_PER_FAMILY","800")); rows=[]
     for version in (4,6):
         rows.extend({"ip":ip,"source":"official-cidr-sample"} for ip in
                      sample_ranges(ranges[version],count,int(now.strftime("%Y%m%d"))+version))
