@@ -204,8 +204,6 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
     reserve=GLOBALPING_RESERVE if active_token else 0
     budget=min(36,max(0,(remaining-reserve)//len(REGION_COUNTRIES)))
     if budget<=0 and active_token:
-        # Keep the main China carrier workflow's token allowance intact. If the
-        # authenticated quota is exhausted, try the independent anonymous pool.
         try:
             anonymous_remaining=globalping_remaining("")
             if anonymous_remaining>=len(REGION_COUNTRIES):
@@ -219,10 +217,9 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
     if budget<=0:
         metadata["reason"]="no safe Globalping quota available"
         return {},metadata,[]
+
     selected=select_regional_candidates(candidates,local_alive,budget,tried_state)
-    regional={}
-    tested=[]
-    failures={}
+    pending=[]; failures={}
     for row in selected:
         body={"type":"ping","target":row["ip"],
               "locations":[{"country":country,"limit":1} for country in REGION_COUNTRIES],
@@ -231,18 +228,30 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
             created=globalping_request(GLOBALPING_API+"/measurements",active_token,"POST",body,20)
             measurement_id=str(created.get("id") or "")
             if not measurement_id: raise RuntimeError("no measurement id returned")
-            result=globalping_wait(measurement_id,active_token)
-            if result is None: raise TimeoutError("measurement timed out")
-            tested.append(row["ip"])
-            regional[row["ip"]]=[]
+            pending.append((row,measurement_id))
+        except Exception as exc:
+            failures[row["ip"]]=type(exc).__name__+": "+str(exc)
+        time.sleep(1.1)
+
+    regional={}; tested=[]
+    def wait_one(item):
+        row,measurement_id=item
+        return row,globalping_wait(measurement_id,active_token,timeout_seconds=20)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+        futures=[pool.submit(wait_one,item) for item in pending]
+        for future in concurrent.futures.as_completed(futures):
+            row,result=future.result()
+            if result is None:
+                failures[row["ip"]]="TimeoutError: measurement timed out"
+                continue
+            tested.append(row["ip"]); regional[row["ip"]]=[]
             for item in result.get("results",[]):
                 probe=item.get("probe") or {}
                 test=item.get("result") or {}
                 country=str(probe.get("country") or "").upper()
                 if country not in REGION_COUNTRIES: continue
                 stats=test.get("stats") or {}
-                loss=stats.get("loss")
-                received=stats.get("rcv")
+                loss=stats.get("loss"); received=stats.get("rcv")
                 try:
                     success=(test.get("status")=="finished" and
                              ((received is not None and int(received)>0) or
@@ -258,18 +267,12 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                        "packet_loss":float(loss) if loss is not None else None}
                 regional[row["ip"]].append(entry)
                 metadata["reachable_by_region"][country]+=1
-            if not regional[row["ip"]]: failures[row["ip"]]="no regional TCP/443 probe succeeded"
-        except Exception as exc:
-            failures[row["ip"]]=type(exc).__name__+": "+str(exc)
-        time.sleep(1.1)
-    metadata.update({"enabled":True,"tested":len(tested),"selected":len(selected),
-                     "verified_ips":sum(bool(v) for v in regional.values()),
+            if not regional[row["ip"]]:
+                failures[row["ip"]]="no regional TCP/443 probe succeeded"
+    metadata.update({"enabled":True,"created":len(pending),"tested":len(tested),
+                     "selected":len(selected),"verified_ips":sum(bool(v) for v in regional.values()),
                      "failures":dict(list(failures.items())[:30])})
     return regional,metadata,tested
-
-def format_endpoint(ip,port):
-    address=ipaddress.ip_address(str(ip))
-    return f"[{address.compressed}]:{int(port)}" if address.version==6 else f"{address.compressed}:{int(port)}"
 
 def publish(candidates,geo,meta,regional,local_by_ip):
     OUT.mkdir(parents=True,exist_ok=True)
