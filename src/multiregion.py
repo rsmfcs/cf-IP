@@ -267,6 +267,10 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                      "failures":dict(list(failures.items())[:30])})
     return regional,metadata,tested
 
+def format_endpoint(ip,port):
+    address=ipaddress.ip_address(str(ip))
+    return f"[{address.compressed}]:{int(port)}" if address.version==6 else f"{address.compressed}:{int(port)}"
+
 def publish(candidates,geo,meta,regional,local_by_ip):
     OUT.mkdir(parents=True,exist_ok=True)
     geo_dir=OUT/"geoip"
