@@ -1,6 +1,13 @@
 name: Independent Multi-Region Discovery
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/multiregion.yml"
+      - "src/multiregion.py"
+      - "tests/test_multiregion.py"
   schedule:
     - cron: "41 1 * * *"
   workflow_dispatch:
