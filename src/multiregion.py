@@ -121,6 +121,7 @@ def geo_lookup(rows):
 
 GLOBALPING_API="https://api.globalping.io/v1"
 REGION_COUNTRIES=("HK","TW","JP","KR","SG","US")
+PROBES_PER_REGION=2
 
 COLO_TO_REGION={
     "HKG":"HK",
@@ -237,9 +238,9 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
         if active_token:
             try:
                 anonymous_remaining=globalping_remaining("")
-                if anonymous_remaining>=len(REGION_COUNTRIES):
+                if anonymous_remaining>=(len(REGION_COUNTRIES)*PROBES_PER_REGION):
                     active_token=""; remaining=anonymous_remaining; reserve=0
-                    budget=min(12,remaining//len(REGION_COUNTRIES))
+                    budget=min(12,remaining//(len(REGION_COUNTRIES)*PROBES_PER_REGION))
                     metadata["auth_mode"]="anonymous-fallback"
                 else:
                     metadata["reason"]="token quota lookup failed and anonymous quota is insufficient"
@@ -251,18 +252,18 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
             metadata["reason"]="quota lookup failed: "+type(exc).__name__+": "+str(exc)
             return {},metadata,[]
     reserve=GLOBALPING_RESERVE if active_token else 0
-    budget=min(12,max(0,(remaining-reserve)//len(REGION_COUNTRIES)))
+    budget=min(12,max(0,(remaining-reserve)//(len(REGION_COUNTRIES)*PROBES_PER_REGION)))
     if budget<=0 and active_token:
         try:
             anonymous_remaining=globalping_remaining("")
-            if anonymous_remaining>=len(REGION_COUNTRIES):
+            if anonymous_remaining>=(len(REGION_COUNTRIES)*PROBES_PER_REGION):
                 active_token=""; remaining=anonymous_remaining; reserve=0
-                budget=min(12,remaining//len(REGION_COUNTRIES))
+                budget=min(12,remaining//(len(REGION_COUNTRIES)*PROBES_PER_REGION))
                 metadata["auth_mode"]="anonymous-fallback"
         except Exception:
             pass
     metadata.update({"rate_limit_remaining":remaining,"reserved_for_main_scan":reserve,
-                     "candidate_budget":budget,"probes_per_candidate":len(REGION_COUNTRIES)})
+                     "candidate_budget":budget,"probes_per_candidate":(len(REGION_COUNTRIES)*PROBES_PER_REGION)})
     if budget<=0:
         metadata["reason"]="no safe Globalping quota available"
         return {},metadata,[]
@@ -271,7 +272,7 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
     pending=[]; failures={}
     for row in selected:
         body={"type":"http","target":row["ip"],
-              "locations":[{"country":country,"limit":1} for country in REGION_COUNTRIES],
+              "locations":[{"country":country,"limit":PROBES_PER_REGION} for country in REGION_COUNTRIES],
               "measurementOptions":{"protocol":"HTTPS","port":PORT,
                 "request":{"host":"www.cloudflare.com","path":"/cdn-cgi/trace","method":"GET"}}}
         try:
@@ -286,7 +287,7 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
     regional={}; tested=[]
     def wait_one(item):
         row,measurement_id=item
-        return row,globalping_wait(measurement_id,active_token,timeout_seconds=12)
+        return row,globalping_wait(measurement_id,active_token,timeout_seconds=20)
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
         futures=[pool.submit(wait_one,item) for item in pending]
         for future in concurrent.futures.as_completed(futures):
@@ -333,7 +334,8 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
     return regional,metadata,tested
 
 def regional_candidate_line(row,region):
-    probe=next((item for item in row.get("regional_probes",[]) if item["region"]==region),{})
+    matches=[item for item in row.get("regional_probes",[]) if item["region"]==region]
+    probe=min(matches,key=lambda item:item.get("latency_ms") if item.get("latency_ms") is not None else 1e9) if matches else {}
     latency=probe.get("latency_ms")
     latency_text=f"{latency:.2f}" if isinstance(latency,(int,float)) else "NA"
     colo=probe.get("colo") or "NA"
@@ -383,12 +385,14 @@ def publish(candidates,geo,meta,regional,local_by_ip):
     for region in REGIONS:
         details[region]=[]
         for row in rows:
-            probe=next((item for item in row.get("regional_probes",[]) if item["region"]==region),None)
-            if probe:
+            matches=[item for item in row.get("regional_probes",[]) if item["region"]==region]
+            if matches:
+                probe=min(matches,key=lambda item:item.get("latency_ms") if item.get("latency_ms") is not None else 1e9)
                 details[region].append({"ip":row["ip"],"port":PORT,"version":row["version"],
                     "latency_ms":probe.get("latency_ms"),"colo":probe.get("colo"),
                     "colo_region":probe.get("colo_region"),"status_code":probe.get("status_code"),
-                    "probe_asn":probe.get("probe_asn"),"probe_network":probe.get("probe_network"),
+                    "probe_count":len(matches),"probe_asn":probe.get("probe_asn"),
+                    "probe_network":probe.get("probe_network"),
                     "local_tls_http_ok":row.get("local_probe_ok",False),"sources":row.get("sources",[])})
     (OUT/"regional-details.json").write_text(json.dumps(details,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     (OUT/"all-candidates.json").write_text(json.dumps(rows,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
