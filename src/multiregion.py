@@ -209,7 +209,7 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                 anonymous_remaining=globalping_remaining("")
                 if anonymous_remaining>=len(REGION_COUNTRIES):
                     active_token=""; remaining=anonymous_remaining; reserve=0
-                    budget=min(24,remaining//len(REGION_COUNTRIES))
+                    budget=min(6,remaining//len(REGION_COUNTRIES))
                     metadata["auth_mode"]="anonymous-fallback"
                 else:
                     metadata["reason"]="token quota lookup failed and anonymous quota is insufficient"
@@ -240,9 +240,10 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
     selected=select_regional_candidates(candidates,local_alive,budget,tried_state)
     pending=[]; failures={}
     for row in selected:
-        body={"type":"ping","target":row["ip"],
+        body={"type":"http","target":row["ip"],
               "locations":[{"country":country,"limit":1} for country in REGION_COUNTRIES],
-              "measurementOptions":{"protocol":"TCP","port":PORT,"packets":1}}
+              "measurementOptions":{"protocol":"HTTPS","port":PORT,
+                "request":{"host":"www.cloudflare.com","path":"/cdn-cgi/trace","method":"GET"}}}
         try:
             created=globalping_request(GLOBALPING_API+"/measurements",active_token,"POST",body,20)
             measurement_id=str(created.get("id") or "")
@@ -273,25 +274,21 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                 test=item.get("result") or {}
                 country=str(probe.get("country") or "").upper()
                 if country not in REGION_COUNTRIES: continue
-                stats=test.get("stats") or {}
-                loss=stats.get("loss"); received=stats.get("rcv")
-                try:
-                    success=(test.get("status")=="finished" and
-                             ((received is not None and int(received)>0) or
-                              (loss is not None and float(loss)<100)))
-                except (TypeError,ValueError):
-                    success=False
-                if not success: continue
-                avg=stats.get("avg")
-                try: avg=float(avg) if avg is not None else None
-                except (TypeError,ValueError): avg=None
-                entry={"region":country,"probe_asn":probe.get("asn"),
-                       "probe_network":probe.get("network"),"latency_ms":avg,
-                       "packet_loss":float(loss) if loss is not None else None}
+                try: status_code=int(test.get("statusCode") or 0)
+                except (TypeError,ValueError): status_code=0
+                raw_body=str(test.get("rawBody") or test.get("body") or "")
+                colo_match=re.search(r"(?m)^colo=([A-Z]{3})\\s*$",raw_body)
+                if status_code!=200: continue
+                response_time=test.get("responseTime")
+                try: response_time=float(response_time) if response_time is not None else None
+                except (TypeError,ValueError): response_time=None
+                entry={"region":country,"colo":colo_match.group(1) if colo_match else "",
+                       "probe_asn":probe.get("asn"),"probe_network":probe.get("network"),
+                       "latency_ms":response_time,"status_code":status_code}
                 regional[row["ip"]].append(entry)
                 metadata["reachable_by_region"][country]+=1
             if not regional[row["ip"]]:
-                failures[row["ip"]]="no regional TCP/443 probe succeeded"
+                failures[row["ip"]]="no regional HTTPS /cdn-cgi/trace probe succeeded"
     metadata.update({"enabled":True,"created":len(pending),"tested":len(tested),
                      "selected":len(selected),"verified_ips":sum(bool(v) for v in regional.values()),
                      "failures":dict(list(failures.items())[:30])})
