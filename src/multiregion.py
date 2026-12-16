@@ -283,6 +283,16 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                      "failures":dict(list(failures.items())[:30])})
     return regional,metadata,tested
 
+def regional_candidate_line(row,region):
+    probe=next((item for item in row.get("regional_probes",[]) if item["region"]==region),{})
+    latency=probe.get("latency_ms")
+    loss=probe.get("packet_loss")
+    latency_text=f"{latency:.2f}" if isinstance(latency,(int,float)) else "NA"
+    loss_text=f"{loss:.1f}" if isinstance(loss,(int,float)) else "NA"
+    sources=",".join(row.get("sources",[]))
+    return (f"{format_endpoint(row['ip'],PORT)}#probe={region};tcp_ms={latency_text};"
+            f"loss={loss_text};local_tls={int(row.get('local_probe_ok',False))};sources={sources}")
+
 def publish(candidates,geo,meta,regional,local_by_ip):
     OUT.mkdir(parents=True,exist_ok=True)
     geo_dir=OUT/"geoip"
@@ -310,8 +320,7 @@ def publish(candidates,geo,meta,regional,local_by_ip):
                 min((p["latency_ms"] for p in x["regional_probes"] if p["region"]==region and p["latency_ms"] is not None),default=1e9),
                 x["ip"]))
             (OUT/f"{region.lower()}-ipv{version}-candidates.txt").write_text(
-                "".join(f"{format_endpoint(x['ip'],PORT)}#probe={region};local_tls={int(x['local_probe_ok'])};sources={','.join(x['sources'])}\n" for x in bucket),
-                encoding="utf-8")
+                "".join(regional_candidate_line(x,region)+"\n" for x in bucket),encoding="utf-8")
         geo_bucket=[x for x in rows if x["geo_country"]==region]
         meta["geoip_region_counts"][region]={
             "ipv4":sum(x["version"]==4 for x in geo_bucket),
@@ -320,6 +329,17 @@ def publish(candidates,geo,meta,regional,local_by_ip):
             geo_version=[x for x in geo_bucket if x["version"]==version]
             (geo_dir/f"{region.lower()}-ipv{version}-geolocation.txt").write_text(
                 "".join(f"{format_endpoint(x['ip'],PORT)}\n" for x in geo_version),encoding="utf-8")
+    details={}
+    for region in REGIONS:
+        details[region]=[]
+        for row in rows:
+            probe=next((item for item in row.get("regional_probes",[]) if item["region"]==region),None)
+            if probe:
+                details[region].append({"ip":row["ip"],"port":PORT,"version":row["version"],
+                    "latency_ms":probe.get("latency_ms"),"packet_loss":probe.get("packet_loss"),
+                    "probe_asn":probe.get("probe_asn"),"probe_network":probe.get("probe_network"),
+                    "local_tls_http_ok":row.get("local_probe_ok",False),"sources":row.get("sources",[])})
+    (OUT/"regional-details.json").write_text(json.dumps(details,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     (OUT/"all-candidates.json").write_text(json.dumps(rows,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     (OUT/"summary.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
 
