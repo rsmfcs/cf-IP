@@ -389,11 +389,49 @@ def test_region_subscriptions_require_qualified_mainland_observed_edge(tmp_path,
     ]
     counts = main.write_region_subscriptions(4, items)
 
-    assert counts == {"hk": 1, "us": 1, "jp": 0, "sg": 0}
+    assert counts == {
+        "hk": 1, "tw": 0, "jp": 0, "kr": 0, "sg": 0, "us": 1,
+    }
     assert (tmp_path / "output/ipv4/regions/hk.txt").read_text(encoding="utf-8") == (
         "198.51.100.1:443#中国香港-HKG\n"
     )
+    assert (tmp_path / "output/ipv4/regions/tw.txt").read_text(encoding="utf-8") == ""
+    assert (tmp_path / "output/ipv4/regions/kr.txt").read_text(encoding="utf-8") == ""
     assert (tmp_path / "output/ipv4/regions/jp.txt").read_text(encoding="utf-8") == ""
+
+
+def test_region_subscriptions_publish_every_corroborated_anycast_region(tmp_path, monkeypatch):
+    from src import main
+
+    monkeypatch.setattr(main, "ROOT", tmp_path)
+    monkeypatch.setattr(main, "OUTPUT", tmp_path / "output")
+    item = {
+        "ip": "198.51.100.4",
+        "port": 443,
+        "china_edge_region": "美国-LAX",
+        "china_mobile_unicom_qualified": True,
+        "china_median_rtt_ms": 160,
+        "score": 80,
+        "china_probe": {
+            # NRT, TPE, ICN and LAX have each been seen by at least two
+            # distinct mainland probes. The dominant label remains LAX.
+            "colo_counts": {"NRT": 2, "TPE": 2, "ICN": 2, "LAX": 7, "SIN": 2}
+        },
+    }
+    counts = main.write_region_subscriptions(4, [item])
+
+    assert counts == {
+        "hk": 0, "tw": 1, "jp": 1, "kr": 1, "sg": 1, "us": 1,
+    }
+    expected = {
+        "tw": "198.51.100.4:443#中国台湾-TPE\n",
+        "jp": "198.51.100.4:443#日本-NRT\n",
+        "kr": "198.51.100.4:443#韩国-ICN\n",
+        "sg": "198.51.100.4:443#新加坡-SIN\n",
+        "us": "198.51.100.4:443#美国-LAX\n",
+    }
+    for code, payload in expected.items():
+        assert (tmp_path / f"output/ipv4/regions/{code}.txt").read_text(encoding="utf-8") == payload
 
 
 
@@ -428,6 +466,32 @@ def test_ipv6_focus_probe_slots_spread_across_distinct_region_hints():
     assert len(selected_focus) == 4
     assert selected_colos == {"HKG", "NRT", "KIX", "SIN"}
 
+
+
+def test_edge_region_classifier_recognizes_taiwan_and_korea_colos():
+    from src.china_probe import _edge_region_from_colos
+
+    assert _edge_region_from_colos({"TPE": 2}) == "中国台湾-TPE"
+    assert _edge_region_from_colos({"ICN": 2}) == "韩国-ICN"
+
+
+def test_ipv6_region_probe_rotation_covers_all_six_target_regions():
+    from datetime import datetime, timezone
+    from src.china_probe import select_probe_targets
+
+    candidates = [
+        {"ip": f"2606:4700:1::{index}", "priority_focus_region": True,
+         "source_colos": [colo]}
+        for index, colo in enumerate(("HKG", "TPE", "NRT", "ICN", "SIN", "LAX"), 1)
+    ]
+    oldest = datetime.min.replace(tzinfo=timezone.utc)
+    first = select_probe_targets(candidates, {}, oldest, 7, region_cursor=0)
+    second = select_probe_targets(candidates, {}, oldest, 7, region_cursor=4)
+    first_colos = {next(iter(item["source_colos"])) for item in first if item.get("priority_focus_region")}
+    second_colos = {next(iter(item["source_colos"])) for item in second if item.get("priority_focus_region")}
+
+    assert {"HKG", "TPE", "NRT", "ICN"}.issubset(first_colos)
+    assert {"SIN", "LAX"}.issubset(second_colos)
 
 
 def test_ipv6_small_budget_reserves_half_for_regional_discovery():

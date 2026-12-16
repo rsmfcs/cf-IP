@@ -1,5 +1,5 @@
 scan:
-  # 每个 GeoIP 国家最多保留 50 个候选；IPv4 按本地质量评分取前 50，IPv6 按来源/历史优先级取前 50。
+  # 每个 GeoIP 国家最多保留 50 个候选；GeoIP 仅辅助扩大候选池，不证明 Cloudflare 实际边缘位置。
   country_top_n: 50
   max_candidates_per_family: 2048
   workers: 40
@@ -29,9 +29,11 @@ scan:
   priority_region_candidates_per_network: 30
   region_target_counts:
     HK: 30
-    US: 30
-    SG: 20
+    TW: 20
     JP: 20
+    KR: 20
+    SG: 20
+    US: 30
   region_candidate_multiplier: 3
   # Broaden the non-target GeoIP pool; actual HKG/US/JP/SIN edge labels come from mainland CF-Ray colo observations.
   region_fallback_candidates: 300
@@ -50,6 +52,8 @@ scan:
   - 104.21.84.237
   preferred_country_codes:
   - HK
-  - US
-  - SG
+  - TW
   - JP
+  - KR
+  - SG
+  - US

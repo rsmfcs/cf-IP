@@ -422,6 +422,33 @@ def test_wetest_ipv4_parser_accepts_only_official_cloudflare_addresses(monkeypat
     assert metadata["quality_status"] == "source_candidate_unverified"
 
 
+def test_cfnew_ipv4_candidates_keep_region_hints_and_reject_non_cloudflare_ips(monkeypatch):
+    payload = {
+        "defaultIpv4": [
+            {"ip": "104.16.149.120", "isp": "移动", "colo": "HKG"},
+            {"ip": "104.16.149.120", "isp": "联通", "colo": "HKG"},
+            {"ip": "104.16.149.121", "isp": "电信", "colo": "NRT"},
+            {"ip": "35.206.196.5", "isp": "移动", "colo": "TPE"},
+        ]
+    }
+    monkeypatch.setattr(
+        main, "fetch_text", lambda url, timeout=20.0: __import__("json").dumps(payload)
+    )
+    networks = [ipaddress.ip_network("104.16.0.0/13")]
+    candidates, metadata = main.fetch_cfnew_ipv4(networks)
+
+    assert [item["ip"] for item in candidates] == [
+        "104.16.149.120", "104.16.149.121",
+    ]
+    assert candidates[0]["source_colos"] == ["HKG"]
+    assert candidates[0]["source_carriers"] == ["CM", "CU"]
+    assert candidates[1]["source_colos"] == ["NRT"]
+    assert metadata["rows_parsed"] == 4
+    assert metadata["cloudflare_accepted"] == 2
+    assert metadata["rejected_non_cloudflare"] == 1
+    assert metadata["source_colo_counts"] == {"HKG": 1, "NRT": 1}
+
+
 def test_wetest_ipv4_candidates_are_kept_inside_total_candidate_limit():
     networks = [ipaddress.ip_network("104.16.0.0/13")]
     seeds = ["104.16.149.120", "104.16.149.121"]
@@ -494,6 +521,31 @@ def test_country_top_candidates_preserves_historical_and_focus_ipv6_candidates()
     assert focus["ip"] in selected_ips
     assert {candidates[0]["ip"], candidates[1]["ip"]}.issubset(selected_ips)
 
+
+
+def test_country_top_candidates_preserves_taiwan_and_korea_source_hints():
+    candidates = [
+        {
+            "ip": f"2606:4700:4::{index}", "country_code": "US",
+            "score": 100 - index, "source": [], "source_colos": [],
+        }
+        for index in range(1, 5)
+    ]
+    taiwan = {
+        "ip": "2606:4700:5::1", "country_code": "CA",
+        "source": ["CFnew"], "source_colos": ["TPE"],
+    }
+    korea = {
+        "ip": "2606:4700:6::1", "country_code": "GB",
+        "source": ["CFnew"], "source_colos": ["ICN"],
+    }
+
+    selected = main.select_country_top_candidates(
+        candidates + [taiwan, korea], per_country_limit=1
+    )
+    selected_ips = {item["ip"] for item in selected}
+    assert taiwan["ip"] in selected_ips
+    assert korea["ip"] in selected_ips
 
 
 def test_country_top_candidates_preserves_single_source_colo_hint():
