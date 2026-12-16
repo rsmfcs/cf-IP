@@ -337,9 +337,10 @@ def regional_candidate_line(row,region):
     latency=probe.get("latency_ms")
     latency_text=f"{latency:.2f}" if isinstance(latency,(int,float)) else "NA"
     colo=probe.get("colo") or "NA"
+    colo_region=probe.get("colo_region") or "NA"
     status=probe.get("status_code") or "NA"
     sources=",".join(row.get("sources",[]))
-    return (f"{format_endpoint(row['ip'],PORT)}#probe={region};colo={colo};https_ms={latency_text};"
+    return (f"{format_endpoint(row['ip'],PORT)}#probe={region};colo={colo};colo_region={colo_region};https_ms={latency_text};"
             f"status={status};local_tls={int(row.get('local_probe_ok',False))};sources={sources}")
 
 def publish(candidates,geo,meta,regional,local_by_ip):
@@ -386,7 +387,8 @@ def publish(candidates,geo,meta,regional,local_by_ip):
             if probe:
                 details[region].append({"ip":row["ip"],"port":PORT,"version":row["version"],
                     "latency_ms":probe.get("latency_ms"),"colo":probe.get("colo"),
-                    "status_code":probe.get("status_code"),"probe_asn":probe.get("probe_asn"),"probe_network":probe.get("probe_network"),
+                    "colo_region":probe.get("colo_region"),"status_code":probe.get("status_code"),
+                    "probe_asn":probe.get("probe_asn"),"probe_network":probe.get("probe_network"),
                     "local_tls_http_ok":row.get("local_probe_ok",False),"sources":row.get("sources",[])})
     (OUT/"regional-details.json").write_text(json.dumps(details,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     (OUT/"all-candidates.json").write_text(json.dumps(rows,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
@@ -461,6 +463,12 @@ def run():
         if not isinstance(regional_cache,dict): regional_cache={}
         regional_cache={ip:item for ip,item in regional_cache.items()
                         if isinstance(item,dict) and item.get("probe_version")==PROBE_VERSION}
+        for item in regional_cache.values():
+            matching=[]
+            for probe in item.get("regional_probes",[]):
+                probe["colo_region"]=COLO_TO_REGION.get(probe.get("colo",""))
+                if probe["colo_region"]==probe.get("region"): matching.append(probe)
+            item["regional_probes"]=matching
     except (OSError,ValueError):
         regional_cache={}
     legacy_path=OUT/"all-candidates.json"
@@ -478,6 +486,10 @@ def run():
             old_probes=old_row.get("regional_probes") or []
             ip=old_row.get("ip")
             if old_row.get("probe_version")!=PROBE_VERSION or not ip or not old_probes: continue
+            old_probes=[dict(p,colo_region=COLO_TO_REGION.get(p.get("colo","")))
+                        for p in old_probes
+                        if COLO_TO_REGION.get(p.get("colo",""))==p.get("region")]
+            if not old_probes: continue
             existing=regional_cache.get(ip) or {}
             if len(old_probes)>len(existing.get("regional_probes",[])):
                 candidate={key:old_row[key] for key in ("ip","version","port","sources") if key in old_row}
@@ -525,7 +537,7 @@ def run():
           "regional_probe_cache":{"entries":len(regional_cache),
                                   "with_region_success":sum(bool(x.get("regional_probes")) for x in regional_cache.values()),
                                   "retention_days":14},
-          "region_method":"Globalping probes in HK/TW/JP/KR/SG/US must receive HTTP 200 from Cloudflare trace through each candidate IP; region is probe country and colo is Cloudflare edge code.",
+          "region_method":"Globalping probes in HK/TW/JP/KR/SG/US must receive HTTP 200 from Cloudflare trace; a candidate is listed only when its actual Cloudflare colo maps back to the probe region.",
           "qualification":"REGIONAL_HTTPS_TRACE_DISCOVERY_ONLY: remote HTTPS/trace success is not a proxy WebSocket test or China-carrier qualification.",
           "notes":["Only global IPs inside official Cloudflare CIDRs are accepted.",
                    "Local runner additionally requires certificate-verified TLS and HTTP 200 from /cdn-cgi/trace.",
