@@ -20,6 +20,11 @@ def fetch(url, timeout=20):
     req=Request(url,headers={"User-Agent":UA})
     with urlopen(req,timeout=timeout) as r: return r.read()
 
+def format_endpoint(ip,port):
+    address=ipaddress.ip_address(str(ip))
+    host=f"[{address.compressed}]" if address.version==6 else address.compressed
+    return f"{host}:{int(port)}"
+
 def valid_ip(value):
     try: ip=ipaddress.ip_address(str(value).strip().strip("[](),;"))
     except ValueError: return None
