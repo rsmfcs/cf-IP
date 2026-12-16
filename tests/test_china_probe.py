@@ -324,10 +324,10 @@ def test_ipv6_focus_region_gets_at_most_two_slots_without_displacing_exploration
     )
 
     assert len(selected) == 12
-    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 2
-    assert sum(bool(item.get("priority_history")) for item in selected) == 5
+    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 4
+    assert sum(bool(item.get("priority_history")) for item in selected) == 4
     assert sum(not item.get("priority_focus_region") and not item.get("priority_history")
-               for item in selected) == 5
+               for item in selected) == 4
 
 
 def test_source_colo_hints_normalize_termux_region_codes():
@@ -365,3 +365,31 @@ def test_six_ipv6_measurements_split_two_focus_two_history_two_exploration():
     assert sum(bool(item.get("priority_history")) for item in selected) == 2
     assert sum(not item.get("priority_focus_region") and not item.get("priority_history")
                for item in selected) == 2
+
+
+def test_region_subscriptions_require_qualified_mainland_observed_edge(tmp_path, monkeypatch):
+    from src import main
+
+    monkeypatch.setattr(main, "ROOT", tmp_path)
+    monkeypatch.setattr(main, "OUTPUT", tmp_path / "output")
+    items = [
+        {
+            "ip": "198.51.100.1", "port": 443, "china_edge_region": "中国香港-HKG",
+            "china_mobile_unicom_qualified": True, "china_median_rtt_ms": 40, "score": 80,
+        },
+        {
+            "ip": "198.51.100.2", "port": 443, "china_edge_region": "美国-LAX",
+            "china_mobile_unicom_qualified": True, "china_median_rtt_ms": 90, "score": 70,
+        },
+        {
+            "ip": "198.51.100.3", "port": 443, "country_code": "JP",
+            "region_zh": "日本-东京", "china_mobile_unicom_qualified": False, "score": 99,
+        },
+    ]
+    counts = main.write_region_subscriptions(4, items)
+
+    assert counts == {"hk": 1, "us": 1, "jp": 0, "sg": 0}
+    assert (tmp_path / "output/ipv4/regions/hk.txt").read_text(encoding="utf-8") == (
+        "198.51.100.1:443#中国香港-HKG\n"
+    )
+    assert (tmp_path / "output/ipv4/regions/jp.txt").read_text(encoding="utf-8") == ""

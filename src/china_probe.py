@@ -265,14 +265,15 @@ def select_probe_targets(
         return []
     key = lambda item: _probe_target_sort_key(item, last_tested, oldest)
 
-    # Reserve at most two measurements for HKG/NRT/KIX/SIN discovery.
-    # At the planned six-IP IPv6 budget, this gives two focus, two history and two
-    # general-exploration slots. Hints never count as China carrier evidence.
+    # Reserve up to four measurements for HKG/NRT/KIX/SIN discovery.
+    # This keeps the six-IP budget split 2/2/2, while a 12-IP budget becomes
+    # 4 focus / 4 history-priority / 4 general exploration. Hints never qualify
+    # an address; all candidates still need the same mainland CU+CM evidence.
     focus = sorted(
         (item for item in candidates if item.get("priority_focus_region")),
         key=key,
     )
-    focus_quota = min(len(focus), min(2, budget // 3))
+    focus_quota = min(len(focus), min(4, budget // 3))
 
     remaining_budget = budget - focus_quota
     priority = sorted(

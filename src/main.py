@@ -523,6 +523,7 @@ def write_ipv6_source_outputs(
     output_dir = OUTPUT / "ipv6"
     output_dir.mkdir(parents=True, exist_ok=True)
     qualified = [item for item in ranked if item.get("china_mobile_unicom_qualified", item.get("china_qualified"))]
+    region_counts = write_region_subscriptions(6, qualified)
     write_json(output_dir / "source.json", {"metadata": metadata, "items": candidates})
     write_json(output_dir / "all.json", ranked)
     write_json(output_dir / "qualified.json", qualified)
@@ -559,6 +560,7 @@ def write_ipv6_source_outputs(
         "qualified_count": len(qualified),
         "carrier_qualified_counts": {isp: sum(1 for item in ranked if (item.get("china_carrier_qualified") or {}).get(isp)) for isp in ("CT", "CU", "CM")},
         "quality_status": "domestic_mobile_unicom_verified" if qualified else "no_domestic_qualified_ipv6",
+        "region_subscription_counts": region_counts,
     }
     write_json(output_dir / "metadata.json", metadata)
 
@@ -1201,11 +1203,58 @@ def write_json(path: Path, payload: Any) -> None:
     temp.replace(path)
 
 
+REGION_SUBSCRIPTION_CODES = {
+    "hk": ("中国香港",),
+    "us": ("美国",),
+    "jp": ("日本",),
+    "sg": ("新加坡",),
+}
+
+
+def write_region_subscriptions(
+    version: int, qualified_items: list[dict[str, Any]]
+) -> dict[str, int]:
+    """Publish per-region lists using only mainland-observed, domestically qualified edges.
+
+    GeoIP is deliberately not used as a fallback: Cloudflare Anycast IPs can be
+    geolocated far from the edge actually reached by mainland probes.
+    """
+    family = "ipv4" if version == 4 else "ipv6"
+    region_dir = OUTPUT / family / "regions"
+    region_dir.mkdir(parents=True, exist_ok=True)
+    counts: dict[str, int] = {}
+    for code, labels in REGION_SUBSCRIPTION_CODES.items():
+        items = [
+            item for item in qualified_items
+            if item.get("china_mobile_unicom_qualified", item.get("china_qualified"))
+            and str(item.get("china_edge_region") or "").startswith(labels)
+        ]
+        items.sort(key=lambda item: (
+            float(item.get("china_median_rtt_ms") or item.get("median_latency_ms")
+                  or item.get("latency_ms") or 999999),
+            -float(item.get("score") or 0),
+            str(item.get("ip") or ""),
+        ))
+        payload = "\n".join(subscription_line(item) for item in items)
+        if payload:
+            payload += "\n"
+        (region_dir / f"{code}.txt").write_text(payload, encoding="utf-8")
+        counts[code] = len(items)
+    write_json(region_dir / "metadata.json", {
+        "ip_version": version,
+        "qualification": "China Mobile + China Unicom",
+        "region_evidence": "mainland-observed Cloudflare colo (at least two observations)",
+        "counts": counts,
+    })
+    return counts
+
+
 def write_family_outputs(version: int, results: list[dict[str, Any]], top_n: list[int]) -> None:
     family = "ipv4" if version == 4 else "ipv6"
     output_dir = OUTPUT / family
     carrier_files = ("china-ct.txt", "china-cu.txt", "china-cm.txt", "china-cu-cm.txt")
     if not results:
+        write_region_subscriptions(version, [])
         print(f"IPv{version}: no usable IPs")
         if version == 4:
             for name in ("all.txt", "fast.txt", "stable.txt", *carrier_files):
@@ -1215,7 +1264,11 @@ def write_family_outputs(version: int, results: list[dict[str, Any]], top_n: lis
         return
     output_dir.mkdir(parents=True, exist_ok=True)
     write_json(output_dir / "all.json", results)
-    subscription_results = [item for item in results if item.get("china_mobile_unicom_qualified", item.get("china_qualified"))] if version == 4 else results
+    subscription_results = [
+        item for item in results
+        if item.get("china_mobile_unicom_qualified", item.get("china_qualified"))
+    ]
+    region_counts = write_region_subscriptions(version, subscription_results)
     csv_fields = [
         "ip", "version", "port", "country_code", "city", "region_zh", "colo",
         "latency_ms", "median_latency_ms", "jitter_ms", "p95_latency_ms",
@@ -1257,6 +1310,8 @@ def write_family_outputs(version: int, results: list[dict[str, Any]], top_n: lis
         "stable_count": len(stable_items), "stable_rule": "success_rate=100% and jitter<=50ms",
         "carrier_qualified_counts": {isp: sum(1 for item in results if (item.get("china_carrier_qualified") or {}).get(isp)) for isp in ("CT", "CU", "CM")},
         "mobile_unicom_qualified_count": len(dual_items),
+        "region_subscription_counts": region_counts,
+        "region_subscription_dir": f"output/{family}/regions/",
     })
 
 def check_egress(version: int, timeout: float = 3.0) -> dict[str, Any]:
