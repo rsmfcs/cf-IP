@@ -126,8 +126,17 @@ def globalping_request(url,token,method="GET",body=None,timeout=20):
         headers["Content-Type"]="application/json"
         data=json.dumps(body).encode()
     req=Request(url,data=data,headers=headers,method=method)
-    with urlopen(req,timeout=timeout) as response:
-        return json.loads(response.read().decode())
+    for attempt in range(2):
+        try:
+            with urlopen(req,timeout=timeout) as response:
+                return json.loads(response.read().decode())
+        except HTTPError as exc:
+            if exc.code!=429 or attempt: raise
+            try: delay=min(20,max(2,int(exc.headers.get("Retry-After","5"))))
+            except (TypeError,ValueError): delay=5
+            print("Globalping rate-limited; retrying once after "+str(delay)+"s")
+            time.sleep(delay)
+    raise RuntimeError("Globalping request failed after retry")
 
 def globalping_remaining(token):
     payload=globalping_request(GLOBALPING_API+"/limits",token)
