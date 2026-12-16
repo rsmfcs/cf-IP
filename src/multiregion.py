@@ -262,7 +262,7 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                      "failures":dict(list(failures.items())[:30])})
     return regional,metadata,tested
 
-def publish(candidates,geo,meta,regional,local_by_ip):
+def publish(list(combined_candidates.values()),combined_geo,meta,combined_regional,local_by_ip):
     OUT.mkdir(parents=True,exist_ok=True)
     geo_dir=OUT/"geoip"
     geo_dir.mkdir(parents=True,exist_ok=True)
@@ -337,12 +337,42 @@ def run():
     for ip in tested_ips: tried_state[ip]=time.time()
     state_path.write_text(json.dumps(tried_state,indent=2)+"\n",encoding="utf-8")
 
+    # Retain regional successes across scheduled runs so each six-hour cycle
+    # extends the regional pool instead of replacing it with only this batch.
+    cache_path=OUT/"regional-probe-cache.json"
+    try:
+        regional_cache=json.loads(cache_path.read_text(encoding="utf-8"))
+        if not isinstance(regional_cache,dict): regional_cache={}
+    except (OSError,ValueError):
+        regional_cache={}
+    candidate_by_ip={x["ip"]:x for x in candidates}
+    for ip in tested_ips:
+        regional_cache[ip]={"candidate":candidate_by_ip.get(ip),
+                            "regional_probes":regional.get(ip,[]),
+                            "geo_country":geo.get(ip,""),
+                            "tested_at":time.time()}
+    cutoff=time.time()-7*86400
+    regional_cache={ip:item for ip,item in regional_cache.items()
+                    if isinstance(item,dict) and float(item.get("tested_at",0) or 0)>=cutoff}
+    combined_candidates=dict(candidate_by_ip)
+    combined_regional={}
+    combined_geo=dict(geo)
+    for ip,item in regional_cache.items():
+        candidate=item.get("candidate")
+        if isinstance(candidate,dict): combined_candidates.setdefault(ip,candidate)
+        combined_regional[ip]=item.get("regional_probes",[])
+        if item.get("geo_country"): combined_geo.setdefault(ip,item["geo_country"])
+    cache_path.write_text(json.dumps(regional_cache,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+
     meta={"generated_at":datetime.now(timezone.utc).isoformat(timespec="seconds"),
           "scanner":"independent-multiregion-v2","candidate_sources":["Cloudflare official IPv4/IPv6 CIDRs","CFnew preferred catalog","WeTest IPv4 page"],
           "source_errors":errors,"source_candidate_counts":source_counts,"sampled_per_family":count,
           "candidate_count":len(candidates),"local_tls_http_verified":len(alive),
           "local_probe_failed":len(candidates)-len(alive),"geoip_count":len(geo),
           "regional_probe":regional_meta,
+          "regional_probe_cache":{"entries":len(regional_cache),
+                                  "with_region_success":sum(bool(x.get("regional_probes")) for x in regional_cache.values()),
+                                  "retention_days":7},
           "region_method":"Globalping probes in HK/TW/JP/KR/SG/US must complete TCP/443 checks; region is the probe location, not GeoIP.",
           "qualification":"REGIONAL_TCP_DISCOVERY_ONLY: remote TCP reachability is not a TLS/WebSocket test or China-carrier qualification.",
           "notes":["Only global IPs inside official Cloudflare CIDRs are accepted.",
