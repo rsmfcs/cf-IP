@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T10:12:32+00:00",
+  "generated_at": "2026-12-16T10:12:41+00:00",
   "scanner": "independent-multiregion-v2",
   "candidate_sources": [
     "Cloudflare official IPv4/IPv6 CIDRs",
@@ -8,31 +8,49 @@
   ],
   "source_errors": {},
   "source_candidate_counts": {
-    "official-cidr-sample": 600,
+    "official-cidr-sample": 1600,
     "CFnew": 29,
     "WeTest": 15
   },
-  "sampled_per_family": 300,
-  "candidate_pool_generated_at": "2026-12-16T10:12:20+00:00",
-  "candidate_pool_reused": false,
-  "candidate_count": 644,
-  "local_tls_http_verified": 150,
-  "local_probe_failed": 494,
-  "geoip_count": 150,
+  "sampled_per_family": 800,
+  "candidate_count": 1643,
+  "local_tls_http_verified": 345,
+  "local_probe_failed": 1298,
+  "geoip_count": 345,
   "regional_probe": {
-    "enabled": false,
-    "tested": 0,
+    "enabled": true,
+    "tested": 24,
     "reachable_by_region": {
-      "HK": 0,
-      "TW": 0,
-      "JP": 0,
-      "KR": 0,
-      "SG": 0,
-      "US": 0
+      "HK": 10,
+      "TW": 10,
+      "JP": 10,
+      "KR": 10,
+      "SG": 10,
+      "US": 10
     },
-    "auth_mode": "token",
-    "failures": {},
-    "reason": "quota lookup failed: HTTPError: HTTP Error 403: Forbidden"
+    "auth_mode": "anonymous-fallback",
+    "failures": {
+      "104.26.102.40": "no regional TCP/443 probe succeeded",
+      "104.20.115.105": "no regional TCP/443 probe succeeded",
+      "172.70.140.49": "no regional TCP/443 probe succeeded",
+      "172.64.110.186": "no regional TCP/443 probe succeeded",
+      "172.64.54.2": "no regional TCP/443 probe succeeded",
+      "172.69.67.43": "no regional TCP/443 probe succeeded",
+      "2a06:98c4:57d:8af3:4c40:5fb1:269:ef1d": "no regional TCP/443 probe succeeded",
+      "2a06:98c7:7fb5:11f2:aaff:d1c3:2dce:2df0": "no regional TCP/443 probe succeeded",
+      "2a06:98c0:4cb9:8c29:f29:a0f6:ee32:528b": "no regional TCP/443 probe succeeded",
+      "2c0f:f248:56c4:a52b:bdba:a2b0:9fa2:fe04": "no regional TCP/443 probe succeeded",
+      "2a06:98c2:500c:88fd:b75c:d4d0:f1d7:4e69": "no regional TCP/443 probe succeeded",
+      "2405:8100:9294:eb08:aa99:1ec8:ecca:2fe7": "no regional TCP/443 probe succeeded",
+      "2a06:98c0:1408:537:45a8:be8d:9bdb:8a93": "no regional TCP/443 probe succeeded",
+      "2a06:98c5:6fad:32fb:c36a:78c3:815:f8c9": "no regional TCP/443 probe succeeded"
+    },
+    "rate_limit_remaining": 244,
+    "reserved_for_main_scan": 0,
+    "candidate_budget": 24,
+    "probes_per_candidate": 6,
+    "selected": 24,
+    "verified_ips": 10
   },
   "regional_probe_cache": {
     "entries": 24,
@@ -97,7 +115,7 @@
       "ipv6": 0
     },
     "US": {
-      "ipv4": 145,
+      "ipv4": 326,
       "ipv6": 0
     }
   }
