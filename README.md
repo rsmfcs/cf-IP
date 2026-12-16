@@ -28,7 +28,15 @@
 - 上游地址先经过 Cloudflare 官方 IPv4 CIDR 校验；不在官方网段内的地址直接拒绝。colo/运营商信息只用于候选排序，不代表本项目实测合格。
 - CFnew 来源失败时仅记录错误，不影响官方网段扫描和 WeTest 来源。
 
-## IPv6 候选来源补充\n\n- 增加 byJoey/cfnew-panel 发布的 preferred-catalog IPv6 地址作为候选发现来源，并保留其运营商/colo 提示用于探测排序。来源项目：[byJoey/cfnew-panel](https://github.com/byJoey/cfnew-panel)。这些数据仅作候选，不代表本项目实测结果，也不绕过 Cloudflare 官方网段校验及中国大陆移动、联通双网准入。\n\n## 国内运营商验证规则
+## IPv6 候选来源补充\n\n- 增加 byJoey/cfnew-panel 发布的 preferred-catalog IPv6 地址作为候选发现来源，并保留其运营商/colo 提示用于探测排序。来源项目：[byJoey/cfnew-panel](https://github.com/byJoey/cfnew-panel)。这些数据仅作候选，不代表本项目实测结果，也不绕过 Cloudflare 官方网段校验及中国大陆移动、联通双网准入。\n\n## 地区候选补充来源（CacheCrawler）
+
+- 从 CacheCrawler 的 Cloudflare colo 页面采集 HKG、TPE、KHH、NRT、KIX、FUK、OKA、ICN、SIN 对应的 IPv4 地址，作为地区候选种子。
+- 每个来源页最多读取前三页；来源不可访问或页面格式变化时单独记录错误，不影响官方 Cloudflare 网段扫描。
+- 每个 IP 必须先通过 Cloudflare 官方 IPv4 CIDR 成员校验。页面上的 colo 只用于候选优先级，不能直接作为订阅地区证明。
+- 通过校验的候选仍需完成本项目 TCP/TLS/HTTP、稳定性复测，以及中国移动+中国联通双网验证。只有大陆探针至少两次实际观测到对应 colo，才会进入相应地区文件。
+- 来源页面：[CacheCrawler Cloudflare Nodes](https://www.cf.cachecrawler.com/)。
+
+## 国内运营商验证规则
 
 - 电信（CT）、联通（CU）、移动（CM）分别独立判断是否合格。
 - 某运营商至少需要 2 个不同的中国大陆探针 HTTPS 验证成功，且该运营商 TCP RTT 中位数不超过 300 ms。
