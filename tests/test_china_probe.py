@@ -157,7 +157,8 @@ def test_globalping_budget_reserves_ipv6_and_safety_credits():
     assert GLOBALPING_CREDITS_PER_IP == 6
     assert calculate_probe_budget(20, 24, reserve_credits=8) == 2
     assert calculate_probe_budget(8, 12, reserve_credits=2) == 1
-    assert calculate_probe_budget(7, 12, reserve_credits=2) == 0
+    assert calculate_probe_budget(7, 12, reserve_credits=1) == 1
+    assert calculate_probe_budget(6, 12, reserve_credits=1) == 0
     assert calculate_probe_budget(68, 24, reserve_credits=8) == 10
 
 
