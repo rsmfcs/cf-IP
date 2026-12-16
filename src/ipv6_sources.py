@@ -117,7 +117,10 @@ def parse_plain_ipv6(text: str, *, source: str, carrier: str) -> list[dict[str, 
         if not matches:
             continue
         label = line.upper()
-        colo_match = re.search(r"(?<![A-Z])(HKG|NRT|KIX|SIN)(?![A-Z])", label)
+        colo_match = re.search(
+            r"(?<![A-Z])(HKG|TPE|KHH|NRT|KIX|FUK|OKA|ICN|SIN)(?![A-Z])",
+            label,
+        )
         colo = colo_match.group(1) if colo_match else ""
         for candidate in matches:
             ip = _valid_global_v6(candidate)
