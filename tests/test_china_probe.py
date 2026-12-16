@@ -393,3 +393,36 @@ def test_region_subscriptions_require_qualified_mainland_observed_edge(tmp_path,
         "198.51.100.1:443#中国香港-HKG\n"
     )
     assert (tmp_path / "output/ipv4/regions/jp.txt").read_text(encoding="utf-8") == ""
+
+
+
+def test_ipv6_focus_probe_slots_spread_across_distinct_region_hints():
+    from datetime import datetime, timezone
+    from src.china_probe import select_probe_targets
+
+    focus = [
+        {"ip": f"2606:4700:1::{index}", "priority_focus_region": True,
+         "source_colos": [colo]}
+        for index, colo in enumerate(("SIN", "SIN", "NRT", "HKG", "KIX"), 1)
+    ]
+    history = [
+        {"ip": f"2606:4700:2::{index}", "priority_history": True}
+        for index in range(1, 5)
+    ]
+    general = [
+        {"ip": f"2606:4700:3::{index}"}
+        for index in range(1, 5)
+    ]
+    selected = select_probe_targets(
+        focus + history + general, {},
+        datetime.min.replace(tzinfo=timezone.utc), 12
+    )
+    selected_focus = [
+        item for item in selected if item.get("priority_focus_region")
+    ]
+    selected_colos = {
+        next(iter(item.get("source_colos") or []))
+        for item in selected_focus if item.get("source_colos")
+    }
+    assert len(selected_focus) == 4
+    assert selected_colos == {"HKG", "NRT", "KIX", "SIN"}
