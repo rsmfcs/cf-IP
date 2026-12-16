@@ -103,3 +103,12 @@ def test_globalping_uses_anonymous_fallback_when_token_limits_are_forbidden(monk
     assert meta["auth_mode"]=="anonymous-fallback"
     assert tested==["104.16.1.9"]
     assert regional["104.16.1.9"][0]["region"]=="HK"
+
+
+def test_regional_candidate_selection_reserves_half_for_ipv6():
+    from src.multiregion import select_regional_candidates
+    candidates=([{"ip":f"104.16.2.{i}","version":4} for i in range(1,31)] +
+                [{"ip":f"2606:4700::{i}","version":6} for i in range(1,31)])
+    selected=select_regional_candidates(candidates,[],24,{},now=1000000)
+    assert len(selected)==24
+    assert sum(x["version"]==6 for x in selected)==12
