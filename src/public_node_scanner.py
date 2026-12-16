@@ -167,7 +167,8 @@ def geo_lookup(rows):
 
 
 def globalping_request(url,token,method="GET",body=None,timeout=18):
- headers={"User-Agent":UA,"Authorization":f"Bearer {token}"}
+ headers={"User-Agent":UA}
+ if token: headers["Authorization"]=f"Bearer {token}"
  data=None
  if body is not None:
   headers["Content-Type"]="application/json"; data=json.dumps(body).encode()
@@ -239,15 +240,16 @@ def globalping_ws_probe(row,token):
 
 def globalping_verify(rows):
  token=os.getenv("GLOBALPING_TOKEN","").strip()
- if not token:
-  return {},{"enabled":False,"reason":"GLOBALPING_TOKEN is not configured","tested":0,"verified":0}
- selected=select_globalping_candidates(rows)
+ # Anonymous Globalping allows 250 tests/hour; 10 nodes x 3 carrier probes = 30 tests.
+ # With a configured token, use a larger but still bounded sample.
+ limit=36 if token else 10
+ selected=select_globalping_candidates(rows,limit=limit)
  results=[]
  for row in selected:
   results.append(globalping_ws_probe(row,token))
   time.sleep(0.25)
  verified={(x["ip"],x["port"]):x for x in results if x.get("ok")}
- meta={"enabled":True,"tested":len(results),"verified":len(verified),
+ meta={"enabled":True,"auth_mode":"token" if token else "anonymous","candidate_limit":limit,"tests_per_candidate":3,"tested":len(results),"verified":len(verified),
        "carrier_success_counts":{carrier:sum(carrier in x.get("china_carriers",[]) for x in results) for carrier in CARRIER_ASNS},
        "failures":dict(Counter(x.get("error","HTTP upgrade rejected or no China probe succeeded") for x in results if not x.get("ok")))}
  return verified,meta
