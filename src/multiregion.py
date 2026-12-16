@@ -80,13 +80,13 @@ def probe(row,timeout=3.5):
         raw=socket.socket(family,socket.SOCK_STREAM); raw.settimeout(timeout)
         raw.connect((row["ip"],PORT))
         with ssl.create_default_context().wrap_socket(raw,server_hostname=SNI) as tls:
-            req=f"GET {TRACE} HTTP/1.1\\r\\nHost: {SNI}\\r\\nUser-Agent: {UA}\\r\\nConnection: close\\r\\n\\r\\n".encode()
+            req=f"GET {TRACE} HTTP/1.1\r\nHost: {SNI}\r\nUser-Agent: {UA}\r\nConnection: close\r\n\r\n".encode()
             tls.sendall(req); data=b""
             while len(data)<8192:
                 chunk=tls.recv(2048)
                 if not chunk: break
                 data+=chunk
-        header,_,body=data.partition(b"\\r\\n\\r\\n")
+        header,_,body=data.partition(b"\r\n\r\n")
         status=header.splitlines()[0].decode("latin1","replace") if header else ""
         if not status.startswith("HTTP/1.1 200") and not status.startswith("HTTP/2 200"):
             raise RuntimeError("HTTP status "+status)
@@ -124,9 +124,9 @@ def publish(rows,geo,meta):
                             key=lambda x:(x.get("latency_ms",1e9),x["ip"]))
             meta["region_counts"][region][f"ipv{version}"]=len(selected)
             (OUT/f"{region.lower()}-ipv{version}-candidates.txt").write_text(
-                "".join(f"{x['ip']}:{PORT}#latency={x.get('latency_ms','NA')}ms\\n" for x in selected),encoding="utf-8")
-    (OUT/"all-candidates.json").write_text(json.dumps(rows,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
-    (OUT/"summary.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+                "".join(f"{x['ip']}:{PORT}#latency={x.get('latency_ms','NA')}ms\n" for x in selected),encoding="utf-8")
+    (OUT/"all-candidates.json").write_text(json.dumps(rows,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    (OUT/"summary.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
 
 def run():
     now=datetime.now(timezone.utc); ranges=official_ranges()
