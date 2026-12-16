@@ -165,7 +165,7 @@ def select_regional_candidates(candidates,local_alive,limit,tried_state,now=None
     fresh=[]
     for row in candidates:
         last=float(tried_state.get(row["ip"],0) or 0)
-        if now-last>7*86400: fresh.append(row)
+        if now-last>14*86400: fresh.append(row)
     if limit<=0 or not fresh: return []
     alive_by_ip={x["ip"]:x for x in local_alive}
     rng=random.Random(int(now))
@@ -376,7 +376,7 @@ def run():
         pool=json.loads(pool_path.read_text(encoding="utf-8"))
         generated=datetime.fromisoformat(pool.get("generated_at",""))
         if generated.tzinfo is None: generated=generated.replace(tzinfo=timezone.utc)
-        if 0 <= (now-generated).total_seconds() <= 7*86400 and isinstance(pool.get("candidates"),list) and pool["candidates"]:
+        if 0 <= (now-generated).total_seconds() <= 14*86400 and isinstance(pool.get("candidates"),list) and pool["candidates"]:
             candidates=pool["candidates"]
             count=int(pool.get("sampled_per_family",count))
             errors=pool.get("source_errors",{})
@@ -475,7 +475,7 @@ def run():
                             "geo_country":geo.get(ip,""),
                             "probe_version":PROBE_VERSION,
                             "tested_at":time.time()}
-    cutoff=time.time()-7*86400
+    cutoff=time.time()-14*86400
     regional_cache={ip:item for ip,item in regional_cache.items()
                     if isinstance(item,dict) and float(item.get("tested_at",0) or 0)>=cutoff}
     combined_candidates=dict(candidate_by_ip)
@@ -497,7 +497,7 @@ def run():
           "regional_probe":regional_meta,
           "regional_probe_cache":{"entries":len(regional_cache),
                                   "with_region_success":sum(bool(x.get("regional_probes")) for x in regional_cache.values()),
-                                  "retention_days":7},
+                                  "retention_days":14},
           "region_method":"Globalping probes in HK/TW/JP/KR/SG/US must receive HTTP 200 from Cloudflare trace through each candidate IP; region is probe country and colo is Cloudflare edge code.",
           "qualification":"REGIONAL_HTTPS_TRACE_DISCOVERY_ONLY: remote HTTPS/trace success is not a proxy WebSocket test or China-carrier qualification.",
           "notes":["Only global IPs inside official Cloudflare CIDRs are accepted.",
