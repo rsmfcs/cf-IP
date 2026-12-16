@@ -95,7 +95,7 @@ def test_parse_vmess_tls_and_plaintext_websocket():
         raw = json.dumps(obj).encode()
         return "vmess://" + base64.b64encode(raw).decode()
 
-    rows = parse_vless("\\n".join([share(tls_node), share(plain_node)]), "test")
+    rows = parse_vless("\n".join([share(tls_node), share(plain_node)]), "test")
     assert len(rows) == 2
     by_host = {row["host"]: row for row in rows}
     assert by_host["jp.example.net"]["tls"] is True
