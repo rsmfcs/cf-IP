@@ -5,6 +5,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/"output"/"multiregion"
@@ -113,22 +114,184 @@ def geo_lookup(rows):
         except Exception as e: print(f"GeoIP batch failed: {type(e).__name__}: {e}")
     return found
 
-def publish(rows,geo,meta):
-    OUT.mkdir(parents=True,exist_ok=True); buckets=defaultdict(list)
-    for row in rows:
-        region=geo.get(row["ip"])
-        if region in REGIONS: row["region"]=region; row["geo_country"]=region; buckets[region].append(row)
+GLOBALPING_API="https://api.globalping.io/v1"
+REGION_COUNTRIES=("HK","TW","JP","KR","SG","US")
+GLOBALPING_RESERVE=216
+
+def globalping_request(url,token,method="GET",body=None,timeout=20):
+    headers={"User-Agent":UA}
+    if token: headers["Authorization"]="Bearer "+token
+    data=None
+    if body is not None:
+        headers["Content-Type"]="application/json"
+        data=json.dumps(body).encode()
+    req=Request(url,data=data,headers=headers,method=method)
+    with urlopen(req,timeout=timeout) as response:
+        return json.loads(response.read().decode())
+
+def globalping_remaining(token):
+    payload=globalping_request(GLOBALPING_API+"/limits",token)
+    return int(payload.get("rateLimit",{}).get("measurements",{}).get("create",{}).get("remaining",0))
+
+def globalping_wait(measurement_id,token,timeout_seconds=35):
+    deadline=time.monotonic()+timeout_seconds
+    while time.monotonic()<deadline:
+        time.sleep(1.1)
+        try:
+            result=globalping_request(GLOBALPING_API+"/measurements/"+measurement_id,token,timeout=15)
+        except Exception:
+            continue
+        if result.get("status") and result.get("status")!="in-progress":
+            return result
+    return None
+
+def select_regional_candidates(candidates,local_alive,limit,tried_state,now=None):
+    now=now or time.time()
+    fresh=[]
+    for row in candidates:
+        last=float(tried_state.get(row["ip"],0) or 0)
+        if now-last>7*86400: fresh.append(row)
+    if limit<=0 or not fresh: return []
+    alive_by_ip={x["ip"]:x for x in local_alive}
+    rng=random.Random(int(now//3600))
+    groups={4:[],6:[]}
+    for row in fresh:
+        groups[row["version"]].append(row)
+    selected=[]
+    # Reserve roughly one third of the sample for IPv6, even when the local
+    # GitHub runner has no IPv6 route. Regional probes may still reach it.
+    v6_target=min(limit//3,len(groups[6]))
+    targets={6:v6_target,4:min(limit-v6_target,len(groups[4]))}
+    remaining=limit-sum(targets.values())
+    if remaining:
+        for version in (4,6):
+            extra=min(remaining,len(groups[version])-targets[version])
+            targets[version]+=extra; remaining-=extra
+            if not remaining: break
+    for version in (4,6):
+        pool=groups[version]
+        alive=sorted((alive_by_ip[x["ip"]] for x in pool if x["ip"] in alive_by_ip),
+                     key=lambda x:(x.get("latency_ms",1e9),x["ip"]))
+        alive_ips={x["ip"] for x in alive}
+        other=[x for x in pool if x["ip"] not in alive_ips]
+        rng.shuffle(other)
+        selected.extend((alive+other)[:targets[version]])
+    return selected[:limit]
+
+def globalping_regional_scan(candidates,local_alive,tried_state,token):
+    metadata={"enabled":False,"tested":0,"reachable_by_region":{r:0 for r in REGIONS},
+              "auth_mode":"token" if token else "anonymous","failures":{}}
+    active_token=token
+    try:
+        remaining=globalping_remaining(active_token)
+    except Exception as exc:
+        metadata["reason"]="quota lookup failed: "+type(exc).__name__+": "+str(exc)
+        return {},metadata,[]
+    reserve=GLOBALPING_RESERVE if active_token else 0
+    budget=min(36,max(0,(remaining-reserve)//len(REGION_COUNTRIES)))
+    if budget<=0 and active_token:
+        # Keep the main China carrier workflow's token allowance intact. If the
+        # authenticated quota is exhausted, try the independent anonymous pool.
+        try:
+            anonymous_remaining=globalping_remaining("")
+            if anonymous_remaining>=len(REGION_COUNTRIES):
+                active_token=""; remaining=anonymous_remaining; reserve=0
+                budget=min(24,remaining//len(REGION_COUNTRIES))
+                metadata["auth_mode"]="anonymous-fallback"
+        except Exception:
+            pass
+    metadata.update({"rate_limit_remaining":remaining,"reserved_for_main_scan":reserve,
+                     "candidate_budget":budget,"probes_per_candidate":len(REGION_COUNTRIES)})
+    if budget<=0:
+        metadata["reason"]="no safe Globalping quota available"
+        return {},metadata,[]
+    selected=select_regional_candidates(candidates,local_alive,budget,tried_state)
+    regional={}
+    tested=[]
+    failures={}
+    for row in selected:
+        body={"type":"ping","target":row["ip"],
+              "locations":[{"country":country,"limit":1} for country in REGION_COUNTRIES],
+              "measurementOptions":{"protocol":"TCP","port":PORT,"packets":1}}
+        try:
+            created=globalping_request(GLOBALPING_API+"/measurements",active_token,"POST",body,20)
+            measurement_id=str(created.get("id") or "")
+            if not measurement_id: raise RuntimeError("no measurement id returned")
+            result=globalping_wait(measurement_id,active_token)
+            if result is None: raise TimeoutError("measurement timed out")
+            tested.append(row["ip"])
+            regional[row["ip"]]=[]
+            for item in result.get("results",[]):
+                probe=item.get("probe") or {}
+                test=item.get("result") or {}
+                country=str(probe.get("country") or "").upper()
+                if country not in REGION_COUNTRIES: continue
+                stats=test.get("stats") or {}
+                loss=stats.get("loss")
+                received=stats.get("rcv")
+                try:
+                    success=(test.get("status")=="finished" and
+                             ((received is not None and int(received)>0) or
+                              (loss is not None and float(loss)<100)))
+                except (TypeError,ValueError):
+                    success=False
+                if not success: continue
+                avg=stats.get("avg")
+                try: avg=float(avg) if avg is not None else None
+                except (TypeError,ValueError): avg=None
+                entry={"region":country,"probe_asn":probe.get("asn"),
+                       "probe_network":probe.get("network"),"latency_ms":avg,
+                       "packet_loss":float(loss) if loss is not None else None}
+                regional[row["ip"]].append(entry)
+                metadata["reachable_by_region"][country]+=1
+            if not regional[row["ip"]]: failures[row["ip"]]="no regional TCP/443 probe succeeded"
+        except Exception as exc:
+            failures[row["ip"]]=type(exc).__name__+": "+str(exc)
+        time.sleep(1.1)
+    metadata.update({"enabled":True,"tested":len(tested),"selected":len(selected),
+                     "verified_ips":sum(bool(v) for v in regional.values()),
+                     "failures":dict(list(failures.items())[:30])})
+    return regional,metadata,tested
+
+def publish(candidates,geo,meta,regional,local_by_ip):
+    OUT.mkdir(parents=True,exist_ok=True)
+    geo_dir=OUT/"geoip"
+    geo_dir.mkdir(parents=True,exist_ok=True)
+    rows=[]
+    for candidate in candidates:
+        row=dict(candidate)
+        local=local_by_ip.get(row["ip"],{})
+        row["local_probe_ok"]=bool(local.get("ok"))
+        if local.get("latency_ms") is not None: row["local_latency_ms"]=local["latency_ms"]
+        if local.get("colo"): row["local_colo"]=local["colo"]
+        row["geo_country"]=geo.get(row["ip"],"")
+        row["regional_probes"]=regional.get(row["ip"],[])
+        row["regions_reachable"]=sorted({x["region"] for x in row["regional_probes"]})
+        rows.append(row)
     meta["region_counts"]={}
+    meta["geoip_region_counts"]={}
     for region in REGIONS:
+        selected=[x for x in rows if region in x["regions_reachable"]]
         meta["region_counts"][region]={}
         for version in (4,6):
-            selected=sorted((x for x in buckets[region] if x["version"]==version),
-                            key=lambda x:(x.get("latency_ms",1e9),x["ip"]))
-            meta["region_counts"][region][f"ipv{version}"]=len(selected)
+            bucket=[x for x in selected if x["version"]==version]
+            meta["region_counts"][region][f"ipv{version}"]=len(bucket)
+            bucket.sort(key=lambda x:(
+                min((p["latency_ms"] for p in x["regional_probes"] if p["region"]==region and p["latency_ms"] is not None),default=1e9),
+                x["ip"]))
             (OUT/f"{region.lower()}-ipv{version}-candidates.txt").write_text(
-                "".join(f"{x['ip']}:{PORT}#latency={x.get('latency_ms','NA')}ms\n" for x in selected),encoding="utf-8")
-    (OUT/"all-candidates.json").write_text(json.dumps(rows,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-    (OUT/"summary.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+                "".join(f"{x['ip']}:{PORT}#probe={region};local_tls={int(x['local_probe_ok'])};sources={','.join(x['sources'])}\\n" for x in bucket),
+                encoding="utf-8")
+        geo_bucket=[x for x in rows if x["geo_country"]==region]
+        meta["geoip_region_counts"][region]={
+            "ipv4":sum(x["version"]==4 for x in geo_bucket),
+            "ipv6":sum(x["version"]==6 for x in geo_bucket)}
+        for version in (4,6):
+            geo_version=[x for x in geo_bucket if x["version"]==version]
+            (geo_dir/f"{region.lower()}-ipv{version}-geolocation.txt").write_text(
+                "".join(f"{x['ip']}:{PORT}\\n" for x in geo_version),encoding="utf-8")
+    (OUT/"all-candidates.json").write_text(json.dumps(rows,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+    (OUT/"summary.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
 
 def run():
     now=datetime.now(timezone.utc); ranges=official_ranges()
