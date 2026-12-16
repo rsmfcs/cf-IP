@@ -204,8 +204,22 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
     try:
         remaining=globalping_remaining(active_token)
     except Exception as exc:
-        metadata["reason"]="quota lookup failed: "+type(exc).__name__+": "+str(exc)
-        return {},metadata,[]
+        if active_token:
+            try:
+                anonymous_remaining=globalping_remaining("")
+                if anonymous_remaining>=len(REGION_COUNTRIES):
+                    active_token=""; remaining=anonymous_remaining; reserve=0
+                    budget=min(24,remaining//len(REGION_COUNTRIES))
+                    metadata["auth_mode"]="anonymous-fallback"
+                else:
+                    metadata["reason"]="token quota lookup failed and anonymous quota is insufficient"
+                    return {},metadata,[]
+            except Exception as anonymous_exc:
+                metadata["reason"]="token quota lookup failed: "+str(exc)+"; anonymous fallback failed: "+str(anonymous_exc)
+                return {},metadata,[]
+        else:
+            metadata["reason"]="quota lookup failed: "+type(exc).__name__+": "+str(exc)
+            return {},metadata,[]
     reserve=GLOBALPING_RESERVE if active_token else 0
     budget=min(6,max(0,(remaining-reserve)//len(REGION_COUNTRIES)))
     if budget<=0 and active_token:
@@ -401,19 +415,47 @@ def run():
         if not isinstance(tried_state,dict): tried_state={}
     except (OSError,ValueError):
         tried_state={}
-    regional,regional_meta,tested_ips=globalping_regional_scan(
-        candidates,alive,tried_state,os.getenv("GLOBALPING_TOKEN","").strip())
-    for ip in tested_ips: tried_state[ip]=time.time()
-    state_path.write_text(json.dumps(tried_state,indent=2)+"\n",encoding="utf-8")
 
-    # Retain regional successes across scheduled runs so each six-hour cycle
-    # extends the regional pool instead of replacing it with only this batch.
+    # Load the persistent cache, and migrate regional successes produced by
+    # earlier versions that did not yet write regional-probe-cache.json.
     cache_path=OUT/"regional-probe-cache.json"
     try:
         regional_cache=json.loads(cache_path.read_text(encoding="utf-8"))
         if not isinstance(regional_cache,dict): regional_cache={}
     except (OSError,ValueError):
         regional_cache={}
+    legacy_path=OUT/"all-candidates.json"
+    legacy_time=time.time()
+    try:
+        old_summary=json.loads((OUT/"summary.json").read_text(encoding="utf-8"))
+        legacy_dt=datetime.fromisoformat(old_summary.get("generated_at",""))
+        if legacy_dt.tzinfo is None: legacy_dt=legacy_dt.replace(tzinfo=timezone.utc)
+        legacy_time=legacy_dt.timestamp()
+    except (OSError,ValueError,TypeError):
+        pass
+    try:
+        legacy_rows=json.loads(legacy_path.read_text(encoding="utf-8"))
+        for old_row in legacy_rows if isinstance(legacy_rows,list) else []:
+            old_probes=old_row.get("regional_probes") or []
+            ip=old_row.get("ip")
+            if not ip or not old_probes: continue
+            existing=regional_cache.get(ip) or {}
+            if len(old_probes)>len(existing.get("regional_probes",[])):
+                candidate={key:old_row[key] for key in ("ip","version","port","sources") if key in old_row}
+                regional_cache[ip]={"candidate":candidate,"regional_probes":old_probes,
+                                    "geo_country":old_row.get("geo_country",""),
+                                    "tested_at":legacy_time}
+    except (OSError,ValueError,TypeError):
+        pass
+    for ip,item in regional_cache.items():
+        if isinstance(item,dict) and item.get("tested_at"):
+            tried_state.setdefault(ip,float(item["tested_at"]))
+
+    regional,regional_meta,tested_ips=globalping_regional_scan(
+        candidates,alive,tried_state,os.getenv("GLOBALPING_TOKEN","").strip())
+    for ip in tested_ips: tried_state[ip]=time.time()
+    state_path.write_text(json.dumps(tried_state,indent=2)+"\n",encoding="utf-8")
+
     candidate_by_ip={x["ip"]:x for x in candidates}
     for ip in tested_ips:
         regional_cache[ip]={"candidate":candidate_by_ip.get(ip),
