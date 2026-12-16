@@ -61,3 +61,14 @@ def test_globalping_regional_scan_uses_probe_country_and_tcp_success(monkeypatch
     assert tested == ["104.16.1.2"]
     assert {x["region"] for x in regional["104.16.1.2"]} == set(countries)
     assert meta["reachable_by_region"] == {country:1 for country in countries}
+
+
+def test_regional_selection_keeps_exploration_slots_for_runner_failures():
+    from src.multiregion import select_regional_candidates
+    candidates=[{"ip":f"104.16.1.{i}","version":4} for i in range(1,5)]
+    local=[{"ip":f"104.16.1.{i}","version":4,"latency_ms":i,"ok":True} for i in range(1,4)]
+    selected=select_regional_candidates(candidates,local,3,{},now=1000000)
+    selected_ips={x["ip"] for x in selected}
+    assert len(selected)==3
+    assert len(selected_ips & {x["ip"] for x in local})==2
+    assert "104.16.1.4" in selected_ips
