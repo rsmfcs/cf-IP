@@ -520,6 +520,144 @@ def fetch_cfnew_ipv4(
     return candidates, metadata
 
 
+CACHECRAWLER_BASE_URL = "https://www.cf.cachecrawler.com/"
+CACHECRAWLER_COLOS = ("HKG", "TPE", "KHH", "NRT", "KIX", "FUK", "OKA", "ICN", "SIN")
+CACHECRAWLER_MAX_PAGES_PER_COLO = 3
+
+
+def parse_cachecrawler_ipv4_page(
+    page_html: str,
+    *,
+    expected_colo: str,
+    networks: list[ipaddress._BaseNetwork],
+) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    """Parse Cloudflare colo/IP rows; upstream rows remain unverified seed hints."""
+    expected = str(expected_colo).strip().upper()
+    official_networks = [network for network in networks if network.version == 4]
+    merged: dict[str, dict[str, Any]] = {}
+    stats = {"rows_parsed": 0, "cloudflare_accepted": 0, "rejected_non_cloudflare": 0}
+
+    for raw_row in re.findall(
+        r"<tr\\b[^>]*>(.*?)</tr>", page_html, flags=re.IGNORECASE | re.DOTALL
+    ):
+        raw_cells = re.findall(
+            r"<(?:td|th)\\b[^>]*>(.*?)</(?:td|th)>",
+            raw_row,
+            flags=re.IGNORECASE | re.DOTALL,
+        )
+        cells = [
+            html.unescape(re.sub(r"<[^>]+>", "", cell)).replace("\\xa0", " ").strip()
+            for cell in raw_cells
+        ]
+        if len(cells) < 5 or cells[0].strip().upper() != expected:
+            continue
+        try:
+            address = ipaddress.ip_address(cells[-1].strip().strip("[](),;"))
+        except ValueError:
+            continue
+        if address.version != 4 or not address.is_global:
+            continue
+        stats["rows_parsed"] += 1
+        if not any(address in network for network in official_networks):
+            stats["rejected_non_cloudflare"] += 1
+            continue
+
+        ip = str(address)
+        item = merged.setdefault(ip, {
+            "ip": ip, "source": "CacheCrawler", "source_colos": [], "source_carriers": [],
+        })
+        if expected not in item["source_colos"]:
+            item["source_colos"].append(expected)
+
+    stats["cloudflare_accepted"] = len(merged)
+    return list(merged.values()), stats
+
+
+def fetch_cachecrawler_ipv4(
+    networks: list[ipaddress._BaseNetwork],
+    timeout: float = 12.0,
+    max_candidates: int = 240,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Collect CF colo-specific IPv4 seeds; official CIDR and domestic gates remain mandatory."""
+    metadata: dict[str, Any] = {
+        "source": "CacheCrawler",
+        "base_url": CACHECRAWLER_BASE_URL,
+        "fetched_at": utc_now(),
+        "requested_colos": list(CACHECRAWLER_COLOS),
+        "per_colo": {},
+        "source_errors": {},
+        "rows_parsed": 0,
+        "cloudflare_accepted": 0,
+        "rejected_non_cloudflare": 0,
+        "candidate_count": 0,
+        "source_colo_counts": {},
+        "quality_status": "source_candidate_unverified",
+        "note": (
+            "CacheCrawler CF-colo/IP rows are scheduling hints only. Candidates are "
+            "restricted to official Cloudflare IPv4 CIDRs and must pass this project's "
+            "TCP/TLS/HTTP, stability and mainland CU+CM verification gates."
+        ),
+    }
+    merged: dict[str, dict[str, Any]] = {}
+
+    for colo in CACHECRAWLER_COLOS:
+        url = f"{CACHECRAWLER_BASE_URL}?iata={colo}"
+        pages_to_fetch = 1
+        per_colo = {"pages_fetched": 0, "rows_parsed": 0, "cloudflare_accepted": 0}
+        for page_number in range(1, CACHECRAWLER_MAX_PAGES_PER_COLO + 1):
+            if page_number > pages_to_fetch:
+                break
+            page_url = url if page_number == 1 else f"{url}&page_no={page_number}"
+            try:
+                page_html = fetch_text(page_url, timeout=timeout)
+            except Exception as exc:
+                metadata["source_errors"][colo] = (
+                    f"{type(exc).__name__}: {exc}"
+                )
+                break
+
+            per_colo["pages_fetched"] += 1
+            if page_number == 1:
+                page_match = re.search(
+                    r"Page\\s+1\\s+of\\s+(\\d+)",
+                    page_html,
+                    flags=re.IGNORECASE,
+                )
+                if page_match:
+                    pages_to_fetch = min(
+                        CACHECRAWLER_MAX_PAGES_PER_COLO,
+                        max(1, int(page_match.group(1))),
+                    )
+
+            items, stats = parse_cachecrawler_ipv4_page(
+                page_html, expected_colo=colo, networks=networks
+            )
+            per_colo["rows_parsed"] += stats["rows_parsed"]
+            per_colo["cloudflare_accepted"] += stats["cloudflare_accepted"]
+            metadata["rows_parsed"] += stats["rows_parsed"]
+            metadata["rejected_non_cloudflare"] += stats["rejected_non_cloudflare"]
+            for item in items:
+                ip = str(item["ip"])
+                row = merged.setdefault(ip, {
+                    "ip": ip, "source": "CacheCrawler",
+                    "source_colos": [], "source_carriers": [],
+                })
+                for source_colo in item["source_colos"]:
+                    if source_colo not in row["source_colos"]:
+                        row["source_colos"].append(source_colo)
+        metadata["per_colo"][colo] = per_colo
+
+    candidates = list(merged.values())[:max(0, int(max_candidates))]
+    metadata["cloudflare_accepted"] = len(merged)
+    metadata["candidate_count"] = len(candidates)
+    metadata["source_colo_counts"] = {
+        colo: sum(1 for item in candidates if colo in item["source_colos"])
+        for colo in CACHECRAWLER_COLOS
+        if any(colo in item["source_colos"] for item in candidates)
+    }
+    return candidates, metadata
+
+
 def fetch_hostmonit_ipv6(timeout: float = 25.0) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Fetch HostMonit IPv6 candidates; this does not require IPv6 network egress."""
     request = Request(
@@ -1464,29 +1602,47 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
             "note": "CFnew failure is isolated; official Cloudflare range scanning continues.",
         }
         print(f"CFnew IPv4 source unavailable; continue official scan: {type(exc).__name__}: {exc}")
+    try:
+        cachecrawler_ipv4_items, cachecrawler_ipv4_metadata = fetch_cachecrawler_ipv4(networks)
+        print("CacheCrawler IPv4 source: " + json.dumps(cachecrawler_ipv4_metadata, ensure_ascii=False))
+    except Exception as exc:
+        cachecrawler_ipv4_items = []
+        cachecrawler_ipv4_metadata = {
+            "source": "CacheCrawler", "base_url": CACHECRAWLER_BASE_URL,
+            "fetched_at": utc_now(), "candidate_count": 0, "status": "source_failed",
+            "error": f"{type(exc).__name__}: {exc}",
+            "note": "CacheCrawler failure is isolated; official range, WeTest and CFnew scanning continues.",
+        }
+        print(f"CacheCrawler IPv4 source unavailable; continue other scans: {type(exc).__name__}: {exc}")
+
     cfnew_ipv4_ips = [str(item["ip"]) for item in cfnew_ipv4_items]
+    cachecrawler_ipv4_ips = [str(item["ip"]) for item in cachecrawler_ipv4_items]
     candidates = candidate_ips(
         networks,
         int(scan["max_candidates_per_family"]),
         int(scan["samples_per_network"]),
         scan.get("priority_ipv4_networks", []),
         int(scan.get("priority_samples_per_network", 300)),
-        extra_candidates=wetest_ips + cfnew_ipv4_ips,
+        extra_candidates=wetest_ips + cfnew_ipv4_ips + cachecrawler_ipv4_ips,
     )
     custom_seed_set = {str(ip) for ip in scan.get("custom_ipv4", [])}
     wetest_seed_set = set(wetest_ips)
     cfnew_seed_set = set(cfnew_ipv4_ips)
+    cachecrawler_seed_set = set(cachecrawler_ipv4_ips)
     candidate_source_ips = {
         "cloudflare_official_ranges": set(candidates),
         "custom_ipv4": custom_seed_set.intersection(candidates),
         "WeTest": wetest_seed_set.intersection(candidates),
         "CFnew": cfnew_seed_set.intersection(candidates),
+        "CacheCrawler": cachecrawler_seed_set.intersection(candidates),
     }
-    candidate_source_colos = {
-        ip: list(item.get("source_colos") or [])
-        for item in cfnew_ipv4_items
-        for ip in [str(item["ip"])]
-    }
+    candidate_source_colos: dict[str, list[str]] = {}
+    for source_item in [*cfnew_ipv4_items, *cachecrawler_ipv4_items]:
+        ip = str(source_item["ip"])
+        values = candidate_source_colos.setdefault(ip, [])
+        for colo in source_item.get("source_colos") or []:
+            if colo not in values:
+                values.append(colo)
     print(
         f"IPv4: {len(networks)} networks, {len(candidates)} candidate addresses "
         f"(priority ranges: {', '.join(scan.get('priority_ipv4_networks', []))}); TCP 443 only"
@@ -1512,7 +1668,7 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         int(scan.get("region_fallback_candidates", 60)),
         scan.get("priority_ipv4_networks", []),
         int(scan.get("priority_region_candidates_per_network", 30)),
-        list(custom_seed_set | wetest_seed_set | cfnew_seed_set),
+        list(custom_seed_set | wetest_seed_set | cfnew_seed_set | cachecrawler_seed_set),
         int(scan.get("region_exploration_candidates", 120)),
     )
     geo_by_ip = {str(item["ip"]): item for item in geo_candidates}
@@ -1554,7 +1710,7 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
                     item["city"] = geo.get("city", "")
                     item["region_zh"] = geo.get("region_zh", "未知地区")
                     address = ipaddress.ip_address(str(item["ip"]))
-                    item["priority_seed"] = str(item["ip"]) in (custom_seed_set | wetest_seed_set | cfnew_seed_set)
+                    item["priority_seed"] = str(item["ip"]) in (custom_seed_set | wetest_seed_set | cfnew_seed_set | cachecrawler_seed_set)
                     item["candidate_sources"] = [name for name, ips in candidate_source_ips.items() if str(item["ip"]) in ips]
                     item["source_colos"] = candidate_source_colos.get(str(item["ip"]), [])
                     item["priority_ipv4"] = any(
@@ -1654,6 +1810,7 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         },
         "wetest_source": wetest_metadata,
         "cfnew_ipv4_source": cfnew_ipv4_metadata,
+        "cachecrawler_ipv4_source": cachecrawler_ipv4_metadata,
         "preliminary_pass_count": len(preliminary),
         "tcp_tls_http_pass_count": len(preliminary),
         "usable_count": len(results),
