@@ -122,4 +122,4 @@ def test_expand_ips_preserves_node_metadata(monkeypatch):
     rows = scanner.expand_ips([{"host":"example.test","port":443,"sni":"example.test","version":4}])
     assert len(rows) == 1
     assert rows[0]["ip"] == "104.16.1.2"
-    assert rows[0]["source_region"] if "source_region" in rows[0] else True
+    assert rows[0]["port"] == 443 and rows[0]["sni"] == "example.test"
