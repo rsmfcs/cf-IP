@@ -523,6 +523,31 @@ def test_country_top_candidates_preserves_historical_and_focus_ipv6_candidates()
 
 
 
+def test_country_top_candidates_preserves_taiwan_and_korea_source_hints():
+    candidates = [
+        {
+            "ip": f"2606:4700:4::{index}", "country_code": "US",
+            "score": 100 - index, "source": [], "source_colos": [],
+        }
+        for index in range(1, 5)
+    ]
+    taiwan = {
+        "ip": "2606:4700:5::1", "country_code": "CA",
+        "source": ["CFnew"], "source_colos": ["TPE"],
+    }
+    korea = {
+        "ip": "2606:4700:6::1", "country_code": "GB",
+        "source": ["CFnew"], "source_colos": ["ICN"],
+    }
+
+    selected = main.select_country_top_candidates(
+        candidates + [taiwan, korea], per_country_limit=1
+    )
+    selected_ips = {item["ip"] for item in selected}
+    assert taiwan["ip"] in selected_ips
+    assert korea["ip"] in selected_ips
+
+
 def test_country_top_candidates_preserves_single_source_colo_hint():
     candidates = [
         {"ip": f"2606:4700:4::{index}", "country_code": "US", "score": 100 - index}
