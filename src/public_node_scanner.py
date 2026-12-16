@@ -297,7 +297,7 @@ def globalping_ws_probe(row,token):
   created=globalping_request(f"{GLOBALPING_API}/measurements",token,"POST",body,20)
   mid=created.get("id")
   if not mid: raise RuntimeError("Globalping returned no measurement id")
-  result=globalping_wait(str(mid),token)
+  result=globalping_wait(str(mid),token,timeout_seconds=12)
   if not result: raise TimeoutError("Globalping measurement timed out")
   carriers=[]; details=[]
   for item in result.get("results",[]):
