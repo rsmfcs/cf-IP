@@ -46,6 +46,7 @@ def test_globalping_regional_scan_uses_probe_country_and_tcp_success(monkeypatch
     monkeypatch.setattr(scanner, "time", type("Clock", (), {
         "sleep": staticmethod(lambda seconds: None),
         "monotonic": staticmethod(lambda: 0),
+        "time": staticmethod(lambda: 2000),
     }))
     countries = ("HK","TW","JP","KR","SG","US")
     results = []
