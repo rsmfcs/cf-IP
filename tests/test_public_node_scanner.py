@@ -39,3 +39,13 @@ def test_globalping_candidate_selection_spreads_regions():
     selected = select_globalping_candidates(rows, limit=4)
     assert len(selected) == 4
     assert {x["remark_region"] for x in selected} >= {"HK", "JP", "SG"}
+
+
+def test_globalping_verification_uses_safe_anonymous_mode_without_token(monkeypatch):
+    from src.public_node_scanner import globalping_verify
+    monkeypatch.delenv("GLOBALPING_TOKEN", raising=False)
+    verified, meta = globalping_verify([])
+    assert verified == {}
+    assert meta["enabled"] is True
+    assert meta["auth_mode"] == "anonymous"
+    assert meta["candidate_limit"] == 10
