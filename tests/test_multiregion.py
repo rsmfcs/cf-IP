@@ -72,6 +72,8 @@ def test_globalping_regional_scan_uses_https_trace_and_accepts_ipv6(monkeypatch)
     assert meta["reachable_by_region"] == {country:2 for country in countries}
     assert all(call["type"]=="http" and call["measurementOptions"]["protocol"]=="HTTPS" for call in calls)
     assert {call["target"] for call in calls} == set(tested)
+    assert meta["probes_per_candidate"] == 12
+    assert all(location["limit"] == 2 for call in calls for location in call["locations"])
 
 
 def test_regional_selection_keeps_exploration_slots_for_runner_failures():
