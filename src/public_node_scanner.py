@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64, concurrent.futures, hashlib, ipaddress, json, os, re, socket, ssl, time
 from collections import Counter
 from datetime import datetime, timezone
+from html import unescape
 from http.client import HTTPSConnection
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -18,9 +19,14 @@ ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/"output"/"multiregion-nodes"
 UA="CF-IP-Public-Node-Discovery/1.0"
 FEEDS={
- "sosorg-google":"https://google.sosorg.nyc.mn/sub?uuid=00000000-0000-4000-8000-000000000000&host=example.com",
- "sosorg-baidu":"https://baidu.sosorg.nyc.mn/sub?uuid=00000000-0000-4000-8000-000000000000&host=example.com",
+ "kamaji-HK":"https://raw.githubusercontent.com/shabane/kamaji/master/hub/HK.txt",
+ "kamaji-TW":"https://raw.githubusercontent.com/shabane/kamaji/master/hub/TW.txt",
+ "kamaji-JP":"https://raw.githubusercontent.com/shabane/kamaji/master/hub/JP.txt",
+ "kamaji-KR":"https://raw.githubusercontent.com/shabane/kamaji/master/hub/KR.txt",
+ "kamaji-SG":"https://raw.githubusercontent.com/shabane/kamaji/master/hub/SG.txt",
+ "kamaji-US":"https://raw.githubusercontent.com/shabane/kamaji/master/hub/US.txt",
 }
+MAX_NODES_PER_REGION=120
 REGIONS=("HK","TW","JP","KR","SG","US")
 REGION_PATTERNS={
  "HK":r"\b(HK|HKG|HONG\s*KONG)\b","TW":r"\b(TW|TPE|TAIWAN)\b",
@@ -58,7 +64,7 @@ def remark_region(remark):
 def parse_vless(text,source):
  rows=[]; seen=set()
  for line in text.splitlines():
-  line=line.strip()
+  line=unescape(line.strip())
   if not line.lower().startswith("vless://"): continue
   try:
    parsed=urlsplit(line); host=parsed.hostname; port=parsed.port or 443
@@ -70,11 +76,12 @@ def parse_vless(text,source):
    path=unquote(q.get("path",["/"])[0] or "/")
    if not path.startswith("/"): path="/"+path
    remark=unquote(parsed.fragment or "")
+   source_region=source.rsplit("-",1)[-1].upper() if source.rsplit("-",1)[-1].upper() in REGIONS else ""
    key=(host.lower(),port,sni,ws_host,path)
    if key in seen: continue
    seen.add(key)
    rows.append({"host":host,"port":port,"sni":sni,"ws_host":ws_host,"path":path,
-                "remark":remark,"remark_region":remark_region(remark),"source":source})
+                "remark":remark,"remark_region":remark_region(remark),"source_region":source_region,"source":source})
   except (ValueError,IndexError): continue
  return rows
 
@@ -197,7 +204,7 @@ def globalping_wait(measurement_id,token,timeout_seconds=30):
 def select_globalping_candidates(rows,limit=36):
  groups={region:[] for region in REGIONS}
  for row in rows:
-  region=row.get("remark_region","")
+  region=row.get("remark_region") or row.get("source_region","")
   if region in groups: groups[region].append(row)
  for values in groups.values(): values.sort(key=lambda x:(x["ip"],x["port"]))
  selected=[]; index=0
@@ -281,8 +288,8 @@ def run():
  errors={}; nodes=[]
  for name,url in FEEDS.items():
   try:
-   parsed=parse_vless(decode_feed(fetch(url)),name); nodes.extend(parsed)
-   print(f"{name}: parsed {len(parsed)} TLS/WebSocket VLESS endpoints")
+   parsed=parse_vless(decode_feed(fetch(url)),name)[:MAX_NODES_PER_REGION]; nodes.extend(parsed)
+   print(f"{name}: parsed {len(parsed)} TLS/WebSocket VLESS endpoints (cap {MAX_NODES_PER_REGION})")
   except Exception as e: errors[name]=f"{type(e).__name__}: {e}"
  endpoints=expand_ips(nodes); unique={}
  for row in endpoints: unique.setdefault((row["ip"],row["port"],row["sni"],row["path"]),row)
@@ -306,7 +313,7 @@ def run():
  failures=Counter(x.get("error","unknown") for x in checked if not x.get("ok"))
  print(f"TLS/WebSocket verified: {len(alive)}")
  print("Probe failure reasons:",json.dumps(failures,ensure_ascii=False))
- print("Probe failure examples:",json.dumps([{"ip":x["ip"],"port":x["port"],"sni":x.get("sni"),"ws_host":x.get("ws_host"),"path":x.get("path"),"error":x.get("error")} for x in checked if not x.get("ok")][:12],ensure_ascii=False))
+ print("Probe failure examples:",json.dumps([{"ip":x["ip"],"port":x["port"],"sni":x.get("sni"),"ws_host":x.get("ws_host"),"path":x.get("path"),"source_region":x.get("source_region"),"error":x.get("error")} for x in checked if not x.get("ok")][:12],ensure_ascii=False))
  geo=geo_lookup(alive)
  # Only runner-local verified sockets are speed-tested; remote-only checks have no local RTT.
  shortlist=sorted(local_alive,key=lambda x:x["latency_ms"])[:120]
@@ -323,6 +330,8 @@ def run():
    row["region"]=GEO_TO_REGION[row["geo_country"]]; row["region_basis"]="geoip"
   elif row["remark_region"]:
    row["region"]=row["remark_region"]; row["region_basis"]="remark-conflict" if row["geo_country"] else "remark-only"
+  elif row.get("source_region"):
+   row["region"]=row["source_region"]; row["region_basis"]="source-conflict" if row["geo_country"] else "source-hint"
   else:
    row["region"]=""; row["region_basis"]="geoip-non-target" if row["geo_country"] else "unknown"
  OUT.mkdir(parents=True,exist_ok=True)
@@ -334,6 +343,7 @@ def run():
   selected.sort(key=lambda x:(x.get("speed_mbps") is None,-x.get("speed_mbps",0),x["latency_ms"]))
   counts[region]={"total":len(selected),"geoip":sum(x["region_basis"]=="geoip" for x in selected),
                   "remark_only":sum(x["region_basis"] in ("remark-only","remark-conflict") for x in selected),
+                  "source_hint":sum(x["region_basis"] in ("source-hint","source-conflict") for x in selected),
                   "speed_tested":sum("speed_mbps" in x for x in selected)}
   (OUT/f"{region.lower()}.txt").write_text(
    "".join(f"{x['ip']}:{x['port']}#latency={x['latency_ms']}ms;region_basis={x['region_basis']};speed={x.get('speed_mbps','NA')}Mbps\n" for x in selected),
@@ -342,7 +352,7 @@ def run():
  meta={"generated_at":datetime.now(timezone.utc).isoformat(timespec="seconds"),"sources":list(FEEDS),
        "source_errors":errors,"subscription_nodes_parsed":len(nodes),"public_endpoints_resolved":len(endpoints),
        "websocket_verified":len(alive),"local_websocket_verified":len(local_alive),"globalping":globalping_meta,"speed_tested":len(sped),"probe_failure_reasons":dict(failures),"probe_failure_examples":[{"ip":x["ip"],"port":x["port"],"error":x.get("error")} for x in checked if not x.get("ok")][:30],"regions":counts,
-       "region_method":"GeoIP first; subscription remark fallback is explicitly marked as low-confidence",
+       "region_method":"GeoIP first; node remark fallback, then country-feed source hint; all fallbacks are explicitly marked as lower-confidence",
        "qualification":"DISCOVERY_ONLY: TLS/WebSocket and optional direct speed check are not China-carrier qualification",
        "note":"These feeds are independent public candidate sources discovered in community projects; they are not proven upstreams of 776771. No 776771 endpoint is queried."}
  (OUT/"summary.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
