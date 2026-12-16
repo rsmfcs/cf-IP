@@ -98,8 +98,8 @@ Cloudflare Anycast 的路由会随时间和地区变化。测试结果是本轮�
 
 - 工作流：`.github/workflows/multiregion.yml`，每天北京时间 09:41 自动运行，也支持 Actions 手动触发。
 - Cloudflare 候选引擎：`src/multiregion.py`，从官方 IPv4/IPv6 网段抽样，并合并 CFnew、WeTest 候选；通过 TCP、证书校验 TLS 和 `/cdn-cgi/trace` HTTP 验证后，按 GeoIP 国家代码分组。
-- 公共节点引擎：`src/public_node_scanner.py`，从公开订阅源提取 TLS + WebSocket 类型 VLESS 节点，解析服务器地址、SNI、Host 和路径，先执行本地 WebSocket Upgrade 校验，再使用 Globalping 从中国移动、联通、电信探针补测（运行前读取 Globalping 剩余额度，并预留 216 次测试给现有主扫描；配置 Token 时最多 36 个候选，未配置时最多 6 个候选）；本地握手较快的前 120 个候选再尝试 Cloudflare 下载测速。
+- 公共节点引擎：`src/public_node_scanner.py`，从维护中的六地区公开节点库（HK/TW/JP/KR/SG/US）提取 TLS + WebSocket 类型 VLESS 节点，解析服务器地址、SNI、Host 和路径，先执行本地 WebSocket Upgrade 校验，再使用 Globalping 从中国移动、联通、电信探针补测（运行前读取 Globalping 剩余额度，并预留 216 次测试给现有主扫描；配置 Token 时最多 36 个候选，未配置时最多 6 个候选）；本地握手较快的前 120 个候选再尝试 Cloudflare 下载测速。
 - 公共节点地区分类优先使用 GeoIP；GeoIP 不可用时才使用订阅备注作为低置信度标签，并在输出中标明 `region_basis=remark-only`。
 - Cloudflare 候选输出位于 `output/multiregion/`；公开节点输出位于 `output/multiregion-nodes/`，分别生成 HK、TW、JP、KR、SG、US 文件及 JSON 诊断。
 - 两条引擎的结果均为发现阶段候选。Globalping 的 WebSocket 握手成功只代表相应探针能完成入口握手，不等同于完整代理出站质量或运营商正式准入；正式订阅仍必须经过现有中国大陆多探针、双网验证门槛；不得因候选数量不足而降低标准。
-- 公开订阅源只是可替换的社区候选来源，并没有证据证明它们就是 776771.xyz 的直接上游。
+- 公开节点库只是可替换的社区候选来源，并没有证据证明它就是 776771.xyz 的直接上游；其地区文件标签也只作为低置信度来源提示，优先级低于实测 GeoIP。
