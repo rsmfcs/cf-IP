@@ -66,28 +66,70 @@ def remark_region(remark):
   if any(term in value for term in terms): return region
  return ""
 
+def _node_row(host,port,security,transport,sni,ws_host,path,remark,source):
+ if not host or not 1<=int(port)<=65535 or transport.lower()!="ws": return None
+ security=(security or "").lower()
+ if security not in ("tls","none",""): return None
+ sni=(sni or ws_host or host).strip()
+ ws_host=(ws_host or sni or host).strip()
+ path=unquote(path or "/")
+ if not path.startswith("/"): path="/"+path
+ source_region=source.rsplit("-",1)[-1].upper() if source.rsplit("-",1)[-1].upper() in REGIONS else ""
+ return {"host":str(host),"port":int(port),"sni":sni,"ws_host":ws_host,"path":path,
+         "tls":security=="tls","remark":unquote(remark or ""),
+         "remark_region":remark_region(remark),"source_region":source_region,"source":source}
+
+def _decode_share_json(value):
+ value=value.strip()
+ if not value: return None
+ candidates=[value]
+ try:
+  compact="".join(value.split())
+  candidates.append(base64.urlsafe_b64decode(compact+"="*((-len(compact))%4)).decode("utf-8","replace"))
+ except Exception: pass
+ for candidate in candidates:
+  try:
+   obj=json.loads(candidate)
+   if isinstance(obj,dict) and (obj.get("add") or obj.get("server")) and obj.get("port"):
+    return obj
+  except (ValueError,TypeError): pass
+ return None
+
 def parse_vless(text,source):
+ """Parse VLESS and VMess-style WS endpoints from mixed public subscription feeds."""
  rows=[]; seen=set()
  for line in text.splitlines():
   line=unescape(line.strip())
-  if not line.lower().startswith("vless://"): continue
+  if not line: continue
+  row=None
   try:
-   parsed=urlsplit(line); host=parsed.hostname; port=parsed.port or 443
-   q=parse_qs(parsed.query); security=(q.get("security",[""])[0] or "").lower()
-   transport=(q.get("type",[""])[0] or "").lower()
-   if not host or security!="tls" or transport!="ws": continue
-   sni=(q.get("sni",[""])[0] or q.get("host",[host])[0] or host).strip()
-   ws_host=(q.get("host",[sni])[0] or sni).strip()
-   path=unquote(q.get("path",["/"])[0] or "/")
-   if not path.startswith("/"): path="/"+path
-   remark=unquote(parsed.fragment or "")
-   source_region=source.rsplit("-",1)[-1].upper() if source.rsplit("-",1)[-1].upper() in REGIONS else ""
-   key=(host.lower(),port,sni,ws_host,path)
-   if key in seen: continue
-   seen.add(key)
-   rows.append({"host":host,"port":port,"sni":sni,"ws_host":ws_host,"path":path,
-                "remark":remark,"remark_region":remark_region(remark),"source_region":source_region,"source":source})
-  except (ValueError,IndexError): continue
+   if line.lower().startswith("vless://"):
+    parsed=urlsplit(line); host=parsed.hostname; port=parsed.port or 443
+    q=parse_qs(parsed.query)
+    security=q.get("security",[""])[0]
+    transport=q.get("type",[""])[0]
+    sni=q.get("sni",[""])[0] or q.get("host",[host])[0]
+    ws_host=q.get("host",[sni or host])[0]
+    row=_node_row(host,port,security,transport,sni,ws_host,q.get("path",["/"])[0],
+                  parsed.fragment or "",source)
+   elif line.lower().startswith(("vmess://","ss://")):
+    payload=line.split("://",1)[1].split("#",1)[0]
+    obj=_decode_share_json(payload)
+    if obj:
+     host=obj.get("add") or obj.get("server")
+     port=int(obj.get("port") or 443)
+     security=obj.get("tls") or obj.get("security") or ""
+     transport=obj.get("net") or obj.get("type") or ""
+     sni=obj.get("sni") or obj.get("servername") or obj.get("host") or host
+     ws_host=obj.get("host") or sni or host
+     path=obj.get("path") or "/"
+     remark=obj.get("ps") or unquote(line.split("#",1)[1]) if "#" in line else obj.get("ps","")
+     row=_node_row(host,port,security,transport,sni,ws_host,path,remark,source)
+  except (ValueError,IndexError,TypeError): continue
+  if not row: continue
+  key=(row["host"].lower(),row["port"],row["sni"],row["ws_host"],row["path"],row["tls"])
+  if key in seen: continue
+  seen.add(key); rows.append(row)
  return rows
 
 def resolve_endpoint(host):
@@ -113,20 +155,21 @@ def expand_ips(nodes):
 
 def websocket_probe(row,timeout=5):
  result=dict(row); family=socket.AF_INET6 if row["version"]==6 else socket.AF_INET
- raw=None; started=time.monotonic()
+ raw=None; conn=None; started=time.monotonic()
  try:
   raw=socket.socket(family,socket.SOCK_STREAM); raw.settimeout(timeout)
   raw.connect((row["ip"],row["port"]))
-  with ssl.create_default_context().wrap_socket(raw,server_hostname=row["sni"]) as tls:
-   req=(f"GET {row['path']} HTTP/1.1\r\nHost: {row['ws_host']}\r\n"
-        f"Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: {WS_KEY}\r\n"
-        f"Sec-WebSocket-Version: 13\r\nUser-Agent: {UA}\r\n\r\n").encode()
-   tls.sendall(req); data=b""
-   while b"\r\n\r\n" not in data and len(data)<16384:
-    chunk=tls.recv(2048)
-    if not chunk: break
-    data+=chunk
-  header=data.split(b"\r\n\r\n",1)[0].decode("latin1","replace")
+  conn=ssl.create_default_context().wrap_socket(raw,server_hostname=row["sni"]) if row.get("tls",True) else raw
+  conn.settimeout(timeout)
+  req=(f"GET {row['path']} HTTP/1.1\\r\\nHost: {row['ws_host']}\\r\\n"
+       f"Upgrade: websocket\\r\\nConnection: Upgrade\\r\\nSec-WebSocket-Key: {WS_KEY}\\r\\n"
+       f"Sec-WebSocket-Version: 13\\r\\nUser-Agent: {UA}\\r\\n\\r\\n").encode()
+  conn.sendall(req); data=b""
+  while b"\\r\\n\\r\\n" not in data and len(data)<16384:
+   chunk=conn.recv(2048)
+   if not chunk: break
+   data+=chunk
+  header=data.split(b"\\r\\n\\r\\n",1)[0].decode("latin1","replace")
   lines=header.splitlines(); status=lines[0] if lines else ""
   headers={}
   for line in lines[1:]:
@@ -137,7 +180,13 @@ def websocket_probe(row,timeout=5):
   result.update(ok=True,latency_ms=round((time.monotonic()-started)*1000,2))
  except Exception as e:
   result.update(ok=False,error=f"{type(e).__name__}: {e}")
-  if raw: raw.close()
+ finally:
+  if conn:
+   try: conn.close()
+   except OSError: pass
+  elif raw:
+   try: raw.close()
+   except OSError: pass
  return result
 
 class _PinnedHTTPS(HTTPSConnection):
@@ -333,7 +382,7 @@ def run():
  print("Probe failure examples:",json.dumps([{"ip":x["ip"],"port":x["port"],"sni":x.get("sni"),"ws_host":x.get("ws_host"),"path":x.get("path"),"source_region":x.get("source_region"),"error":x.get("error")} for x in checked if not x.get("ok")][:12],ensure_ascii=False))
  geo=geo_lookup(alive)
  # Only runner-local verified sockets are speed-tested; remote-only checks have no local RTT.
- shortlist=sorted(local_alive,key=lambda x:x["latency_ms"])[:120]
+ shortlist=sorted((x for x in local_alive if x.get("tls",True) and x["port"]==443),key=lambda x:x["latency_ms"])[:120]
  sped=[]
  with concurrent.futures.ThreadPoolExecutor(max_workers=20) as pool:
   futures=[pool.submit(speed_probe,row) for row in shortlist]
