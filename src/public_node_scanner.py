@@ -240,9 +240,9 @@ def globalping_ws_probe(row,token):
 
 def globalping_verify(rows):
  token=os.getenv("GLOBALPING_TOKEN","").strip()
- # Anonymous Globalping allows 250 tests/hour; 10 nodes x 3 carrier probes = 30 tests.
+ # Anonymous Globalping allows 250 tests/hour; 6 nodes x 3 carrier probes = 18 tests.
  # With a configured token, use a larger but still bounded sample.
- limit=36 if token else 10
+ limit=36 if token else 6
  selected=select_globalping_candidates(rows,limit=limit)
  results=[]
  for row in selected:
