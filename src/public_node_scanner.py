@@ -21,9 +21,9 @@ FEEDS={
 }
 REGIONS=("HK","TW","JP","KR","SG","US")
 REGION_PATTERNS={
- "HK":r"\\b(HK|HKG|HONG\\s*KONG)\\b","TW":r"\\b(TW|TPE|TAIWAN)\\b",
- "JP":r"\\b(JP|JPN|NRT|KIX|JAPAN)\\b","KR":r"\\b(KR|KOR|ICN|KOREA)\\b",
- "SG":r"\\b(SG|SIN|SINGAPORE)\\b","US":r"\\b(US|USA|LAX|SJC|SEA|NYC|ORD|DFW|IAD|MIA|ATL|UNITED\\s*STATES)\\b"
+ "HK":r"\b(HK|HKG|HONG\s*KONG)\b","TW":r"\b(TW|TPE|TAIWAN)\b",
+ "JP":r"\b(JP|JPN|NRT|KIX|JAPAN)\b","KR":r"\b(KR|KOR|ICN|KOREA)\b",
+ "SG":r"\b(SG|SIN|SINGAPORE)\b","US":r"\b(US|USA|LAX|SJC|SEA|NYC|ORD|DFW|IAD|MIA|ATL|UNITED\s*STATES)\b"
 }
 GEO_TO_REGION={x:x for x in REGIONS}
 WS_GUID="258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
@@ -100,15 +100,15 @@ def websocket_probe(row,timeout=5):
   raw=socket.socket(family,socket.SOCK_STREAM); raw.settimeout(timeout)
   raw.connect((row["ip"],row["port"]))
   with ssl.create_default_context().wrap_socket(raw,server_hostname=row["sni"]) as tls:
-   req=(f"GET {row['path']} HTTP/1.1\\r\\nHost: {row['ws_host']}\\r\\n"
-        f"Upgrade: websocket\\r\\nConnection: Upgrade\\r\\nSec-WebSocket-Key: {WS_KEY}\\r\\n"
-        f"Sec-WebSocket-Version: 13\\r\\nUser-Agent: {UA}\\r\\n\\r\\n").encode()
+   req=(f"GET {row['path']} HTTP/1.1\r\nHost: {row['ws_host']}\r\n"
+        f"Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: {WS_KEY}\r\n"
+        f"Sec-WebSocket-Version: 13\r\nUser-Agent: {UA}\r\n\r\n").encode()
    tls.sendall(req); data=b""
-   while b"\\r\\n\\r\\n" not in data and len(data)<16384:
+   while b"\r\n\r\n" not in data and len(data)<16384:
     chunk=tls.recv(2048)
     if not chunk: break
     data+=chunk
-  header=data.split(b"\\r\\n\\r\\n",1)[0].decode("latin1","replace")
+  header=data.split(b"\r\n\r\n",1)[0].decode("latin1","replace")
   lines=header.splitlines(); status=lines[0] if lines else ""
   headers={}
   for line in lines[1:]:
@@ -200,16 +200,16 @@ def run():
                   "remark_only":sum(x["region_basis"]=="remark-only" for x in selected),
                   "speed_tested":sum("speed_mbps" in x for x in selected)}
   (OUT/f"{region.lower()}.txt").write_text(
-   "".join(f"{x['ip']}:{x['port']}#latency={x['latency_ms']}ms;region_basis={x['region_basis']};speed={x.get('speed_mbps','NA')}Mbps\\n" for x in selected),
+   "".join(f"{x['ip']}:{x['port']}#latency={x['latency_ms']}ms;region_basis={x['region_basis']};speed={x.get('speed_mbps','NA')}Mbps\n" for x in selected),
    encoding="utf-8")
- (OUT/"all.json").write_text(json.dumps(alive,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+ (OUT/"all.json").write_text(json.dumps(alive,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
  meta={"generated_at":datetime.now(timezone.utc).isoformat(timespec="seconds"),"sources":list(FEEDS),
        "source_errors":errors,"subscription_nodes_parsed":len(nodes),"public_endpoints_resolved":len(endpoints),
        "websocket_verified":len(alive),"speed_tested":len(sped),"regions":counts,
        "region_method":"GeoIP first; subscription remark fallback is explicitly marked as low-confidence",
        "qualification":"DISCOVERY_ONLY: TLS/WebSocket and optional direct speed check are not China-carrier qualification",
        "note":"These feeds are independent public candidate sources discovered in community projects; they are not proven upstreams of 776771. No 776771 endpoint is queried."}
- (OUT/"summary.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+ (OUT/"summary.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
  print(json.dumps(meta,ensure_ascii=False,indent=2)); return 0
 
 if __name__=="__main__": raise SystemExit(run())
