@@ -378,14 +378,19 @@ def probe_and_rank(
     budget_name = "CHINA_IPV6_PROBE_BUDGET" if ip_version == 6 else "CHINA_PROBE_BUDGET"
     default_budget = 12 if ip_version == 6 else DEFAULT_BUDGET
     configured_budget = max(0, min(30, int(os.getenv(budget_name, default_budget))))
-    # IPv4 runs first but must leave credits for up to six IPv6 measurements.
-    reserve_credits = GLOBALPING_SAFETY_RESERVE_CREDITS
-    if ip_version == 4:
-        reserve_credits += IPV6_RESERVED_CREDITS
     budget = 0
     try:
         limits = _request(f"{API}/limits", timeout=8)
         remaining = int(limits.get("rateLimit", {}).get("measurements", {}).get("create", {}).get("remaining"))
+        reserve_credits = GLOBALPING_SAFETY_RESERVE_CREDITS
+        if ip_version == 4:
+            # Reserve as much as possible for IPv6, but never starve IPv4:
+            # when quota is low, keep one complete IPv4 measurement and
+            # reserve only the credits left for at least one IPv6 measurement.
+            reserve_credits += min(
+                IPV6_RESERVED_CREDITS,
+                max(0, remaining - GLOBALPING_SAFETY_RESERVE_CREDITS - GLOBALPING_CREDITS_PER_IP),
+            )
         budget = calculate_probe_budget(remaining, configured_budget, reserve_credits)
         print(
             f"Globalping remaining credits={remaining}; reserved={reserve_credits}; "
