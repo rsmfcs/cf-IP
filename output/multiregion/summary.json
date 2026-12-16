@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-16T10:03:22+00:00",
-  "scanner": "independent-multiregion-v1",
+  "generated_at": "2026-12-16T10:08:19+00:00",
+  "scanner": "independent-multiregion-v2",
   "candidate_sources": [
     "Cloudflare official IPv4/IPv6 CIDRs",
     "CFnew preferred catalog",
@@ -14,18 +14,75 @@
   },
   "sampled_per_family": 800,
   "candidate_count": 1643,
-  "reachable_count": 345,
-  "failed_count": 1298,
+  "local_tls_http_verified": 345,
+  "local_probe_failed": 1298,
   "geoip_count": 345,
-  "region_method": "GeoIP countryCode; not actual Anycast colo proof",
-  "qualification": "DISCOVERY_ONLY: candidates are not China-carrier-qualified subscriptions",
+  "regional_probe": {
+    "enabled": true,
+    "tested": 24,
+    "reachable_by_region": {
+      "HK": 16,
+      "TW": 16,
+      "JP": 16,
+      "KR": 16,
+      "SG": 16,
+      "US": 16
+    },
+    "auth_mode": "token",
+    "failures": {
+      "2a06:98c4:57d:8af3:4c40:5fb1:269:ef1d": "no regional TCP/443 probe succeeded",
+      "2a06:98c7:7fb5:11f2:aaff:d1c3:2dce:2df0": "no regional TCP/443 probe succeeded",
+      "2a06:98c0:4cb9:8c29:f29:a0f6:ee32:528b": "no regional TCP/443 probe succeeded",
+      "2c0f:f248:56c4:a52b:bdba:a2b0:9fa2:fe04": "no regional TCP/443 probe succeeded",
+      "2a06:98c2:500c:88fd:b75c:d4d0:f1d7:4e69": "no regional TCP/443 probe succeeded",
+      "2405:8100:9294:eb08:aa99:1ec8:ecca:2fe7": "no regional TCP/443 probe succeeded",
+      "2a06:98c0:1408:537:45a8:be8d:9bdb:8a93": "no regional TCP/443 probe succeeded",
+      "2a06:98c5:6fad:32fb:c36a:78c3:815:f8c9": "no regional TCP/443 probe succeeded"
+    },
+    "rate_limit_remaining": 365,
+    "reserved_for_main_scan": 216,
+    "candidate_budget": 24,
+    "probes_per_candidate": 6,
+    "selected": 24,
+    "verified_ips": 16
+  },
+  "region_method": "Globalping probes in HK/TW/JP/KR/SG/US must complete TCP/443 checks; region is the probe location, not GeoIP.",
+  "qualification": "REGIONAL_TCP_DISCOVERY_ONLY: remote TCP reachability is not a TLS/WebSocket test or China-carrier qualification.",
   "notes": [
     "Only global IPs inside official Cloudflare CIDRs are accepted.",
-    "Probe requires TCP, certificate-verified TLS and HTTP 200 from /cdn-cgi/trace.",
+    "Local runner additionally requires certificate-verified TLS and HTTP 200 from /cdn-cgi/trace.",
+    "Regional lists contain only candidates that passed TCP/443 from a probe in that region.",
+    "GeoIP files are kept separately and are not used as a substitute for regional probes.",
     "No 776771 endpoint or TXT file is queried.",
     "Existing China Unicom/Mobile/Telecom probe rules remain mandatory before subscription use."
   ],
   "region_counts": {
+    "HK": {
+      "ipv4": 16,
+      "ipv6": 0
+    },
+    "TW": {
+      "ipv4": 16,
+      "ipv6": 0
+    },
+    "JP": {
+      "ipv4": 16,
+      "ipv6": 0
+    },
+    "KR": {
+      "ipv4": 16,
+      "ipv6": 0
+    },
+    "SG": {
+      "ipv4": 16,
+      "ipv6": 0
+    },
+    "US": {
+      "ipv4": 16,
+      "ipv6": 0
+    }
+  },
+  "geoip_region_counts": {
     "HK": {
       "ipv4": 0,
       "ipv6": 0

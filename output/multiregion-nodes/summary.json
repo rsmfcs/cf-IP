@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T10:02:10+00:00",
+  "generated_at": "2026-12-16T10:08:30+00:00",
   "sources": [
     "kamaji-HK",
     "kamaji-TW",
@@ -14,95 +14,61 @@
     "configforge-US"
   ],
   "source_errors": {},
-  "subscription_nodes_parsed": 356,
-  "public_endpoints_resolved": 315,
-  "websocket_verified": 11,
-  "local_websocket_verified": 11,
+  "subscription_nodes_parsed": 583,
+  "public_endpoints_resolved": 427,
+  "websocket_verified": 28,
+  "local_websocket_verified": 28,
   "globalping": {
-    "enabled": true,
-    "auth_mode": "token",
-    "candidate_limit": 36,
-    "tests_per_candidate": 3,
-    "rate_limit_remaining": 500,
-    "reserved_for_main_scan": 216,
-    "tested": 36,
-    "verified": 0,
-    "carrier_success_counts": {
-      "CT": 0,
-      "CU": 0,
-      "CM": 0
-    },
-    "failures": {
-      "HTTP upgrade rejected or no China probe succeeded": 32,
-      "SNI and WebSocket Host differ; remote probe skipped": 4
-    }
+    "enabled": false,
+    "reason": "quota reserved for regional Cloudflare candidate probes",
+    "tested": 0,
+    "verified": 0
   },
-  "speed_tested": 11,
+  "speed_tested": 12,
   "probe_failure_reasons": {
     "OSError: [Errno 101] Network is unreachable": 17,
-    "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)": 67,
-    "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'firefox.com'. (_ssl.c:1018)": 3,
-    "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'play.google.com'. (_ssl.c:1018)": 1,
-    "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'cdn.akamai.steamstatic.com'. (_ssl.c:1018)": 6,
-    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 403 Forbidden": 89,
-    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 421 Misdirected Request": 4,
-    "ConnectionRefusedError: [Errno 111] Connection refused": 6,
-    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 530 <none>": 16,
-    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 500 Domain Not Found": 3,
-    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 500 Internal Server Error": 15,
-    "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'Sky1.bbv2ry.pics'. (_ssl.c:1018)": 1,
-    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 400 Bad Request": 5,
-    "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'community.fastly.steamstatic.com'. (_ssl.c:1018)": 2,
-    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 429 Too Many Requests": 5,
-    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 404 Not Found": 18,
-    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 410 Gone": 2,
-    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 503 Service Unavailable": 1,
+    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 409 Conflict": 26,
+    "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)": 84,
+    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 403 Forbidden": 79,
+    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 530 <none>": 11,
+    "ConnectionRefusedError: [Errno 111] Connection refused": 25,
+    "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'www.microsoft.com'. (_ssl.c:1018)": 1,
+    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 404 Not Found": 15,
+    "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'www.facebook.com'. (_ssl.c:1018)": 1,
+    "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: IP address mismatch, certificate is not valid for '141.193.213.20'. (_ssl.c:1018)": 1,
+    "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'virmach.qweasdzxc.gq'. (_ssl.c:1018)": 1,
     "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'tse1.mm.bing.net'. (_ssl.c:1018)": 1,
-    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 502 Bad Gateway": 4,
+    "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: IP address mismatch, certificate is not valid for '198.2.208.69'. (_ssl.c:1018)": 1,
+    "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'www.31733109.xyz'. (_ssl.c:1018)": 1,
+    "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: IP address mismatch, certificate is not valid for '146.190.82.241'. (_ssl.c:1018)": 1,
+    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 302 Found": 2,
     "SSLError: [SSL: TLSV1_UNRECOGNIZED_NAME] tlsv1 unrecognized name (_ssl.c:1018)": 1,
-    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 521 <none>": 2,
-    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 523 <none>": 5,
-    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 525 <none>": 1,
+    "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'fr1.trump2023.org'. (_ssl.c:1018)": 1,
+    "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: IP address mismatch, certificate is not valid for '104.16.180.79'. (_ssl.c:1018)": 1,
+    "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'avgobeat.org'. (_ssl.c:1018)": 1,
+    "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1018)": 1,
+    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 301 Moved Permanently": 4,
+    "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'www.19289243.xyz'. (_ssl.c:1018)": 1,
+    "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'www.24364264.xyz'. (_ssl.c:1018)": 1,
+    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 400 Bad Request": 3,
+    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 200 OK": 6,
     "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 418 I'm a Teapot": 5,
+    "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'www.76126449.xyz'. (_ssl.c:1018)": 1,
+    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 500 Internal Server Error": 22,
+    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 429 Too Many Requests": 2,
+    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 503 Service Unavailable": 2,
+    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 523 <none>": 3,
     "ConnectionResetError: [Errno 104] Connection reset by peer": 2,
+    "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 521 <none>": 2,
     "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for '52yunwang.dpdns.org'. (_ssl.c:1018)": 1,
     "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 522 <none>": 1,
-    "TimeoutError: timed out": 19,
-    "TimeoutError: The read operation timed out": 1
+    "TimeoutError: timed out": 68,
+    "TimeoutError: The read operation timed out": 2,
+    "TimeoutError: _ssl.c:1001: The handshake operation timed out": 1
   },
   "probe_failure_examples": [
     {
-      "ip": "2606:4700:3031::6815:4542",
-      "port": 443,
-      "error": "OSError: [Errno 101] Network is unreachable"
-    },
-    {
-      "ip": "2606:4700:3030::6815:2001",
-      "port": 443,
-      "error": "OSError: [Errno 101] Network is unreachable"
-    },
-    {
-      "ip": "2606:4700::6812:db2",
-      "port": 443,
-      "error": "OSError: [Errno 101] Network is unreachable"
-    },
-    {
-      "ip": "2606:4700:3033::ac43:9b38",
-      "port": 443,
-      "error": "OSError: [Errno 101] Network is unreachable"
-    },
-    {
-      "ip": "2606:4700:3030::6815:1001",
-      "port": 443,
-      "error": "OSError: [Errno 101] Network is unreachable"
-    },
-    {
-      "ip": "2606:4700::6812:cb2",
-      "port": 443,
-      "error": "OSError: [Errno 101] Network is unreachable"
-    },
-    {
-      "ip": "2606:4700:3031::6815:524f",
+      "ip": "2606:4700:3031::ac43:a59b",
       "port": 443,
       "error": "OSError: [Errno 101] Network is unreachable"
     },
@@ -112,9 +78,49 @@
       "error": "OSError: [Errno 101] Network is unreachable"
     },
     {
-      "ip": "2606:4700:3037::ac43:cdd3",
+      "ip": "172.67.217.144",
+      "port": 80,
+      "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 409 Conflict"
+    },
+    {
+      "ip": "154.92.9.81",
+      "port": 443,
+      "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)"
+    },
+    {
+      "ip": "2606:4700:3031::6815:ffb",
       "port": 443,
       "error": "OSError: [Errno 101] Network is unreachable"
+    },
+    {
+      "ip": "154.92.9.29",
+      "port": 443,
+      "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)"
+    },
+    {
+      "ip": "104.19.51.232",
+      "port": 2086,
+      "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 409 Conflict"
+    },
+    {
+      "ip": "154.92.9.70",
+      "port": 443,
+      "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)"
+    },
+    {
+      "ip": "154.92.9.73",
+      "port": 443,
+      "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)"
+    },
+    {
+      "ip": "154.92.9.8",
+      "port": 443,
+      "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)"
+    },
+    {
+      "ip": "206.238.237.41",
+      "port": 443,
+      "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)"
     },
     {
       "ip": "27.50.48.49",
@@ -122,79 +128,19 @@
       "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)"
     },
     {
-      "ip": "104.21.67.12",
-      "port": 443,
-      "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)"
-    },
-    {
-      "ip": "199.232.78.159",
-      "port": 443,
-      "error": "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'firefox.com'. (_ssl.c:1018)"
-    },
-    {
-      "ip": "2a04:4e42:200::731",
-      "port": 443,
-      "error": "OSError: [Errno 101] Network is unreachable"
-    },
-    {
-      "ip": "2a04:4e42:400::731",
-      "port": 443,
-      "error": "OSError: [Errno 101] Network is unreachable"
-    },
-    {
-      "ip": "2a04:4e42:600::731",
-      "port": 443,
-      "error": "OSError: [Errno 101] Network is unreachable"
-    },
-    {
-      "ip": "2a04:4e42::731",
-      "port": 443,
-      "error": "OSError: [Errno 101] Network is unreachable"
-    },
-    {
-      "ip": "66.81.247.155",
-      "port": 443,
-      "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)"
-    },
-    {
-      "ip": "199.232.237.79",
-      "port": 443,
-      "error": "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'play.google.com'. (_ssl.c:1018)"
-    },
-    {
-      "ip": "188.114.99.0",
-      "port": 443,
-      "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)"
-    },
-    {
-      "ip": "199.232.78.160",
-      "port": 443,
-      "error": "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'cdn.akamai.steamstatic.com'. (_ssl.c:1018)"
-    },
-    {
       "ip": "206.238.237.175",
       "port": 443,
       "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)"
     },
     {
-      "ip": "146.75.59.186",
-      "port": 443,
-      "error": "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'cdn.akamai.steamstatic.com'. (_ssl.c:1018)"
-    },
-    {
-      "ip": "172.67.205.211",
+      "ip": "104.18.42.163",
       "port": 443,
       "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 403 Forbidden"
     },
     {
-      "ip": "151.101.194.219",
+      "ip": "2400:52e0:1a05::1431:1",
       "port": 443,
-      "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 421 Misdirected Request"
-    },
-    {
-      "ip": "45.251.240.229",
-      "port": 34237,
-      "error": "ConnectionRefusedError: [Errno 111] Connection refused"
+      "error": "OSError: [Errno 101] Network is unreachable"
     },
     {
       "ip": "206.238.237.150",
@@ -202,14 +148,19 @@
       "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 530 <none>"
     },
     {
-      "ip": "199.232.78.159",
-      "port": 443,
-      "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 500 Domain Not Found"
+      "ip": "45.251.240.229",
+      "port": 34237,
+      "error": "ConnectionRefusedError: [Errno 111] Connection refused"
     },
     {
-      "ip": "104.17.148.22",
+      "ip": "172.64.145.93",
       "port": 443,
-      "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)"
+      "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 403 Forbidden"
+    },
+    {
+      "ip": "206.238.237.197",
+      "port": 443,
+      "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 530 <none>"
     },
     {
       "ip": "193.123.232.91",
@@ -217,17 +168,63 @@
       "error": "ConnectionRefusedError: [Errno 111] Connection refused"
     },
     {
-      "ip": "2606:4700:3031::ac43:b5ea",
+      "ip": "130.162.141.104",
+      "port": 443,
+      "error": "ConnectionRefusedError: [Errno 111] Connection refused"
+    },
+    {
+      "ip": "132.145.80.230",
+      "port": 80,
+      "error": "ConnectionRefusedError: [Errno 111] Connection refused"
+    },
+    {
+      "ip": "104.26.4.10",
+      "port": 443,
+      "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)"
+    },
+    {
+      "ip": "173.245.59.8",
+      "port": 443,
+      "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 403 Forbidden"
+    },
+    {
+      "ip": "104.26.5.10",
+      "port": 443,
+      "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)"
+    },
+    {
+      "ip": "172.67.73.39",
+      "port": 443,
+      "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1018)"
+    },
+    {
+      "ip": "172.67.130.140",
+      "port": 2082,
+      "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 409 Conflict"
+    },
+    {
+      "ip": "104.16.219.108",
+      "port": 80,
+      "error": "RuntimeError: WebSocket upgrade rejected: HTTP/1.1 409 Conflict"
+    },
+    {
+      "ip": "2606:4700:20::681a:e89",
+      "port": 443,
+      "error": "OSError: [Errno 101] Network is unreachable"
+    },
+    {
+      "ip": "2606:4700:20::681a:f89",
       "port": 443,
       "error": "OSError: [Errno 101] Network is unreachable"
     }
   ],
   "regions": {
     "HK": {
-      "total": 0,
-      "geoip": 0,
+      "total": 6,
+      "geoip": 2,
       "remark_only": 0,
-      "source_hint": 0,
+      "source_hint": 1,
+      "cloudflare_anycast_hint": 3,
       "speed_tested": 0
     },
     "TW": {
@@ -235,38 +232,43 @@
       "geoip": 0,
       "remark_only": 0,
       "source_hint": 0,
+      "cloudflare_anycast_hint": 0,
       "speed_tested": 0
     },
     "JP": {
-      "total": 0,
-      "geoip": 0,
+      "total": 4,
+      "geoip": 4,
       "remark_only": 0,
       "source_hint": 0,
-      "speed_tested": 0
+      "cloudflare_anycast_hint": 0,
+      "speed_tested": 1
     },
     "KR": {
-      "total": 0,
-      "geoip": 0,
+      "total": 3,
+      "geoip": 2,
       "remark_only": 0,
       "source_hint": 0,
+      "cloudflare_anycast_hint": 1,
       "speed_tested": 0
     },
     "SG": {
-      "total": 0,
-      "geoip": 0,
+      "total": 2,
+      "geoip": 2,
       "remark_only": 0,
       "source_hint": 0,
+      "cloudflare_anycast_hint": 0,
       "speed_tested": 0
     },
     "US": {
-      "total": 11,
-      "geoip": 8,
+      "total": 13,
+      "geoip": 6,
       "remark_only": 3,
-      "source_hint": 0,
-      "speed_tested": 8
+      "source_hint": 1,
+      "cloudflare_anycast_hint": 3,
+      "speed_tested": 1
     }
   },
-  "region_method": "GeoIP first; node remark fallback, then country-feed source hint; all fallbacks are explicitly marked as lower-confidence",
+  "region_method": "GeoIP for ordinary networks; for Cloudflare AS13335 Anycast, use node remark/source region hint because GeoIP country is not the edge location; hints are explicitly marked",
   "qualification": "DISCOVERY_ONLY: TLS/WebSocket and optional direct speed check are not China-carrier qualification",
   "note": "These feeds are independent public candidate sources discovered in community projects; they are not proven upstreams of 776771. No 776771 endpoint is queried."
 }
