@@ -11,7 +11,7 @@ on:
       - "tests/test_multiregion.py"
       - "tests/test_public_node_scanner.py"
   schedule:
-    - cron: "41 1 * * *"
+    - cron: "41 */6 * * *"
   workflow_dispatch:
     inputs:
       samples_per_family:
@@ -25,7 +25,7 @@ permissions:
 
 concurrency:
   group: independent-multiregion-discovery
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   discover:
@@ -51,6 +51,7 @@ jobs:
           MULTIREGION_SAMPLES_PER_FAMILY: ${{ inputs.samples_per_family || '800' }}
           MULTIREGION_WORKERS: "100"
           MULTIREGION_TIMEOUT: "3.5"
+          GLOBALPING_TOKEN: ${{ secrets.GLOBALPING_API_TOKEN }}
         run: python -m src.multiregion
 
       - name: Run public TLS-WebSocket node engine
@@ -58,7 +59,7 @@ jobs:
         continue-on-error: true
         env:
           PYTHONUNBUFFERED: "1"
-          GLOBALPING_TOKEN: ${{ secrets.GLOBALPING_API_TOKEN }}
+          PUBLIC_NODE_GLOBALPING: "0"
         run: python -m src.public_node_scanner
 
       - name: Require at least one discovery engine to succeed
