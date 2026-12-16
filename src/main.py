@@ -1728,7 +1728,7 @@ def main() -> None:
                     for reason in ("focus_region", "regional_history", "history_refresh", "general_exploration")
                 },
             },
-            "note": "IPv4 reserves up to six IPv6 measurements plus safety credits. IPv6 allocates at most two available measurements to HKG/NRT/KIX/SIN hinted or historically observed candidates, with remaining slots split between history refresh and general exploration; hints affect scheduling only and never bypass mainland CU+CM verification.",
+            "note": "IPv4 reserves up to six IPv6 measurements plus safety credits. IPv6 allocates up to four available measurements to HKG/NRT/KIX/SIN hinted or historically observed candidates when the probe budget is 12 (up to two when the budget is six), with remaining slots split between history refresh and general exploration; hints affect scheduling only and never bypass mainland CU+CM verification.",
         }
 
     write_json(OUTPUT / "summary.json", summary)
