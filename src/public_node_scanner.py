@@ -161,15 +161,15 @@ def websocket_probe(row,timeout=5):
   raw.connect((row["ip"],row["port"]))
   conn=ssl.create_default_context().wrap_socket(raw,server_hostname=row["sni"]) if row.get("tls",True) else raw
   conn.settimeout(timeout)
-  req=(f"GET {row['path']} HTTP/1.1\\r\\nHost: {row['ws_host']}\\r\\n"
-       f"Upgrade: websocket\\r\\nConnection: Upgrade\\r\\nSec-WebSocket-Key: {WS_KEY}\\r\\n"
-       f"Sec-WebSocket-Version: 13\\r\\nUser-Agent: {UA}\\r\\n\\r\\n").encode()
+  req=(f"GET {row['path']} HTTP/1.1\r\nHost: {row['ws_host']}\r\n"
+       f"Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: {WS_KEY}\r\n"
+       f"Sec-WebSocket-Version: 13\r\nUser-Agent: {UA}\r\n\r\n").encode()
   conn.sendall(req); data=b""
-  while b"\\r\\n\\r\\n" not in data and len(data)<16384:
+  while b"\r\n\r\n" not in data and len(data)<16384:
    chunk=conn.recv(2048)
    if not chunk: break
    data+=chunk
-  header=data.split(b"\\r\\n\\r\\n",1)[0].decode("latin1","replace")
+  header=data.split(b"\r\n\r\n",1)[0].decode("latin1","replace")
   lines=header.splitlines(); status=lines[0] if lines else ""
   headers={}
   for line in lines[1:]:
