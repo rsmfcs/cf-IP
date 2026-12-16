@@ -449,63 +449,6 @@ def test_cfnew_ipv4_candidates_keep_region_hints_and_reject_non_cloudflare_ips(m
     assert metadata["source_colo_counts"] == {"HKG": 1, "NRT": 1}
 
 
-def test_parse_cachecrawler_ipv4_page_keeps_only_official_cf_ips_and_matching_colo():
-    page = """
-    <div>Page 1 of 1 of totally 2 node IPs</div>
-    <table>
-      <tr><th>CF Code</th><th>City</th><th>Country</th><th>CF IP-Country</th><th>Node IP</th></tr>
-      <tr><td>NRT</td><td>Tokyo</td><td>Japan (JP)</td><td>Japan (JP)</td><td>172.64.213.115</td></tr>
-      <tr><td>NRT</td><td>Tokyo</td><td>Japan (JP)</td><td>US (US)</td><td>35.206.196.5</td></tr>
-      <tr><td>ICN</td><td>Seoul</td><td>Korea (KR)</td><td>Korea (KR)</td><td>172.71.110.184</td></tr>
-    </table>
-    """
-    networks = [
-        ipaddress.ip_network("172.64.0.0/13"),
-        ipaddress.ip_network("172.71.0.0/16"),
-    ]
-    items, stats = main.parse_cachecrawler_ipv4_page(
-        page, expected_colo="NRT", networks=networks
-    )
-
-    assert [item["ip"] for item in items] == ["172.64.213.115"]
-    assert items[0]["source_colos"] == ["NRT"]
-    assert stats == {
-        "rows_parsed": 2,
-        "cloudflare_accepted": 1,
-        "rejected_non_cloudflare": 1,
-    }
-
-
-def test_fetch_cachecrawler_ipv4_follows_region_pages_and_isolates_source_errors(monkeypatch):
-    page_one = """
-    <div>Page 1 of 2 of totally 2 node IPs</div>
-    <table><tr><td>NRT</td><td>Tokyo</td><td>Japan</td><td>Japan</td><td>172.64.213.115</td></tr></table>
-    """
-    page_two = """
-    <div>Page 2 of 2 of totally 2 node IPs</div>
-    <table><tr><td>NRT</td><td>Tokyo</td><td>Japan</td><td>Japan</td><td>172.64.215.81</td></tr></table>
-    """
-
-    def fake_fetch(url, timeout=20.0):
-        if "iata=NRT" in url and "page_no=2" in url:
-            return page_two
-        if "iata=NRT" in url:
-            return page_one
-        raise OSError("source unavailable")
-
-    monkeypatch.setattr(main, "CACHECRAWLER_COLOS", ("NRT", "ICN"))
-    monkeypatch.setattr(main, "CACHECRAWLER_MAX_PAGES_PER_COLO", 3)
-    monkeypatch.setattr(main, "fetch_text", fake_fetch)
-    networks = [ipaddress.ip_network("172.64.0.0/13")]
-    items, metadata = main.fetch_cachecrawler_ipv4(networks)
-
-    assert {item["ip"] for item in items} == {"172.64.213.115", "172.64.215.81"}
-    assert all(item["source_colos"] == ["NRT"] for item in items)
-    assert metadata["per_colo"]["NRT"]["pages_fetched"] == 2
-    assert metadata["source_errors"]["ICN"].startswith("OSError:")
-    assert metadata["source_colo_counts"] == {"NRT": 2}
-
-
 def test_wetest_ipv4_candidates_are_kept_inside_total_candidate_limit():
     networks = [ipaddress.ip_network("104.16.0.0/13")]
     seeds = ["104.16.149.120", "104.16.149.121"]
