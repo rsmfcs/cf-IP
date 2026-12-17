@@ -699,6 +699,8 @@ def run():
                            "excluded_prefixes_next_pool":len(excluded_restricted_prefixes)},
           "regional_probe_cache":{"entries":len(regional_cache),
                                   "with_region_success":sum(bool(x.get("regional_probes")) for x in regional_cache.values()),
+                                  "preserved_success_after_empty_recheck":sum(x.get("last_attempt_status")=="no_new_success" and bool(x.get("regional_probes")) for x in regional_cache.values()),
+                                  "edge_restricted_last_attempts":sum(x.get("last_attempt_status")=="edge_ip_restricted" for x in regional_cache.values()),
                                   "retention_days":14},
           "region_method":"Globalping probes in HK/TW/JP/KR/SG/US must receive HTTP 200 from Cloudflare trace; a candidate is listed only when its actual Cloudflare colo maps back to the probe region.",
           "qualification":"REGIONAL_HTTPS_TRACE_DISCOVERY_ONLY: remote HTTPS/trace success is not a proxy WebSocket test or China-carrier qualification.",
