@@ -299,6 +299,25 @@ def test_priority_ipv4_ranges_receive_extra_samples_and_keep_seed_ips(monkeypatc
     assert any(ipaddress.ip_address(ip) in ipaddress.ip_network("103.21.244.0/22") for ip in candidates)
 
 
+def test_local_benchmark_prefixes_are_primary_candidate_source(monkeypatch):
+    monkeypatch.setattr(
+        main, "fetch_text",
+        lambda url: "104.16.0.0/13\\n104.24.0.0/14\\n172.64.0.0/13\\n103.21.244.0/22\\n",
+    )
+    networks = main.fetch_networks(4, [])
+    candidates = main.candidate_ips(
+        networks, limit=200, samples_per_network=20,
+        priority_networks=[], benchmark_sample_ratio=0.65,
+    )
+    local = [ip for ip in candidates if any(
+        ipaddress.ip_address(ip) in prefix for prefix in main.BENCHMARK_PREFIXES[4]
+    )]
+    assert len(candidates) == 200
+    assert len(local) >= 125
+    assert len(local) <= 130
+    assert len(set(candidates) - set(local)) > 0
+
+
 def test_priority_sampling_respects_total_candidate_limit():
     networks = [
         ipaddress.ip_network("104.16.0.0/13"),
