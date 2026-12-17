@@ -7,8 +7,10 @@ on:
     paths:
       - ".github/workflows/multiregion.yml"
       - "src/multiregion.py"
+      - "src/bgp_discovery.py"
       - "src/public_node_scanner.py"
       - "tests/test_multiregion.py"
+      - "tests/test_bgp_discovery.py"
       - "tests/test_public_node_scanner.py"
   schedule:
     - cron: "41 */6 * * *"
