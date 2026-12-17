@@ -9,11 +9,9 @@ on:
       - "src/multiregion.py"
       - "src/bgp_discovery.py"
       - "src/__init__.py"
-      - "src/public_node_scanner.py"
       - "tests/conftest.py"
       - "tests/test_multiregion.py"
       - "tests/test_bgp_discovery.py"
-      - "tests/test_public_node_scanner.py"
   pull_request:
     branches:
       - main
@@ -61,33 +59,25 @@ jobs:
           GLOBALPING_TOKEN: ${{ secrets.GLOBALPING_API_TOKEN }}
         run: python -m src.multiregion
 
-      - name: Run public TLS-WebSocket node engine
-        id: nodes
-        continue-on-error: true
-        env:
-          PYTHONUNBUFFERED: "1"
-          PUBLIC_NODE_GLOBALPING: "0"
-        run: python -m src.public_node_scanner
-
-      - name: Require at least one discovery engine to succeed
-        if: steps.cf.outcome == 'failure' && steps.nodes.outcome == 'failure'
+      - name: Require independent BGP discovery to succeed
+        if: steps.cf.outcome == 'failure'
         run: exit 1
 
       - name: Publish discovery-only outputs
-        if: github.event_name != 'pull_request' && always() && (steps.cf.outcome == 'success' || steps.nodes.outcome == 'success')
+        if: github.event_name != 'pull_request' && steps.cf.outcome == 'success'
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mkdir -p output/multiregion/ output/multiregion-nodes/
-          tar -czf /tmp/multiregion-results.tar.gz output/multiregion/ output/multiregion-nodes/
+          mkdir -p output/multiregion/
+          tar -czf /tmp/multiregion-results.tar.gz output/multiregion/
           for attempt in 1 2 3; do
             echo "Publish attempt ${attempt}/3"
             git fetch origin main
             git reset --hard origin/main
             tar -xzf /tmp/multiregion-results.tar.gz
-            git add output/multiregion/ output/multiregion-nodes/
+            git add output/multiregion/
             if git diff --cached --quiet; then
               echo "No discovery output changes."
               exit 0
