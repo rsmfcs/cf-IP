@@ -1,11 +1,11 @@
 # Cloudflare-IP-Auto V4.0（中国大陆运营商分组双栈订阅）
 
-项目面向中国大陆用户。IPv4 与 IPv6 分别检测、分别验证，最终按运营商合并为四份双栈订阅。主扫描每 4 小时运行一次；GitHub Actions 内部 Watchdog 每 15 分钟检查一次结果是否超时，必要时自动补跑。
+项目面向中国大陆用户。IPv4 与 IPv6 分别检测、分别验证，最终按运营商合并为四份双栈订阅。主订阅扫描每 4 小时运行一次；Watchdog 每 15 分钟检查一次结果是否超时，必要时自动补跑。独立多地区发现引擎另行运行，两套引擎的输出和准入标准相互隔离。
 
 ## 自动更新
 
 - 主扫描：UTC 03:17、07:17、11:17、15:17、19:17、23:17；对应北京时间 11:17、15:17、19:17、23:17、次日 03:17、07:17，每 4 小时一次。
-- 自动补偿：Watchdog 每 15 分钟运行一次，检查 `output/summary.json` 最近一次发布；若结果已超过 4 小时 30 分钟且主工作流没有正在运行，就通过 `workflow_dispatch` 自动补跑。主扫描正常完成时，Watchdog 只做检查，不重复扫描。
+- 自动补偿：Watchdog 每 15 分钟运行一次，检查 `output/summary.json` 最近一次发布；若结果已超过 4 小时 15 分钟且主工作流没有正在运行，就通过 `workflow_dispatch` 自动补跑。主扫描正常完成时，Watchdog 只做检查，不重复扫描。
 - Watchdog 仅使用仓库自带的 `GITHUB_TOKEN` 和 `actions: write` 权限，不需要 Cloudflare、额外账号或额外密钥。
 - Cloudflare IP 网段优先从官方公开 API `https://api.cloudflare.com/client/v4/ips` 获取，并分别解析 `ipv4_cidrs`、`ipv6_cidrs`；API 暂时不可用时回退到官方 IPv4/IPv6 文本列表。之前扫描失败的直接原因是旧文本接口返回 HTTP 403，已改为官方 JSON API 优先。
 - CF-IP 主扫描与 EPG 的北京时间 02:17、08:17、14:17、20:17 错开，至少间隔 1 小时。
@@ -28,7 +28,11 @@
 - 上游地址先经过 Cloudflare 官方 IPv4 CIDR 校验；不在官方网段内的地址直接拒绝。colo/运营商信息只用于候选排序，不代表本项目实测合格。
 - CFnew 来源失败时仅记录错误，不影响官方网段扫描和 WeTest 来源。
 
-## IPv6 候选来源补充\n\n- 增加 byJoey/cfnew-panel 发布的 preferred-catalog IPv6 地址作为候选发现来源，并保留其运营商/colo 提示用于探测排序。来源项目：[byJoey/cfnew-panel](https://github.com/byJoey/cfnew-panel)。这些数据仅作候选，不代表本项目实测结果，也不绕过 Cloudflare 官方网段校验及中国大陆移动、联通双网准入。\n\n## 国内运营商验证规则
+## IPv6 候选来源补充
+
+- 增加 byJoey/cfnew-panel 发布的 preferred-catalog IPv6 地址作为候选发现来源，并保留其运营商/colo 提示用于探测排序。来源项目：[byJoey/cfnew-panel](https://github.com/byJoey/cfnew-panel)。这些数据仅作候选，不代表本项目实测结果，也不绕过 Cloudflare 官方网段校验及中国大陆移动、联通双网准入。
+
+## 国内运营商验证规则
 
 - 电信（CT）、联通（CU）、移动（CM）分别独立判断是否合格。
 - 某运营商至少需要 2 个不同的中国大陆探针 HTTPS 验证成功，且该运营商 TCP RTT 中位数不超过 300 ms。
@@ -94,7 +98,7 @@ Cloudflare Anycast 的路由会随时间和地区变化。测试结果是本轮�
 
 ## 独立多区域发现引擎（实验阶段）
 
-本引擎与主订阅扫描完全隔离。它的候选 IP 不来自 776771、CFnew、WeTest、公开代理节点库或任何第三方优选 IP/订阅清单；不会自动把发现结果加入四份正式运营商订阅。
+本引擎与主订阅扫描完全隔离，按 UTC 02:41、08:41、14:41、20:41 运行（每 6 小时一次）。它只发布 `output/multiregion/` 发现结果，不会覆盖或写入根目录四份正式运营商订阅。它的候选 IP 不来自 776771、CFnew、WeTest、公开代理节点库或任何第三方优选 IP/订阅清单；不会自动把发现结果加入四份正式运营商订阅。
 
 ### 候选 IP 如何产生
 
@@ -114,7 +118,7 @@ Cloudflare Anycast 的路由会随时间和地区变化。测试结果是本轮�
 - Globalping 的 IPv6 直连测量存在无有效 HTTP 状态的情况，因此增加可选 RIPE Atlas TLS 证书测量作为补充。它从六个国家中选择带有 `system-ipv6-works` 标签的 IPv6 探针，并用 `www.cloudflare.com` 作为 TLS SNI，验证返回证书的主机名。
 - RIPE Atlas 结果只代表 TLS 证书握手通过，不等于 HTTP 200、WebSocket 成功或中国运营商线路合格。它单独写入 `ripe-atlas-ipv6-tls.json` 和 `*-ipv6-tls-only.txt`，绝不混入 HTTP 200 的正式地区列表。
 - 若要启用 RIPE Atlas 补充探测，在仓库 **Settings → Secrets and variables → Actions** 添加名为 `RIPE_ATLAS_API_KEY` 的仓库 Secret；该 Key 需要有创建测量权限。未配置时功能会安全跳过，不影响 BGP/Globalping 主流程。API Key 不会写入日志或输出文件。
-- Globalping API 按探针次数计量：未认证每小时 250 次，认证用户每小时 500 次；一次探针测试计为一次额度。当前工作流检测到 `GLOBALPING_API_TOKEN` 认证失败时会回退匿名模式，并保留 216 次额度给主订阅扫描，因此独立引擎每轮最多只用剩余额度；如果要恢复较高发现速度，请在 Globalping Dashboard 重新生成 Token，并更新仓库 Secret `GLOBALPING_API_TOKEN`。Secret 可以填写原始 Token，也可以带 `Bearer ` 前缀，程序会自动规范化。不要把 Token 粘贴到聊天或提交到仓库。
+- Globalping API 按实际探针测量次数计量：Globalping 额度受账户认证状态、实时剩余额度和探针可用性影响；一次探针测量会消耗额度。程序会先查询实际剩余额度，再按保留额度动态计算本轮预算。当前工作流检测到 `GLOBALPING_API_TOKEN` 不可用或认证额度不足时会按安全策略回退匿名模式，并保留 224 次额度给主订阅扫描，因此独立引擎每轮最多只用剩余额度；如果要恢复较高发现速度，请在 Globalping Dashboard 重新生成 Token，并更新仓库 Secret `GLOBALPING_API_TOKEN`。Secret 可以填写原始 Token，也可以带 `Bearer ` 前缀，程序会自动规范化。不要把 Token 粘贴到聊天或提交到仓库。
 
 ### 输出文件
 
@@ -132,3 +136,17 @@ Cloudflare Anycast 的路由会随时间和地区变化。测试结果是本轮�
 - RouteViews 和 RIPE RIS 目前仍是外部原始 BGP 路由观测系统；Globalping 与可选 RIPE Atlas 是外部测量探针网络。它们不是候选 IP 清单来源。
 - 若要做到连路由观测和测量基础设施也完全自有，仍需自建 BGP Collector，并在六个地区部署自有 IPv4/IPv6 探针。当前尚未部署这些基础设施。
 - 本模块属于发现和验证实验引擎。所有结果都不能绕过主项目现有的中国移动、联通、电信多探针准入门槛；正式订阅保持原有流程不变。
+
+
+## 当前实现边界与验收口径
+
+为避免把不同阶段的数据混为一谈，请按以下口径理解项目输出：
+
+- **主订阅扫描**：负责 IPv4/IPv6 的候选筛选、TCP/TLS/HTTP、稳定性复测、有限下载测速，以及中国电信（CT）、联通（CU）、移动（CM）的独立探针验证。正式订阅按运营商准入条件生成；CU+CM 文件要求两网同时通过。
+- **独立多地区发现**：负责从 RouteViews 与 RIPE RIS 的 AS13335 BGP 起源前缀自行采样，再用本地 TLS/HTTP 与 Globalping 地区探针验证。它是独立研究/发现结果，不是正式运营商订阅的替代品。
+- **候选数、HTTP 可达数、地区成功记录数、独立 IP 数和订阅文件累计条目数是不同指标**，不能互相替代。`reachable_by_region` 是本轮地区探测成功记录；`region_counts` 是缓存汇总；只有本轮 `verified_ips` 才表示本轮至少通过一个目标地区验证的独立 IP 数。
+- **Cloudflare Anycast**：IP 的 GeoIP 国家不代表实际边缘 POP。地区归属以探针实际请求返回的 Cloudflare `colo` 为依据；同一 IP 在不同地区探针下可能被路由到不同 POP。
+- **IPv6 证据等级**：本地 Runner 没有可用 IPv6 出站路由时，本地失败不能证明候选 IPv6 不可用。Globalping HTTP 200 与 RIPE Atlas TLS 证书匹配是不同等级的证据；Atlas TLS-only 结果不会进入 HTTP 200 列表或正式运营商订阅。
+- **额度保护**：多地区引擎在 Token 模式下保留 224 次 Globalping 测量额度给主订阅扫描；每个地区候选使用两个探针。额度不足时减少候选或跳过探测，不降低主订阅准入门槛。
+- **自动补跑**：Watchdog 的 4 小时 15 分钟是触发检查门槛，不代表每次检查都会启动扫描。只在结果过期、没有主扫描运行、且不处于失败冷却期时才派发补跑。
+- **尚未实现的完全自有基础设施**：BGP 路由数据仍来自 RouteViews/RIPE RIS，地区测量仍依赖 Globalping（可选 RIPE Atlas）。项目自行生成候选 IP，但尚未自建全球 BGP Collector 和六地区测量探针。因此“独立发现”不等于完全脱离外部路由/测量基础设施。
