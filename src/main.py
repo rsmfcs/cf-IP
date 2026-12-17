@@ -172,9 +172,10 @@ def select_country_top_candidates(
 ) -> list[dict[str, Any]]:
     """Keep strong candidates per GeoIP country without dropping protected IPv6 targets.
 
-    GeoIP is only a coarse grouping hint. Previously qualified addresses and
-    HKG/NRT/KIX/SIN source-colo hints are retained even when a country exceeds
-    its ordinary top-N limit. All still require mainland carrier verification.
+    GeoIP is only a coarse grouping hint. Previously qualified addresses,
+    locally benchmarked IPv6 neighborhoods, and HKG/NRT/KIX/SIN source-colo
+    hints are retained even when a country exceeds its ordinary top-N limit.
+    All still require mainland carrier verification.
     """
     limit = max(0, int(per_country_limit))
     grouped: dict[str, list[dict[str, Any]]] = {}
@@ -206,6 +207,8 @@ def select_country_top_candidates(
         return bool(
             item.get("priority_history")
             or "previously_qualified" in sources
+            or item.get("priority_local_benchmark")
+            or "local-benchmark-prefix-sample" in sources
             or source_hints(item) & focus_codes
         )
 
@@ -220,6 +223,7 @@ def select_country_top_candidates(
             sources = [sources]
         return (
             0 if item.get("priority_history") or "previously_qualified" in sources else 1,
+            0 if item.get("priority_local_benchmark") or "local-benchmark-prefix-sample" in sources else 1,
             0 if source_hints(item) & focus_codes else 1,
             -float(score) if score is not None else 0.0,
             -float(success) if success is not None else 0.0,
@@ -1841,8 +1845,8 @@ def main() -> None:
     except (OSError, ValueError):
         pass
 
-    # IPv6 uses its reserved share of Globalping credits; IPv4 leaves room
-    # for up to four IPv6 measurements plus the safety reserve.
+    # IPv6 uses its reserved share of Globalping credits; the healthy-quota
+    # default allows up to sixteen IPv6 measurements after the IPv4 scan.
     from .ipv6_sources import collect_ipv6_candidates
 
     hostmonit_candidates: list[dict[str, Any]] = []
@@ -1866,7 +1870,11 @@ def main() -> None:
             hostmonit_candidates, previous_qualified_ipv6
         )
         for candidate in ipv6_candidates:
-            candidate["priority_history"] = "previously_qualified" in candidate.get("source", [])
+            sources = candidate.get("source") or []
+            candidate["priority_history"] = "previously_qualified" in sources
+            candidate["priority_local_benchmark"] = (
+                "local-benchmark-prefix-sample" in sources
+            )
         ipv6_metadata["hostmonit"] = hostmonit_metadata
         from .china_probe import FOCUS_COLO_CODES
         ipv6_metadata["source_colo_hint_counts"] = {
@@ -1961,7 +1969,7 @@ def main() -> None:
                     for reason in ("focus_region", "regional_history", "history_refresh", "general_exploration")
                 },
             },
-            "note": "IPv4 reserves up to six IPv6 measurements plus safety credits. IPv6 rotates up to four available measurements across HK/TW/JP/KR/SG/US source-colo hints or mainland-observed history; hints affect scheduling only and never bypass mainland CU+CM verification.",
+            "note": "IPv6 uses up to 16 Globalping measurements per run when quota permits; 80% of IPv6 candidate addresses are sampled from the user's local benchmark /64 neighborhoods. Probe selection rotates across local benchmarks and HK/TW/JP/KR/SG/US source-colo hints; hints affect scheduling only and never bypass mainland CU+CM verification.",
         }
 
     write_json(OUTPUT / "summary.json", summary)
