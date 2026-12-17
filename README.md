@@ -94,14 +94,39 @@ Cloudflare Anycast 的路由会随时间和地区变化。测试结果是本轮�
 
 ## 独立多区域发现引擎（实验阶段）
 
-本模块与主扫描流程隔离，不读取 `776771.xyz`，也不会自动把候选地址加入正式运营商订阅。
+本引擎与主订阅扫描完全隔离。它的候选 IP 不来自 776771、CFnew、WeTest、公开代理节点库或任何第三方优选 IP/订阅清单；不会自动把发现结果加入四份正式运营商订阅。
 
-- 工作流：`.github/workflows/multiregion.yml`，每 6 小时运行一次，另支持 Actions 手动触发；候选池固定保留 14 天，逐轮轮测，避免每天更换样本导致长期覆盖不足。
-- Cloudflare 候选引擎：`src/multiregion.py` 从 Cloudflare AS13335 的全球 BGP 起源路由中发现 IPv4/IPv6 前缀，路由观测由 RouteViews 与 RIPE RIS 两套系统提供；IP 地址由本项目在前缀内部自行抽样生成，不读取 CFnew、WeTest 或其他优选 IP/订阅列表。本地再通过 TCP、证书校验 TLS 和 `/cdn-cgi/trace` HTTP 初筛。
-- 多区域验证：当前阶段使用 Globalping 的区域探针作为测量执行器（它只提供探测位置，不提供候选 IP）；下一阶段将以自建六地区探针替换。对初筛候选经候选 IP 请求 `https://www.cloudflare.com/cdn-cgi/trace`，必须返回 HTTP 200 并解析到 Cloudflare `colo`，且 `colo` 对应的实际国家/地区与探针地区一致，才进入该地区列表；同一 Anycast IP 可以在不同探针地区返回不同 `colo`，因此可能进入多个地区。
-- Globalping 配额：优先使用仓库已有 `GLOBALPING_API_TOKEN`，为主扫描预留 216 次测试；Token 配额不足或限额接口拒绝时尝试独立匿名额度，并限制每轮最多 12 个候选（每个候选在六个地区各由两个独立探针测试）。每轮至少一半名额用于 IPv6，且每个地址族保留部分本地初筛未通过的探索名额；已测地址、候选池和结果缓存保留 14 天，逐轮覆盖固定候选池。
-- 地区文件位于 `output/multiregion/`：`hk.txt`、`tw.txt`、`jp.txt`、`kr.txt`、`sg.txt`、`us.txt` 是可直接使用的合并 IP:port 列表；另有 `*-ipv4-candidates.txt`、`*-ipv6-candidates.txt` 分家族列表。每行的地区探针 Cloudflare `colo`、HTTPS 请求耗时和本地 TLS 状态，以及探针 ASN/网络，统一保存在 `regional-details.json`。这些文件按探针地区与实际 `colo` 双重核验分类，不再用 GeoIP 国家代码冒充实际边缘位置。GeoIP 结果单独保存在 `output/multiregion/geoip/`。
-- 公共节点引擎：`src/public_node_scanner.py`，从 Kamaji 六地区公开节点库解析 VLESS/VMess 的 TLS 或明文 WebSocket 配置，提取服务器地址、SNI、Host 和路径，执行真实 WebSocket Upgrade 校验；只对 TLS 443 的本地合格节点做 Cloudflare 下载测速。Globalping 配额优先留给 Cloudflare 六地区候选扫描。
-- 公开节点地区备注仅是来源标签，不能证明真实机房位置；其结果与 Cloudflare IP 多区域探测分开保存。
-- 所有输出均为发现阶段候选。Globalping HTTPS trace 成功不等同于代理 WebSocket 成功，更不等同于中国大陆线路质量或运营商正式准入；正式订阅仍必须通过现有中国大陆多探针、移动/联通/电信验证门槛，不得因候选数量不足而降低标准。
-- 六地区 Cloudflare 候选 IP 不依赖任何第三方优选 IP 列表；候选地址由本项目根据 AS13335 的 BGP 路由前缀自行生成。RouteViews 与 RIPE RIS 在当前阶段仅提供原始路由观测数据，Globalping 仅提供区域测量探针。若要做到连测量基础设施也完全自主，仍需在六个地区部署自有探针节点。没有证据证明本项目已查明 776771.xyz 的私有上游数据源。
+### 候选 IP 如何产生
+
+- 工作流：`.github/workflows/multiregion.yml`，每 6 小时运行一次，也可在 Actions 中手动触发。
+- `src/bgp_discovery.py` 从 RouteViews 与 RIPE RIS 的原始 BGP 路由观测中提取 Cloudflare AS13335 起源前缀；两套观测结果取并集，双来源都失败时停止发现，不回退到整理好的 IP 清单。
+- IP 地址由本项目在 BGP 前缀内部自行生成。每个地址族每个候选池抽样 1,000 个地址，按前缀均匀抽样，避免少数大网段占据候选池；候选池 24 小时刷新。
+- 每个候选保留其 BGP 前缀，结果写入 `candidate-pool.json`、`prefix-stats.json`，可追踪哪些原始路由前缀真正产生了可用地址。
+- `prefix-health.json` 记录前缀健康情况。同一前缀中两个不同 IP 多次返回 Cloudflare Error 1034 后，该前缀会被后续新候选池排除。1034 表示该地址受到 Edge IP 限制，不能把它当作普通公共边缘 IP。
+
+### 六地区验证
+
+- 目标地区：香港、台湾、日本、韩国、新加坡、美国。
+- 本地 GitHub Runner 先做 TCP、证书校验 TLS 和 `/cdn-cgi/trace` HTTP 200 初筛；GitHub Runner 没有可用 IPv6 出站路由，因此不能用本地扫描失败来判定 IPv6 地址无效。
+- Globalping 只提供六地区测量探针，不提供候选 IP。探针必须对候选地址取得 Cloudflare trace 的 HTTP 200，并解析出与探针地区对应的实际 `colo`，候选才进入该地区的 HTTP 验证列表。
+- Cloudflare 使用 Anycast，同一 IP 可以在不同地区被路由到不同 POP。因此同一个 IPv6 地址出现在六个地区文件中并不代表数据重复；应结合每行对应的 `colo` 判断实际边缘位置。
+- Globalping 的 IPv6 直连测量存在无有效 HTTP 状态的情况，因此增加可选 RIPE Atlas TLS 证书测量作为补充。它从六个国家中选择带有 `system-ipv6-works` 标签的 IPv6 探针，并用 `www.cloudflare.com` 作为 TLS SNI，验证返回证书的主机名。
+- RIPE Atlas 结果只代表 TLS 证书握手通过，不等于 HTTP 200、WebSocket 成功或中国运营商线路合格。它单独写入 `ripe-atlas-ipv6-tls.json` 和 `*-ipv6-tls-only.txt`，绝不混入 HTTP 200 的正式地区列表。
+- 若要启用 RIPE Atlas 补充探测，在仓库 **Settings → Secrets and variables → Actions** 添加名为 `RIPE_ATLAS_API_KEY` 的仓库 Secret；该 Key 需要有创建测量权限。未配置时功能会安全跳过，不影响 BGP/Globalping 主流程。API Key 不会写入日志或输出文件。
+
+### 输出文件
+
+- `output/multiregion/hk.txt`、`tw.txt`、`jp.txt`、`kr.txt`、`sg.txt`、`us.txt`：通过 Globalping HTTP 200 与 Cloudflare colo 双重核验的 IP:port 列表。
+- `*-ipv4-candidates.txt`、`*-ipv6-candidates.txt`：按地址族分开的 HTTP 验证结果。
+- `regional-details.json`：候选 IP、BGP 前缀、探针国家、探针 ASN/网络、Cloudflare colo 和延迟明细。
+- `candidate-pool.json`：本地从 BGP 前缀生成的原始候选池。
+- `prefix-stats.json`、`prefix-health.json`：前缀级成功率、限制错误和自动排除状态。
+- `ripe-atlas-ipv6-tls.json`、`hk-ipv6-tls-only.txt` 等：可选 RIPE Atlas IPv6 TLS 证书验证结果，与 HTTP 200 列表严格分开。
+- `summary.json`：BGP 来源数量、IPv4/IPv6 候选数、各地区验证数量、错误诊断及当前测量后端状态。
+
+### 独立性的边界
+
+- 当前已经不依赖任何第三方整理的优选 IP 列表；候选地址来自原始 BGP 起源前缀，IP 由本项目本地生成。
+- RouteViews 和 RIPE RIS 目前仍是外部原始 BGP 路由观测系统；Globalping 与可选 RIPE Atlas 是外部测量探针网络。它们不是候选 IP 清单来源。
+- 若要做到连路由观测和测量基础设施也完全自有，仍需自建 BGP Collector，并在六个地区部署自有 IPv4/IPv6 探针。当前尚未部署这些基础设施。
+- 本模块属于发现和验证实验引擎。所有结果都不能绕过主项目现有的中国移动、联通、电信多探针准入门槛；正式订阅保持原有流程不变。
