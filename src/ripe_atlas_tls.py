@@ -36,9 +36,36 @@ def select_atlas_candidates(candidates, selected_ips, candidate_diagnostics,
         seen.add(ip)
         if ip in selected_set: preferred.append(row)
         elif ip not in (tried_state or {}): fallback.append(row)
+    if max_candidates <= 0:
+        return []
     import random
     random.Random(seed).shuffle(fallback)
-    return (preferred+fallback)[:max_candidates]
+
+    # First pass: cover as many independent announced prefixes as possible.
+    # Second pass: use remaining slots for additional addresses from prefixes
+    # that still have eligible candidates. This makes a small Atlas budget
+    # more informative than selecting several neighboring IPs from one prefix.
+    ordered=preferred+fallback
+    selected=[]
+    used_ips=set()
+    used_prefixes=set()
+    for row in ordered:
+        prefix=row.get("bgp_prefix") or f"ip:{row['ip']}"
+        if prefix in used_prefixes:
+            continue
+        selected.append(row)
+        used_ips.add(row["ip"])
+        used_prefixes.add(prefix)
+        if len(selected)>=max_candidates:
+            return selected
+    for row in ordered:
+        if row["ip"] in used_ips:
+            continue
+        selected.append(row)
+        used_ips.add(row["ip"])
+        if len(selected)>=max_candidates:
+            break
+    return selected
 
 
 def build_measurement_payload(target, country):
@@ -251,6 +278,12 @@ def run_ipv6_tls_scan(candidates, api_key, max_candidates=6, wait_seconds=75):
         "sni_hostname": SNI_HOST,
         "qualification": "RIPE_ATLAS_TLS_CERTIFICATE_ONLY; not an HTTP 200 or proxy/WebSocket qualification",
         "candidate_count": len(selected),
+        "selected_prefix_count": len({row.get("bgp_prefix") or f"ip:{row['ip']}" for row in selected}),
+        "selected_candidates": [
+            {"ip": row["ip"], "bgp_prefix": row.get("bgp_prefix"),
+             "sources": row.get("sources", [])}
+            for row in selected
+        ],
         "measurement_count": len(jobs),
         "results_received": len(output),
         "verified_by_region": {region: len(verified[region]) for region in REGIONS},
