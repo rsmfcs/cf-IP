@@ -1,7 +1,7 @@
 {
   "project": "Cloudflare-IP-Auto",
   "version": "4.0",
-  "generated_at": "2026-12-17T09:05:43+00:00",
+  "generated_at": "2026-12-17T09:18:44+00:00",
   "schedule": "primary: 17 3,7,11,15,19,23 * * * UTC; watchdog: */15 * * * * UTC (dispatch scan only when summary age >= 4h15m; skips when a scan is already queued or running)",
   "ip_family": "IPv4 + IPv6 domestic carrier verification",
   "ports": [
@@ -14,7 +14,7 @@
       "egress_check": {
         "available": true,
         "target": "1.1.1.1:443",
-        "connect_ms": 3.53
+        "connect_ms": 11.81
       },
       "network_count": 23,
       "candidate_count": 2048,
@@ -22,15 +22,15 @@
         "cloudflare_official_ranges": {
           "candidate_count": 2048,
           "http_pass_count": 1523,
-          "selected_for_retest": 954,
-          "stability_passed": 954,
-          "china_cu_cm_qualified": 223
+          "selected_for_retest": 933,
+          "stability_passed": 933,
+          "china_cu_cm_qualified": 224
         },
         "local_benchmark_prefixes": {
-          "candidate_count": 1090,
-          "http_pass_count": 1089,
-          "selected_for_retest": 646,
-          "stability_passed": 646,
+          "candidate_count": 1089,
+          "http_pass_count": 1088,
+          "selected_for_retest": 622,
+          "stability_passed": 622,
           "china_cu_cm_qualified": 2
         },
         "custom_ipv4": {
@@ -45,7 +45,7 @@
           "http_pass_count": 15,
           "selected_for_retest": 15,
           "stability_passed": 15,
-          "china_cu_cm_qualified": 2
+          "china_cu_cm_qualified": 1
         },
         "CFnew": {
           "candidate_count": 15,
@@ -65,7 +65,7 @@
       "wetest_source": {
         "source": "WeTest",
         "url": "https://www.wetest.vip/page/cloudflare/address_v4.html",
-        "fetched_at": "2026-12-17T09:05:43+00:00",
+        "fetched_at": "2026-12-17T09:18:44+00:00",
         "rows_parsed": 15,
         "cloudflare_accepted": 15,
         "rejected_non_cloudflare": 0,
@@ -76,7 +76,7 @@
       "cfnew_ipv4_source": {
         "source": "CFnew",
         "url": "https://raw.githubusercontent.com/byJoey/cfnew-panel/preferred-data/preferred-catalog.json",
-        "fetched_at": "2026-12-17T09:05:44+00:00",
+        "fetched_at": "2026-12-17T09:18:45+00:00",
         "rows_parsed": 15,
         "cloudflare_accepted": 15,
         "rejected_non_cloudflare": 0,
@@ -91,15 +91,15 @@
       },
       "preliminary_pass_count": 1523,
       "tcp_tls_http_pass_count": 1523,
-      "usable_count": 954,
-      "speed_tested_count": 49,
-      "china_verified_count": 223,
-      "china_qualified_count": 223,
-      "china_three_carrier_qualified_count": 195,
+      "usable_count": 933,
+      "speed_tested_count": 50,
+      "china_verified_count": 224,
+      "china_qualified_count": 224,
+      "china_three_carrier_qualified_count": 196,
       "china_carrier_counts": {
-        "CT": 205,
-        "CU": 227,
-        "CM": 227
+        "CT": 206,
+        "CU": 228,
+        "CM": 228
       },
       "china_probe_isps": [
         "CT",
@@ -108,29 +108,29 @@
       ],
       "priority_ipv4": {
         "104.16.0.0/13": {
-          "selected_for_retest": 360,
-          "stability_passed": 360,
+          "selected_for_retest": 350,
+          "stability_passed": 350,
           "china_cu_cm_qualified": 54
         },
         "104.24.0.0/14": {
-          "selected_for_retest": 117,
-          "stability_passed": 117,
+          "selected_for_retest": 108,
+          "stability_passed": 108,
           "china_cu_cm_qualified": 4
         },
         "172.64.0.0/13": {
-          "selected_for_retest": 160,
-          "stability_passed": 160,
-          "china_cu_cm_qualified": 23
+          "selected_for_retest": 162,
+          "stability_passed": 162,
+          "china_cu_cm_qualified": 24
         }
       },
       "local_benchmark_prefixes": {
         "configured": 15,
-        "candidate_count": 1090,
-        "selected_for_retest": 646,
-        "stability_passed": 646,
+        "candidate_count": 1089,
+        "selected_for_retest": 622,
+        "stability_passed": 622,
         "china_cu_cm_qualified": 2,
         "china_probe_selected_this_run": 1,
-        "china_probe_selected_and_qualified": 0,
+        "china_probe_selected_and_qualified": 1,
         "sampling_ratio": 0.65
       },
       "priority_exact_seeds": {
@@ -147,7 +147,7 @@
         "max_median_tcp_rtt_ms": 300,
         "three_carrier_is_bonus": true
       },
-      "ranked_count": 223,
+      "ranked_count": 224,
       "region_targets": {
         "HK": 30,
         "TW": 20,
@@ -159,28 +159,28 @@
       "region_exploration_candidates": 120,
       "region_exploration_selected": 120,
       "region_counts": {
-        "US": 649,
-        "CA": 261,
+        "US": 632,
+        "CA": 258,
         "CR": 36,
         "PL": 2,
         "GB": 2,
-        "FR": 4
+        "FR": 3
       },
       "colo_counts": {
-        "IAD": 949,
+        "IAD": 928,
         "ORD": 1,
         "EWR": 3,
         "DUB": 1
       },
       "china_probe_edge_region_counts": {
-        "中国香港-HKG": 46,
+        "中国香港-HKG": 47,
         "新加坡-SIN": 19,
         "美国-LAX": 150,
         "美国-SJC": 15,
         "美国-DEN": 4
       },
       "china_probe_edge_region_qualified_counts": {
-        "中国香港-HKG": 41,
+        "中国香港-HKG": 42,
         "新加坡-SIN": 17,
         "美国-LAX": 146,
         "美国-SJC": 15,
@@ -210,7 +210,7 @@
       "source_counts": {
         "WeTest": 15,
         "CFnew": 15,
-        "4ce": 10,
+        "4ce": 9,
         "Termux": 8,
         "BestCFip": 34,
         "IPDB": 2,
@@ -223,26 +223,26 @@
       "candidate_count": 463,
       "country_top_n": 50,
       "country_candidate_counts": {
-        "CA": 107,
+        "CA": 106,
         "CR": 23,
-        "FR": 202,
-        "GB": 40,
-        "IN": 71,
-        "US": 20
+        "FR": 205,
+        "GB": 41,
+        "IN": 67,
+        "US": 21
       },
       "country_selected_counts": {
         "CA": 98,
         "CR": 23,
         "FR": 52,
-        "GB": 40,
+        "GB": 41,
         "IN": 50,
-        "US": 20
+        "US": 21
       },
       "qualified_count": 65,
       "carrier_qualified_counts": {
-        "CT": 56,
+        "CT": 55,
         "CU": 72,
-        "CM": 66
+        "CM": 65
       },
       "domestic_gate": {
         "required_carriers": [
@@ -264,7 +264,7 @@
       "three_carrier_qualified_count": 53,
       "probe_selection": {
         "selected_this_run": 2,
-        "focus_region_selected": 1,
+        "focus_region_selected": 2,
         "regional_hint_candidates": 74,
         "selection_reasons": {
           "focus_region": 0,
