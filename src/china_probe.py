@@ -367,7 +367,7 @@ def select_probe_targets(
         used = {str(item.get("ip")) for item in selected}
         remainder = sorted(
             (item for item in candidates if str(item.get("ip")) not in used),
-            key=key,
+            key=lambda item: (1 if item.get("priority_local_benchmark") else 0, key(item)),
         )
         selected.extend(remainder[:budget - len(selected)])
     selected.sort(key=key)
