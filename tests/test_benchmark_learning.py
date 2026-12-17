@@ -5,6 +5,7 @@ from src.benchmark_learning import (
     benchmark_prefix_metadata,
     sample_benchmark_prefixes,
 )
+from src.multiregion import select_regional_candidates
 
 
 def test_benchmark_sampling_is_limited_to_announced_bgp_prefixes():
@@ -32,3 +33,23 @@ def test_uncovered_benchmark_prefixes_are_not_sampled():
     assert sample_benchmark_prefixes(announced, 20, seed=1) == []
     meta = benchmark_prefix_metadata(announced)
     assert meta["benchmark_prefixes_covered_by_live_bgp"] == 0
+
+
+
+def test_regional_selection_prioritizes_benchmark_hints_within_each_family():
+    candidates = [
+        {"ip": "198.41.1.1", "version": 4, "sources": ["bgp-as13335"]},
+        {"ip": "198.41.1.2", "version": 4,
+         "sources": ["local-benchmark-prefix-sample"]},
+        {"ip": "2606:4700::1", "version": 6, "sources": ["bgp-as13335"]},
+        {"ip": "2606:4700::2", "version": 6,
+         "sources": ["local-benchmark-prefix-sample"]},
+        {"ip": "2606:4700::3", "version": 6, "sources": ["bgp-as13335"]},
+    ]
+    selected = select_regional_candidates(
+        candidates, local_alive=[], limit=3, tried_state={}, now=1_800_000_000
+    )
+    selected_ips = {row["ip"] for row in selected}
+    # With a 3-candidate budget, one IPv4 and two IPv6 are allocated.
+    assert "198.41.1.2" in selected_ips
+    assert "2606:4700::2" in selected_ips

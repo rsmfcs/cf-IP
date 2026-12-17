@@ -211,11 +211,18 @@ def select_regional_candidates(candidates,local_alive,limit,tried_state,now=None
             if not remaining: break
     for version in (4,6):
         pool=groups[version]
+        # Locally benchmark-informed neighborhoods are scarce evidence. Give
+        # them first refusal within each family, while keeping random BGP
+        # exploration behind them so discovery does not collapse to known ranges.
+        def benchmark_hint(row):
+            return "local-benchmark-prefix-sample" in row.get("sources", [])
         alive=sorted((x for x in pool if x["ip"] in alive_by_ip),
-                     key=lambda x:(alive_by_ip[x["ip"]].get("latency_ms",1e9),x["ip"]))
+                     key=lambda x:(not benchmark_hint(x),
+                                   alive_by_ip[x["ip"]].get("latency_ms",1e9),x["ip"]))
         alive_ips={x["ip"] for x in alive}
         other=[x for x in pool if x["ip"] not in alive_ips]
         rng.shuffle(other)
+        other.sort(key=lambda x: not benchmark_hint(x))
         target=targets[version]
         # Keep one third of each family for regional exploration: an IP that
         # fails from the GitHub runner may still be reachable from another POP.
@@ -415,6 +422,8 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
     metadata.update({"enabled":True,"created":len(pending),"tested":len(tested),
                      "selected":len(selected),"selected_by_family":selected_by_family,
                      "selected_ips_by_family":{str(v):[x["ip"] for x in selected if x["version"]==v] for v in (4,6)},
+                     "selected_benchmark_hint_count":sum(
+                         "local-benchmark-prefix-sample" in x.get("sources",[]) for x in selected),
                      "verified_ips":sum(bool(v) for v in regional.values()),
                      "verified_by_family":verified_by_family,
                      "family_diagnostics":family_stats,
