@@ -234,11 +234,13 @@ def update_regional_cache(cache,tested_ips,regional,candidates_by_ip,geo,candida
         if restricted:
             merged=[]
         else:
-            by_region={p.get("region"):p for p in old_probes if p.get("region")}
-            for probe_record in new_probes:
-                if probe_record.get("region"):
-                    by_region[probe_record["region"]]=probe_record
-            merged=list(by_region.values())
+            by_probe={}
+            for probe_record in old_probes+new_probes:
+                if not probe_record.get("region"): continue
+                key=(probe_record.get("region"),probe_record.get("colo"),
+                     probe_record.get("probe_asn"),probe_record.get("probe_network"))
+                by_probe[key]=probe_record
+            merged=list(by_probe.values())
         candidate=(candidates_by_ip or {}).get(ip) or previous.get("candidate")
         geo_country=(geo or {}).get(ip) or previous.get("geo_country","")
         cache[ip]={
