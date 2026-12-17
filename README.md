@@ -97,11 +97,11 @@ Cloudflare Anycast 的路由会随时间和地区变化。测试结果是本轮�
 本模块与主扫描流程隔离，不读取 `776771.xyz`，也不会自动把候选地址加入正式运营商订阅。
 
 - 工作流：`.github/workflows/multiregion.yml`，每 6 小时运行一次，另支持 Actions 手动触发；候选池固定保留 14 天，逐轮轮测，避免每天更换样本导致长期覆盖不足。
-- Cloudflare 候选引擎：`src/multiregion.py`，从官方 IPv4/IPv6 网段抽样，并合并 CFnew、WeTest 候选；本地先通过 TCP、证书校验 TLS 和 `/cdn-cgi/trace` HTTP 初筛。
-- 多区域验证：对初筛候选使用 Globalping 在香港、台湾、日本、韩国、新加坡、美国各选探针经候选 IP 请求 `https://www.cloudflare.com/cdn-cgi/trace`，必须返回 HTTP 200 并解析到 Cloudflare `colo`，且 `colo` 对应的实际国家/地区与探针地区一致，才进入该地区列表；同一 Anycast IP 可以在不同探针地区返回不同 `colo`，因此可能进入多个地区。
+- Cloudflare 候选引擎：`src/multiregion.py` 从 Cloudflare AS13335 的全球 BGP 起源路由中发现 IPv4/IPv6 前缀，路由观测由 RouteViews 与 RIPE RIS 两套系统提供；IP 地址由本项目在前缀内部自行抽样生成，不读取 CFnew、WeTest 或其他优选 IP/订阅列表。本地再通过 TCP、证书校验 TLS 和 `/cdn-cgi/trace` HTTP 初筛。
+- 多区域验证：当前阶段使用 Globalping 的区域探针作为测量执行器（它只提供探测位置，不提供候选 IP）；下一阶段将以自建六地区探针替换。对初筛候选经候选 IP 请求 `https://www.cloudflare.com/cdn-cgi/trace`，必须返回 HTTP 200 并解析到 Cloudflare `colo`，且 `colo` 对应的实际国家/地区与探针地区一致，才进入该地区列表；同一 Anycast IP 可以在不同探针地区返回不同 `colo`，因此可能进入多个地区。
 - Globalping 配额：优先使用仓库已有 `GLOBALPING_API_TOKEN`，为主扫描预留 216 次测试；Token 配额不足或限额接口拒绝时尝试独立匿名额度，并限制每轮最多 12 个候选（每个候选在六个地区各由两个独立探针测试）。每轮至少一半名额用于 IPv6，且每个地址族保留部分本地初筛未通过的探索名额；已测地址、候选池和结果缓存保留 14 天，逐轮覆盖固定候选池。
 - 地区文件位于 `output/multiregion/`：`hk.txt`、`tw.txt`、`jp.txt`、`kr.txt`、`sg.txt`、`us.txt` 是可直接使用的合并 IP:port 列表；另有 `*-ipv4-candidates.txt`、`*-ipv6-candidates.txt` 分家族列表。每行的地区探针 Cloudflare `colo`、HTTPS 请求耗时和本地 TLS 状态，以及探针 ASN/网络，统一保存在 `regional-details.json`。这些文件按探针地区与实际 `colo` 双重核验分类，不再用 GeoIP 国家代码冒充实际边缘位置。GeoIP 结果单独保存在 `output/multiregion/geoip/`。
 - 公共节点引擎：`src/public_node_scanner.py`，从 Kamaji 六地区公开节点库解析 VLESS/VMess 的 TLS 或明文 WebSocket 配置，提取服务器地址、SNI、Host 和路径，执行真实 WebSocket Upgrade 校验；只对 TLS 443 的本地合格节点做 Cloudflare 下载测速。Globalping 配额优先留给 Cloudflare 六地区候选扫描。
 - 公开节点地区备注仅是来源标签，不能证明真实机房位置；其结果与 Cloudflare IP 多区域探测分开保存。
 - 所有输出均为发现阶段候选。Globalping HTTPS trace 成功不等同于代理 WebSocket 成功，更不等同于中国大陆线路质量或运营商正式准入；正式订阅仍必须通过现有中国大陆多探针、移动/联通/电信验证门槛，不得因候选数量不足而降低标准。
-- Kamaji、CFnew、WeTest 等是可替换的公开候选来源，没有证据证明它们就是 776771.xyz 的直接上游。目标是复现多区域独立探测能力，而不是声称已查明对方的私有数据源。
+- 六地区 Cloudflare 候选 IP 不依赖任何第三方优选 IP 列表；候选地址由本项目根据 AS13335 的 BGP 路由前缀自行生成。RouteViews 与 RIPE RIS 在当前阶段仅提供原始路由观测数据，Globalping 仅提供区域测量探针。若要做到连测量基础设施也完全自主，仍需在六个地区部署自有探针节点。没有证据证明本项目已查明 776771.xyz 的私有上游数据源。
