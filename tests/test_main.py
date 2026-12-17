@@ -289,6 +289,7 @@ def test_priority_ipv4_ranges_receive_extra_samples_and_keep_seed_ips(monkeypatc
         samples_per_network=160,
         priority_networks=priority_ranges,
         priority_samples_per_network=300,
+        benchmark_sample_ratio=0.0,
     )
 
     assert len(candidates) <= 2048
@@ -297,6 +298,25 @@ def test_priority_ipv4_ranges_receive_extra_samples_and_keep_seed_ips(monkeypatc
     assert sum(ipaddress.ip_address(ip) in ipaddress.ip_network("104.24.0.0/14") for ip in candidates) >= 300
     assert sum(ipaddress.ip_address(ip) in ipaddress.ip_network("172.64.0.0/13") for ip in candidates) >= 300
     assert any(ipaddress.ip_address(ip) in ipaddress.ip_network("103.21.244.0/22") for ip in candidates)
+
+
+def test_local_benchmark_prefixes_are_primary_candidate_source(monkeypatch):
+    monkeypatch.setattr(
+        main, "fetch_text",
+        lambda url: "104.16.0.0/13\n104.24.0.0/14\n172.64.0.0/13\n103.21.244.0/22\n",
+    )
+    networks = main.fetch_networks(4, [])
+    candidates = main.candidate_ips(
+        networks, limit=200, samples_per_network=20,
+        priority_networks=[], benchmark_sample_ratio=0.65,
+    )
+    local = [ip for ip in candidates if any(
+        ipaddress.ip_address(ip) in prefix for prefix in main.BENCHMARK_PREFIXES[4]
+    )]
+    assert len(candidates) == 200
+    assert len(local) >= 125
+    assert len(local) <= 130
+    assert len(set(candidates) - set(local)) > 0
 
 
 def test_priority_sampling_respects_total_candidate_limit():
@@ -314,10 +334,18 @@ def test_priority_sampling_respects_total_candidate_limit():
         priority_samples_per_network=300,
     )
     assert len(candidates) == 100
-    assert all(ipaddress.ip_address(ip) in ipaddress.ip_network("104.16.0.0/13")
-               or ipaddress.ip_address(ip) in ipaddress.ip_network("104.24.0.0/14")
-               or ipaddress.ip_address(ip) in ipaddress.ip_network("172.64.0.0/13")
-               for ip in candidates)
+    local = [ip for ip in candidates if any(
+        ipaddress.ip_address(ip) in prefix for prefix in main.BENCHMARK_PREFIXES[4]
+    )]
+    assert len(local) >= 60
+    assert any(
+        not any(ipaddress.ip_address(ip) in network for network in [
+            ipaddress.ip_network("104.16.0.0/13"),
+            ipaddress.ip_network("104.24.0.0/14"),
+            ipaddress.ip_network("172.64.0.0/13"),
+        ])
+        for ip in candidates
+    )
 
 
 
