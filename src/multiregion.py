@@ -389,8 +389,9 @@ def regional_candidate_line(row,region):
     colo_region=probe.get("colo_region") or "NA"
     status=probe.get("status_code") or "NA"
     sources=",".join(row.get("sources",[]))
+    prefix=row.get("bgp_prefix","unknown")
     return (f"{format_endpoint(row['ip'],PORT)}#probe={region};colo={colo};colo_region={colo_region};https_ms={latency_text};"
-            f"status={status};local_tls={int(row.get('local_probe_ok',False))};sources={sources}")
+            f"status={status};local_tls={int(row.get('local_probe_ok',False))};bgp_prefix={prefix};sources={sources}")
 
 def publish(candidates,geo,meta,regional,local_by_ip):
     OUT.mkdir(parents=True,exist_ok=True)
