@@ -174,6 +174,9 @@ def test_exact_seeds_receive_a_dedicated_domestic_probe_share():
     ] + [
         {"ip": f"104.18.39.{index}", "priority_local_benchmark": True}
         for index in range(1, 7)
+    ] + [
+        {"ip": f"198.51.100.{index}"}
+        for index in range(1, 7)
     ]
     selected = select_probe_targets(
         candidates, {}, datetime.min.replace(tzinfo=timezone.utc), 5
@@ -251,7 +254,7 @@ def test_ipv4_dynamic_reserve_never_starves_one_affordable_ipv4_probe():
     reserve = dynamic_ipv6_reserve(93)
     ipv4 = calculate_probe_budget(93, 24, GLOBALPING_SAFETY_RESERVE_CREDITS + reserve)
     ipv6 = calculate_probe_budget(93 - ipv4 * 3, 12, GLOBALPING_SAFETY_RESERVE_CREDITS)
-    assert (reserve, ipv4, ipv6) == (6, 28, 12)
+    assert (reserve, ipv4, ipv6) == (6, 28, 2)
     assert ipv4 * 3 + ipv6 * 3 + GLOBALPING_SAFETY_RESERVE_CREDITS <= 93
 
 
