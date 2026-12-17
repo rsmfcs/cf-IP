@@ -243,7 +243,7 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                 anonymous_remaining=globalping_remaining("")
                 if anonymous_remaining>=(len(REGION_COUNTRIES)*PROBES_PER_REGION):
                     active_token=""; remaining=anonymous_remaining; reserve=0
-                    budget=min(12,remaining//(len(REGION_COUNTRIES)*PROBES_PER_REGION))
+                    budget=min(20,remaining//(len(REGION_COUNTRIES)*PROBES_PER_REGION))
                     metadata["auth_mode"]="anonymous-fallback"
                 else:
                     metadata["reason"]="token quota lookup failed and anonymous quota is insufficient"
@@ -255,13 +255,13 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
             metadata["reason"]="quota lookup failed: "+type(exc).__name__+": "+str(exc)
             return {},metadata,[]
     reserve=GLOBALPING_RESERVE if active_token else 0
-    budget=min(12,max(0,(remaining-reserve)//(len(REGION_COUNTRIES)*PROBES_PER_REGION)))
+    budget=min(20,max(0,(remaining-reserve)//(len(REGION_COUNTRIES)*PROBES_PER_REGION)))
     if budget<=0 and active_token:
         try:
             anonymous_remaining=globalping_remaining("")
             if anonymous_remaining>=(len(REGION_COUNTRIES)*PROBES_PER_REGION):
                 active_token=""; remaining=anonymous_remaining; reserve=0
-                budget=min(12,remaining//(len(REGION_COUNTRIES)*PROBES_PER_REGION))
+                budget=min(20,remaining//(len(REGION_COUNTRIES)*PROBES_PER_REGION))
                 metadata["auth_mode"]="anonymous-fallback"
         except Exception:
             pass
@@ -272,6 +272,8 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
         return {},metadata,[]
 
     selected=select_regional_candidates(candidates,local_alive,budget,tried_state)
+    selected_by_family={4:sum(x.get("version")==4 for x in selected),
+                        6:sum(x.get("version")==6 for x in selected)}
     pending=[]; failures={}
     for row in selected:
         body={"type":"http","target":row["ip"],
@@ -331,8 +333,13 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                 metadata["reachable_by_region"][country]+=1
             if not regional[row["ip"]]:
                 failures[row["ip"]]="no regional HTTPS trace with a matching Cloudflare colo"
+    verified_by_family={4:0,6:0}
+    for row in selected:
+        if regional.get(row["ip"]): verified_by_family[row["version"]]+=1
     metadata.update({"enabled":True,"created":len(pending),"tested":len(tested),
-                     "selected":len(selected),"verified_ips":sum(bool(v) for v in regional.values()),
+                     "selected":len(selected),"selected_by_family":selected_by_family,
+                     "verified_ips":sum(bool(v) for v in regional.values()),
+                     "verified_by_family":verified_by_family,
                      "failures":dict(list(failures.items())[:30])})
     return regional,metadata,tested
 
