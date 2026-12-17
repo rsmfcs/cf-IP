@@ -272,3 +272,23 @@ def test_regional_candidate_pairs_rotate_regions_and_allow_other_regions_for_sam
         regional_cache={},now=now+1)
     assert all(x["target_region"] not in {y["target_region"] for y in selected if y["ip"]==x["ip"]}
                for x in again)
+
+
+def test_regional_cooldown_is_per_region_even_with_legacy_ip_timestamp():
+    from src.multiregion import select_regional_candidate_pairs
+    ip="2606:4700::abcd"
+    candidates=[{"ip":ip,"version":6,"bgp_prefix":"2606:4700::/48","sources":["bgp-as13335"]}]
+    now=2_000_000
+    # A recent legacy IP timestamp must not block the other regions once a
+    # region-specific attempt exists for this candidate.
+    state={ip:now,f"{ip}|HK":now}
+    selected=select_regional_candidate_pairs(candidates,[],1,state,regional_cache={},now=now+1)
+    assert len(selected)==1
+    assert selected[0]["target_region"]=="TW"
+
+
+def test_local_benchmark_candidates_are_kept_in_regional_cache():
+    from src.multiregion import is_bgp_discovery_candidate
+    assert is_bgp_discovery_candidate({"sources":["bgp-as13335"]})
+    assert is_bgp_discovery_candidate({"sources":["local-benchmark-prefix-sample"]})
+    assert not is_bgp_discovery_candidate({"sources":["external-catalog"]})
