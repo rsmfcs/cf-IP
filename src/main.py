@@ -1655,6 +1655,7 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
                     address = ipaddress.ip_address(str(item["ip"]))
                     item["priority_seed"] = str(item["ip"]) in (custom_seed_set | wetest_seed_set | cfnew_seed_set)
                     item["candidate_sources"] = [name for name, ips in candidate_source_ips.items() if str(item["ip"]) in ips]
+                    item["priority_local_benchmark"] = "local_benchmark_prefixes" in item["candidate_sources"]
                     item["source_colos"] = candidate_source_colos.get(str(item["ip"]), [])
                     item["priority_ipv4"] = any(
                         address in ipaddress.ip_network(value, strict=False)
@@ -1772,6 +1773,8 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
             "selected_for_retest": sum(1 for ip in selected_ips if ip in local_benchmark_ips),
             "stability_passed": sum(1 for item in results if str(item["ip"]) in local_benchmark_ips),
             "china_cu_cm_qualified": sum(1 for item in ranked if str(item["ip"]) in local_benchmark_ips and item.get("china_mobile_unicom_qualified")),
+            "china_probe_selected_this_run": sum(1 for item in ranked if str(item["ip"]) in local_benchmark_ips and item.get("china_probe_selected_this_run")),
+            "china_probe_selected_and_qualified": sum(1 for item in ranked if str(item["ip"]) in local_benchmark_ips and item.get("china_probe_selected_this_run") and item.get("china_mobile_unicom_qualified")),
             "sampling_ratio": float(scan.get("benchmark_sample_ratio", 0.65)),
         },
         "priority_exact_seeds": priority_seed_summary,
