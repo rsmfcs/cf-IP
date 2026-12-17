@@ -387,6 +387,7 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token,regional_c
     active_token=normalize_globalping_token(token)
     metadata={"enabled":False,"tested":0,"reachable_by_region":{r:0 for r in REGIONS},
               "http_reachable_by_probe_region":{r:0 for r in REGIONS},
+              "colo_region_matches_by_probe_region":{r:0 for r in REGIONS},
               "colo_mismatches":{},
               "auth_mode":"token" if active_token else "anonymous",
               "token_present":bool(active_token),"token_quota_check":"not_attempted",
