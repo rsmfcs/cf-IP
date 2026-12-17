@@ -61,8 +61,11 @@ def test_collect_ipv6_candidates_enforces_official_cloudflare_ranges(monkeypatch
         "2606:4700:4700::1111",
     }.issubset({item["ip"] for item in candidates})
     assert metadata["local_benchmark_candidates_retained"] > 0
-    assert all(any(ipaddress.ip_address(item["ip"]) in network
-                   for network in [ipaddress.ip_network("2606:4700::/32")])
+    official = [
+        ipaddress.ip_network("2606:4700::/32"),
+        ipaddress.ip_network("2a06:98c0::/29"),
+    ]
+    assert all(any(ipaddress.ip_address(item["ip"]) in network for network in official)
                for item in candidates)
     merged = next(item for item in candidates if item["ip"] == "2606:4700:4700::1111")
     assert {"HostMonit", "CMLiu"}.issubset(set(merged["source"]))
