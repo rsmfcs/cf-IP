@@ -59,14 +59,14 @@ def test_globalping_regional_scan_uses_https_trace_and_accepts_ipv6(monkeypatch)
         {"ip":"2606:4700:4700::1111","version":6,"port":443,"sources":["official-cidr-sample"]},
     ]
     regional,meta,tested=scanner.globalping_regional_scan(candidates,[],{},"test-token")
-    assert set(tested) == {"104.16.1.2","2606:4700:4700::1111"}
+    assert set(tested) == {"104.16.1.2|HK","2606:4700:4700::1111|TW"}
     assert all(len(regional[ip]) == 1 for ip in regional)
     assert {regional[ip][0]["region"] for ip in regional} == {call["locations"][0]["country"] for call in calls}
     assert all("|" in key for key in tested)
     assert all(x["colo_region"] == x["region"] for values in regional.values() for x in values)
     assert sum(meta["reachable_by_region"].values()) == len(tested)
     assert all(call["type"]=="http" and call["measurementOptions"]["protocol"]=="HTTPS" for call in calls)
-    assert {call["target"] for call in calls} == set(tested)
+    assert {call["target"] for call in calls} == {key.split("|",1)[0] for key in tested}
     assert meta["probes_per_candidate"] == 2
     assert all(len(call["locations"]) == 1 for call in calls)
     assert all(location["limit"] == 2 for call in calls for location in call["locations"])
@@ -179,7 +179,7 @@ def test_globalping_rejects_https_success_when_cloudflare_colo_is_wrong_region(m
     monkeypatch.setattr(scanner, "globalping_wait", lambda *args, **kwargs: result)
     candidate={"ip":"104.16.1.10","version":4,"port":443,"sources":["official-cidr-sample"]}
     regional,meta,tested=scanner.globalping_regional_scan([candidate],[],{},"test-token")
-    assert tested==["104.16.1.10"]
+    assert tested==["104.16.1.10|HK"]
     assert regional["104.16.1.10"]==[]
     assert meta["http_reachable_by_probe_region"]["HK"]==1
     assert meta["reachable_by_region"]["HK"]==0
