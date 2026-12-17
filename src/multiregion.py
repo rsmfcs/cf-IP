@@ -17,7 +17,7 @@ REGIONS=("HK","TW","JP","KR","SG","US")
 SNI="www.cloudflare.com"; TRACE="/cdn-cgi/trace"; PORT=443
 UA="CF-IP-MultiRegion-Discovery/1.0"
 BGP_PREFIX_META={}
-POOL_SOURCE_MODEL="bgp-as13335-v1"
+POOL_SOURCE_MODEL="bgp-as13335-v2"
 
 def fetch(url, timeout=20):
     req=Request(url,headers={"User-Agent":UA})
@@ -144,7 +144,7 @@ COLO_TO_REGION={
     "TPA":"US"
 }
 GLOBALPING_RESERVE=216
-PROBE_VERSION="https-trace-v1"
+PROBE_VERSION="https-trace-v2"
 
 def globalping_request(url,token,method="GET",body=None,timeout=20):
     headers={"User-Agent":UA}
@@ -275,6 +275,7 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
     selected_by_family={4:sum(x.get("version")==4 for x in selected),
                         6:sum(x.get("version")==6 for x in selected)}
     pending=[]; failures={}
+    family_stats={version:{"results":0,"http_200":0,"http_other":0,"with_colo":0,"matching_colo":0,"status_codes":{},"probe_regions":{},"errors":{}} for version in (4,6)}
     for row in selected:
         body={"type":"http","target":row["ip"],
               "locations":[{"country":country,"limit":PROBES_PER_REGION} for country in REGION_COUNTRIES],
@@ -309,18 +310,29 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                 probe=item.get("probe") or {}
                 test=item.get("result") or {}
                 country=str(probe.get("country") or "").upper()
-                if country not in REGION_COUNTRIES: continue
+                stats=family_stats[row["version"]]
+                stats["results"]+=1
                 try: status_code=int(test.get("statusCode") or 0)
                 except (TypeError,ValueError): status_code=0
+                code_key=str(status_code)
+                stats["status_codes"][code_key]=stats["status_codes"].get(code_key,0)+1
+                error_text=str(test.get("error") or item.get("error") or "")
+                if error_text: stats["errors"][error_text]=stats["errors"].get(error_text,0)+1
+                if status_code==200: stats["http_200"]+=1
+                else: stats["http_other"]+=1
+                if country in REGION_COUNTRIES:
+                    stats["probe_regions"][country]=stats["probe_regions"].get(country,0)+1
                 raw_body=str(test.get("rawBody") or test.get("body") or "")
-                colo_match=re.search(r"(?m)^colo=([A-Z]{3})\s*$",raw_body)
-                if status_code!=200 or not colo_match: continue
+                colo_match=re.search(r"(?m)^colo=([A-Z]{3})\\s*$",raw_body)
+                if colo_match: stats["with_colo"]+=1
+                if status_code!=200 or not colo_match or country not in REGION_COUNTRIES: continue
                 timings=test.get("timings") or {}
                 response_time=timings.get("total")
                 try: response_time=float(response_time) if response_time is not None else None
                 except (TypeError,ValueError): response_time=None
                 colo=colo_match.group(1)
                 colo_region=COLO_TO_REGION.get(colo)
+                stats["matching_colo"]+=1
                 metadata["http_reachable_by_probe_region"][country]+=1
                 if colo_region!=country:
                     mismatch_key=country+"->"+colo
@@ -340,6 +352,7 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                      "selected":len(selected),"selected_by_family":selected_by_family,
                      "verified_ips":sum(bool(v) for v in regional.values()),
                      "verified_by_family":verified_by_family,
+                     "family_diagnostics":family_stats,
                      "failures":dict(list(failures.items())[:30])})
     return regional,metadata,tested
 
