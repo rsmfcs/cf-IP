@@ -495,7 +495,7 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token,regional_c
                 if country in REGION_COUNTRIES:
                     stats["probe_regions"][country]=stats["probe_regions"].get(country,0)+1
                 raw_body=str(test.get("rawBody") or test.get("body") or "")
-                error_match=re.search(r"error code:\\s*(\\d+)",raw_body,re.I)
+                error_match=re.search(r"error code:\s*(\d+)",raw_body,re.I)
                 if error_match:
                     error_code=error_match.group(1)
                     stats["cloudflare_error_codes"][error_code]=stats["cloudflare_error_codes"].get(error_code,0)+1
@@ -505,7 +505,7 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token,regional_c
                     samples.append({"country":country,"probe_asn":probe.get("asn"),
                                     "probe_network":probe.get("network"),"status_code":status_code,
                                     "error":error_text,"body_excerpt":raw_body[:180]})
-                colo_match=re.search(r"(?m)^colo=([A-Z]{3})\\s*$",raw_body)
+                colo_match=re.search(r"(?m)^colo=([A-Z]{3})\s*$",raw_body)
                 if colo_match: stats["with_colo"]+=1
                 if status_code!=200 or not colo_match or country!=region: continue
                 timings=test.get("timings") or {}
