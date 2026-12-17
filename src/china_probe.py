@@ -335,7 +335,15 @@ def select_probe_targets(
         key=key,
     )
     remaining_after_seeds = budget - len(selected_seeds)
-    local_quota = min(len(local), (remaining_after_seeds * 65 + 99) // 100)
+    # Give local benchmark neighborhoods a larger share when the probe budget
+    # is healthy, while retaining up to two slots for focus-region and broad
+    # discovery. Small budgets therefore keep the existing diversity floor.
+    nonlocal_floor = min(2, remaining_after_seeds // 4)
+    local_quota = min(
+        len(local),
+        max(0, remaining_after_seeds - nonlocal_floor),
+        (remaining_after_seeds * 80 + 99) // 100,
+    )
     selected_local = local[:local_quota]
     used_local = used_seed | {str(item.get("ip")) for item in selected_local}
     remaining = [item for item in candidates if str(item.get("ip")) not in used_local]
