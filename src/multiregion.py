@@ -139,7 +139,7 @@ COLO_TO_REGION={
     "SEA":"US","SFO":"US","SJC":"US","SLC":"US","SMF":"US","STL":"US",
     "TPA":"US"
 }
-GLOBALPING_MAIN_SCAN_RESERVE=224  # Preserve the primary scan's observed 216-credit IPv4+IPv6 spend plus 8 credits of headroom.
+GLOBALPING_MAIN_SCAN_RESERVE=48  # Primary scan budget is capped at 36 measurements; keep 12 credits of headroom.
 GLOBALPING_ANONYMOUS_BUDGET_CAP=8  # Anonymous quota is shared; keep discovery deliberately bounded.
 PROBE_VERSION="https-trace-v4"
 
