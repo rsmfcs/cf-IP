@@ -144,7 +144,7 @@ COLO_TO_REGION={
     "TPA":"US"
 }
 GLOBALPING_RESERVE=216
-PROBE_VERSION="https-trace-v2"
+PROBE_VERSION="https-trace-v3"
 
 def globalping_request(url,token,method="GET",body=None,timeout=20):
     headers={"User-Agent":UA}
@@ -275,7 +275,9 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
     selected_by_family={4:sum(x.get("version")==4 for x in selected),
                         6:sum(x.get("version")==6 for x in selected)}
     pending=[]; failures={}
-    family_stats={version:{"results":0,"http_200":0,"http_other":0,"with_colo":0,"matching_colo":0,"status_codes":{},"probe_regions":{},"errors":{}} for version in (4,6)}
+    family_stats={version:{"results":0,"http_200":0,"http_other":0,"with_colo":0,"matching_colo":0,
+                           "status_codes":{},"probe_regions":{},"errors":{},"samples_by_status":{}}
+                  for version in (4,6)}
     for row in selected:
         body={"type":"http","target":row["ip"],
               "locations":[{"country":country,"limit":PROBES_PER_REGION} for country in REGION_COUNTRIES],
@@ -323,6 +325,11 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                 if country in REGION_COUNTRIES:
                     stats["probe_regions"][country]=stats["probe_regions"].get(country,0)+1
                 raw_body=str(test.get("rawBody") or test.get("body") or "")
+                samples=stats["samples_by_status"].setdefault(code_key,[])
+                if len(samples)<4:
+                    samples.append({"country":country,"probe_asn":probe.get("asn"),
+                                    "probe_network":probe.get("network"),"status_code":status_code,
+                                    "error":error_text,"body_excerpt":raw_body[:180]})
                 colo_match=re.search(r"(?m)^colo=([A-Z]{3})\s*$",raw_body)
                 if colo_match: stats["with_colo"]+=1
                 if status_code!=200 or not colo_match or country not in REGION_COUNTRIES: continue
@@ -350,6 +357,7 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
         if regional.get(row["ip"]): verified_by_family[row["version"]]+=1
     metadata.update({"enabled":True,"created":len(pending),"tested":len(tested),
                      "selected":len(selected),"selected_by_family":selected_by_family,
+                     "selected_ips_by_family":{str(v):[x["ip"] for x in selected if x["version"]==v] for v in (4,6)},
                      "verified_ips":sum(bool(v) for v in regional.values()),
                      "verified_by_family":verified_by_family,
                      "family_diagnostics":family_stats,
