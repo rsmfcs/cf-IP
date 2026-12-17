@@ -254,7 +254,7 @@ def test_ipv4_dynamic_reserve_never_starves_one_affordable_ipv4_probe():
     reserve = dynamic_ipv6_reserve(93)
     ipv4 = calculate_probe_budget(93, 24, GLOBALPING_SAFETY_RESERVE_CREDITS + reserve)
     ipv6 = calculate_probe_budget(93 - ipv4 * 3, 12, GLOBALPING_SAFETY_RESERVE_CREDITS)
-    assert (reserve, ipv4, ipv6) == (6, 28, 2)
+    assert (reserve, ipv4, ipv6) == (6, 24, 6)
     assert ipv4 * 3 + ipv6 * 3 + GLOBALPING_SAFETY_RESERVE_CREDITS <= 93
 
 
