@@ -3,6 +3,7 @@ from src.ripe_atlas_tls import (
     certificate_matches_hostname,
     run_ipv6_tls_scan,
     hostname_matches_certificate_info,
+    select_atlas_candidates,
 )
 
 
@@ -37,3 +38,26 @@ def test_certificate_hostname_matching_supports_exact_and_single_label_wildcards
     assert hostname_matches_certificate_info(wildcard, "www.cloudflare.com")
     assert not hostname_matches_certificate_info(wildcard, "cloudflare.com")
     assert not hostname_matches_certificate_info(wildcard, "a.b.cloudflare.com")
+
+def test_atlas_candidate_selection_falls_back_when_globalping_has_no_quota():
+    candidates=[
+        {"ip":"2606:4700::1","version":6,"bgp_prefix":"2606:4700::/32"},
+        {"ip":"2606:4700::2","version":6,"bgp_prefix":"2606:4700::/32"},
+        {"ip":"2606:4700::3","version":6,"bgp_prefix":"2606:4700::/32"},
+        {"ip":"2606:4700::4","version":6,"bgp_prefix":"2606:4700::/32"},
+        {"ip":"104.16.1.1","version":4,"bgp_prefix":"104.16.0.0/13"},
+    ]
+    selected=select_atlas_candidates(candidates,set(),{},set(),{},max_candidates=3,seed=7)
+    assert len(selected)==3
+    assert all(row["version"]==6 for row in selected)
+
+
+def test_atlas_candidate_selection_skips_1034_and_restricted_prefixes():
+    candidates=[
+        {"ip":"2606:4700::1","version":6,"bgp_prefix":"2606:4700::/32"},
+        {"ip":"2606:4700::2","version":6,"bgp_prefix":"2606:4700::/32"},
+        {"ip":"2606:4700::3","version":6,"bgp_prefix":"2606:4700:1::/48"},
+    ]
+    diagnostics={"2606:4700::1":{"cloudflare_error_codes":{"1034":6}}}
+    selected=select_atlas_candidates(candidates,set(),diagnostics,{"2606:4700::2"}, {},max_candidates=6)
+    assert [row["ip"] for row in selected]==["2606:4700::3"]
