@@ -17,7 +17,7 @@ REGIONS=("HK","TW","JP","KR","SG","US")
 SNI="www.cloudflare.com"; TRACE="/cdn-cgi/trace"; PORT=443
 UA="CF-IP-MultiRegion-Discovery/1.0"
 BGP_PREFIX_META={}
-POOL_SOURCE_MODEL="bgp-as13335-v2"
+POOL_SOURCE_MODEL="bgp-as13335-v3"
 
 def fetch(url, timeout=20):
     req=Request(url,headers={"User-Agent":UA})
@@ -56,14 +56,21 @@ def parse_wetest_v4(page):
     return out
 
 def sample_ranges(networks,count,seed):
-    rng=random.Random(seed); nets=[]; weights=[]
+    rng=random.Random(seed); nets=[]
     for n in networks:
         usable=max(0,n.num_addresses-(2 if n.version==4 and n.prefixlen<31 else 0))
-        if usable: nets.append(n); weights.append(usable)
+        if usable: nets.append(n)
     if not nets or count<=0: return []
-    result=set(); tries=0
+    # Spread samples across announced prefixes instead of letting huge aggregates
+    # dominate the pool solely because they contain more addresses.
+    first=rng.sample(nets,min(count,len(nets)))
+    result=set()
+    for n in first:
+        offset=rng.randint(1,n.num_addresses-2) if n.version==4 and n.prefixlen<31 else rng.randrange(n.num_addresses)
+        result.add(str(n.network_address+offset))
+    tries=0
     while len(result)<count and tries<count*40:
-        tries+=1; n=rng.choices(nets,weights=weights,k=1)[0]
+        tries+=1; n=rng.choice(nets)
         offset=rng.randint(1,n.num_addresses-2) if n.version==4 and n.prefixlen<31 else rng.randrange(n.num_addresses)
         result.add(str(n.network_address+offset))
     return sorted(result,key=lambda x:(ipaddress.ip_address(x).version,int(ipaddress.ip_address(x))))
@@ -80,6 +87,11 @@ def merge(rows,ranges):
         item=merged.setdefault(ip,{"ip":ip,"version":ipaddress.ip_address(ip).version,"port":PORT,"sources":[]})
         source=row.get("source","official-cidr-sample")
         if source not in item["sources"]: item["sources"].append(source)
+        prefix=row.get("bgp_prefix")
+        if prefix:
+            current=item.get("bgp_prefix")
+            if not current or ipaddress.ip_network(prefix).prefixlen>ipaddress.ip_network(current).prefixlen:
+                item["bgp_prefix"]=prefix
     return list(merged.values())
 
 def probe(row,timeout=3.5):
@@ -144,7 +156,7 @@ COLO_TO_REGION={
     "TPA":"US"
 }
 GLOBALPING_RESERVE=216
-PROBE_VERSION="https-trace-v3"
+PROBE_VERSION="https-trace-v4"
 
 def globalping_request(url,token,method="GET",body=None,timeout=20):
     headers={"User-Agent":UA}
@@ -448,7 +460,7 @@ def run():
         generated=datetime.fromisoformat(pool.get("generated_at",""))
         if generated.tzinfo is None: generated=generated.replace(tzinfo=timezone.utc)
         if (pool.get("source_model")==POOL_SOURCE_MODEL and
-                0 <= (now-generated).total_seconds() <= 14*86400 and
+                0 <= (now-generated).total_seconds() <= 86400 and
                 isinstance(pool.get("candidates"),list) and pool["candidates"]):
             candidates=pool["candidates"]
             count=int(pool.get("sampled_per_family",count))
@@ -462,8 +474,10 @@ def run():
     if candidates is None:
         ranges=official_ranges(); rows=[]
         for version in (4,6):
-            rows.extend({"ip":ip,"source":"bgp-as13335"} for ip in
-                         sample_ranges(ranges[version],count,int(now.strftime("%Y%m%d"))+version))
+            for ip in sample_ranges(ranges[version],count,int(now.strftime("%Y%m%d"))+version):
+                address=ipaddress.ip_address(ip)
+                matched=max((n for n in ranges[version] if address in n),key=lambda n:n.prefixlen)
+                rows.append({"ip":ip,"source":"bgp-as13335","bgp_prefix":str(matched)})
         candidates=merge(rows,ranges)
         for item in candidates:
             for source in item["sources"]: source_counts[source]=source_counts.get(source,0)+1
