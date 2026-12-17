@@ -1,0 +1,34 @@
+import ipaddress
+
+from src.benchmark_learning import (
+    BENCHMARK_PREFIXES,
+    benchmark_prefix_metadata,
+    sample_benchmark_prefixes,
+)
+
+
+def test_benchmark_sampling_is_limited_to_announced_bgp_prefixes():
+    announced = [ipaddress.ip_network("104.16.0.0/13")]
+    samples = sample_benchmark_prefixes(announced, 40, seed=7)
+    assert samples
+    assert len(samples) <= 40
+    assert all(any(ipaddress.ip_address(ip) in route for route in announced)
+               for ip in samples)
+    assert all(any(ipaddress.ip_address(ip) in hint
+                   for hint in BENCHMARK_PREFIXES[4]) for ip in samples)
+
+
+def test_ipv6_benchmark_samples_use_ipv6_only_and_are_deterministic():
+    announced = [ipaddress.ip_network("2606:4700::/32")]
+    a = sample_benchmark_prefixes(announced, 25, seed=99)
+    b = sample_benchmark_prefixes(announced, 25, seed=99)
+    assert a == b
+    assert len(a) == 25
+    assert all(ipaddress.ip_address(ip).version == 6 for ip in a)
+
+
+def test_uncovered_benchmark_prefixes_are_not_sampled():
+    announced = [ipaddress.ip_network("198.51.100.0/24")]
+    assert sample_benchmark_prefixes(announced, 20, seed=1) == []
+    meta = benchmark_prefix_metadata(announced)
+    assert meta["benchmark_prefixes_covered_by_live_bgp"] == 0
