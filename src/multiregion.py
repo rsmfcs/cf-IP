@@ -408,6 +408,7 @@ def publish(candidates,geo,meta,regional,local_by_ip):
     (OUT/"summary.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
 
 def run():
+    global BGP_PREFIX_META
     now=datetime.now(timezone.utc)
     OUT.mkdir(parents=True,exist_ok=True)
     pool_path=OUT/"candidate-pool.json"
