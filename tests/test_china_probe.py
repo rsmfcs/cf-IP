@@ -625,3 +625,46 @@ def test_local_benchmark_share_scales_up_with_a_larger_probe_budget():
     assert sum(bool(item.get("priority_focus_region")) for item in selected) == 2
     assert sum(not item.get("priority_local_benchmark") and not item.get("priority_focus_region")
                for item in selected) == 2
+
+
+
+def test_local_ipv6_probe_selection_round_robins_across_user_benchmark_prefixes():
+    from datetime import datetime, timezone
+    from src.china_probe import select_probe_targets
+
+    prefixes = [
+        "2606:4700:0057:a39b",
+        "2606:4700:9767:b89c",
+        "2606:4700:90da:095e",
+        "2606:4700:9641:5bca",
+        "2606:4700:90d6:786f",
+        "2606:4700:9b0b:fe51",
+        "2606:4700:8ca4:757c",
+        "2606:4700:83b2:1eb6",
+        "2606:4700:9b0d:48e8",
+        "2606:4700:8d7b:214d",
+        "2606:4700:310c:9706",
+        "2a06:98c1:310c:234a",
+        "2803:f800:51:542e",
+    ]
+    candidates = []
+    for prefix in prefixes:
+        candidates.extend([
+            {"ip": f"{prefix}::1", "priority_local_benchmark": True},
+            {"ip": f"{prefix}::2", "priority_local_benchmark": True},
+        ])
+    selected = select_probe_targets(
+        candidates, {}, datetime.min.replace(tzinfo=timezone.utc), 16
+    )
+    selected_prefixes = {
+        ":".join(item["ip"].split(":")[:4]) for item in selected
+    }
+    assert len(selected) == 16
+    # 16 slots should touch every one of the 13 locally measured /64s
+    # before any neighborhood receives a third measurement.
+    assert len(selected_prefixes) == 13
+    counts = {}
+    for item in selected:
+        prefix = ":".join(item["ip"].split(":")[:4])
+        counts[prefix] = counts.get(prefix, 0) + 1
+    assert max(counts.values()) <= 2
