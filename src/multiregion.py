@@ -403,6 +403,7 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                      "verified_by_family":verified_by_family,
                      "family_diagnostics":family_stats,
                      "prefix_diagnostics":prefix_diagnostics,
+                     "candidate_diagnostics":candidate_stats,
                      "failures":dict(list(failures.items())[:30])})
     return regional,metadata,tested
 
@@ -490,6 +491,15 @@ def publish(candidates,geo,meta,regional,local_by_ip):
                              "prefixes_with_local_success":sum(v["local_tls_http_verified"]>0 for v in prefix_stats.values()),
                              "prefixes_with_regional_success":sum(v["regional_verified"]>0 for v in prefix_stats.values())}
     (OUT/"prefix-stats.json").write_text(json.dumps(prefix_stats,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    atlas=meta.get("ripe_atlas_ipv6_tls",{})
+    atlas_results=atlas.get("results",[]) if isinstance(atlas,dict) else []
+    (OUT/"ripe-atlas-ipv6-tls.json").write_text(
+        json.dumps(atlas,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    verified_by_region=atlas.get("verified_ips_by_region",{}) if isinstance(atlas,dict) else {}
+    for region in REGIONS:
+        ips=verified_by_region.get(region,[]) if isinstance(verified_by_region,dict) else []
+        (OUT/f"{region.lower()}-ipv6-tls-only.txt").write_text(
+            "".join(f"{ip}:443\n" for ip in ips),encoding="utf-8")
     (OUT/"regional-details.json").write_text(json.dumps(details,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     (OUT/"all-candidates.json").write_text(json.dumps(rows,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     (OUT/"summary.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
@@ -623,6 +633,17 @@ def run():
 
     regional,regional_meta,tested_ips=globalping_regional_scan(
         candidates,alive,tried_state,os.getenv("GLOBALPING_TOKEN","").strip())
+    from .ripe_atlas_tls import run_ipv6_tls_scan
+    selected_v6=set(regional_meta.get("selected_ips_by_family",{}).get("6",[]))
+    restricted_ips={ip for diag in regional_meta.get("prefix_diagnostics",{}).values()
+                    for ip in diag.get("error_1034_ips",[])}
+    candidate_diagnostics=regional_meta.get("candidate_diagnostics",{})
+    atlas_candidates=[row for row in candidates
+                      if row.get("version")==6 and row.get("ip") in selected_v6
+                      and row.get("ip") not in restricted_ips
+                      and not candidate_diagnostics.get(row["ip"],{}).get("http_200",0)]
+    ripe_atlas_meta=run_ipv6_tls_scan(
+        atlas_candidates,os.getenv("RIPE_ATLAS_API_KEY","").strip(),max_candidates=6)
     for prefix,diag in regional_meta.get("prefix_diagnostics",{}).items():
         health=prefix_health.setdefault(prefix,{"candidate_ips":[],"error_1034_ips":[],
                                                 "error_1034_results":0,"restricted":False})
@@ -663,6 +684,7 @@ def run():
           "candidate_count":len(candidates),"local_tls_http_verified":len(alive),
           "local_probe_failed":len(candidates)-len(alive),"geoip_count":len(geo),
           "regional_probe":regional_meta,
+          "ripe_atlas_ipv6_tls":ripe_atlas_meta,
           "prefix_health":{"tracked_prefixes":len(prefix_health),
                            "restricted_prefixes":sum(bool(v.get("restricted")) for v in prefix_health.values() if isinstance(v,dict)),
                            "excluded_prefixes_next_pool":len(excluded_restricted_prefixes)},
