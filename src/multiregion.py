@@ -250,6 +250,8 @@ def select_regional_candidates(candidates,local_alive,limit,tried_state,now=None
         used_prefixes=set()
 
         def take_diverse(rows, count):
+            if count<=0:
+                return []
             taken=[]
             for row in rows:
                 ip=row["ip"]
