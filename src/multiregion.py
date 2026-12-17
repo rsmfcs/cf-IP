@@ -139,7 +139,8 @@ COLO_TO_REGION={
     "SEA":"US","SFO":"US","SJC":"US","SLC":"US","SMF":"US","STL":"US",
     "TPA":"US"
 }
-GLOBALPING_RESERVE=216
+GLOBALPING_MAIN_SCAN_RESERVE=192  # 30 China-carrier measurements x 6 credits, plus 12 safety credits.
+GLOBALPING_ANONYMOUS_BUDGET_CAP=8  # Anonymous quota is shared; keep discovery deliberately bounded.
 PROBE_VERSION="https-trace-v4"
 
 def normalize_globalping_token(token):
@@ -173,6 +174,20 @@ def globalping_request(url,token,method="GET",body=None,timeout=20):
 def globalping_remaining(token):
     payload=globalping_request(GLOBALPING_API+"/limits",token)
     return int(payload.get("rateLimit",{}).get("measurements",{}).get("create",{}).get("remaining",0))
+
+
+def regional_candidate_budget(remaining, auth_mode):
+    """Budget discovery without consuming credits reserved for the China subscription scan.
+
+    Token-authenticated discovery protects the next primary scan's maximum planned
+    spend. Anonymous fallback has a separate quota and is capped to avoid exhausting
+    the shared public pool.
+    """
+    remaining=max(0,int(remaining))
+    if auth_mode == "token":
+        spendable=max(0,remaining-GLOBALPING_MAIN_SCAN_RESERVE)
+        return min(20,spendable//(len(REGION_COUNTRIES)*PROBES_PER_REGION))
+    return min(GLOBALPING_ANONYMOUS_BUDGET_CAP,remaining//(len(REGION_COUNTRIES)*PROBES_PER_REGION))
 
 def globalping_wait(measurement_id,token,timeout_seconds=35):
     deadline=time.monotonic()+timeout_seconds
@@ -288,6 +303,10 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
     try:
         remaining=globalping_remaining(active_token)
         metadata["token_quota_check"]="success" if active_token else "anonymous_only"
+        if active_token:
+            metadata["token_rate_limit_remaining"]=remaining
+        else:
+            metadata["anonymous_rate_limit_remaining"]=remaining
     except Exception as exc:
         diagnostic=_globalping_error_diagnostic(exc)
         metadata["token_quota_check"]="failed"
@@ -296,9 +315,11 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
             try:
                 anonymous_remaining=globalping_remaining("")
                 metadata["anonymous_fallback_quota_check"]="success"
+                metadata["anonymous_rate_limit_remaining"]=anonymous_remaining
                 if anonymous_remaining>=(len(REGION_COUNTRIES)*PROBES_PER_REGION):
                     active_token=""; remaining=anonymous_remaining
                     metadata["auth_mode"]="anonymous-fallback"
+                    metadata["fallback_reason"]="token_quota_lookup_failed"
                 else:
                     metadata["reason"]="token quota lookup failed and anonymous quota is insufficient"
                     metadata["anonymous_rate_limit_remaining"]=anonymous_remaining
@@ -311,21 +332,26 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
         else:
             metadata["reason"]="anonymous quota lookup failed"
             return {},metadata,[]
-    reserve=GLOBALPING_RESERVE
-    budget=min(20,max(0,(remaining-reserve)//(len(REGION_COUNTRIES)*PROBES_PER_REGION)))
+    token_budget_before_fallback=regional_candidate_budget(remaining,"token") if active_token else None
+    reserve=GLOBALPING_MAIN_SCAN_RESERVE if active_token else 0
+    budget=regional_candidate_budget(remaining,"token" if active_token else "anonymous")
     if budget<=0 and active_token:
         try:
             anonymous_remaining=globalping_remaining("")
+            metadata["anonymous_rate_limit_remaining"]=anonymous_remaining
             if anonymous_remaining>=(len(REGION_COUNTRIES)*PROBES_PER_REGION):
                 active_token=""; remaining=anonymous_remaining
-                reserve=GLOBALPING_RESERVE
-                budget=min(20,max(0,(remaining-reserve)//(len(REGION_COUNTRIES)*PROBES_PER_REGION)))
+                reserve=0
+                budget=regional_candidate_budget(remaining,"anonymous")
                 metadata["auth_mode"]="anonymous-fallback"
+                metadata["fallback_reason"]="token_quota_below_primary_scan_reserve"
         except Exception as exc:
             metadata["anonymous_fallback_quota_check"]="failed"
             metadata["anonymous_fallback_error"]=_globalping_error_diagnostic(exc)
     metadata.update({"rate_limit_remaining":remaining,"reserved_for_main_scan":reserve,
-                     "candidate_budget":budget,"probes_per_candidate":(len(REGION_COUNTRIES)*PROBES_PER_REGION)})
+                     "candidate_budget":budget,"probes_per_candidate":(len(REGION_COUNTRIES)*PROBES_PER_REGION),
+                     "token_budget_before_fallback":token_budget_before_fallback,
+                     "budget_policy":"token quota protects 192 credits for the primary China-carrier scan; anonymous fallback is separately capped at 8 candidates"})
     if budget<=0:
         metadata["reason"]="no safe Globalping quota available"
         return {},metadata,[]
