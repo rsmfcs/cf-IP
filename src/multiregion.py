@@ -241,7 +241,10 @@ def select_regional_candidates(candidates,local_alive,limit,tried_state,now=None
         alive_ips={x["ip"] for x in alive}
         other=[x for x in pool if x["ip"] not in alive_ips]
         rng.shuffle(other)
-        other.sort(key=lambda x: not benchmark_hint(x))
+        # Reserve exploration slots for broad BGP samples first. Benchmark
+        # neighborhoods without a local success remain a fallback, not the
+        # default for the exploration share.
+        other.sort(key=lambda x: benchmark_hint(x))
         target=targets[version]
         # Keep one third of each family for regional exploration: an IP that
         # fails from the GitHub runner may still be reachable from another POP.
@@ -562,9 +565,21 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token,regional_c
     for diag in prefix_diagnostics.values():
         diag["candidate_ips"]=sorted(set(diag["candidate_ips"]))
         diag["error_1034_ips"]=sorted(set(diag["error_1034_ips"]))
+    selected_source_counts_by_family={}
+    for version in (4,6):
+        counts={}
+        for row in selected:
+            if row["version"]!=version:
+                continue
+            for source in row.get("sources",[]):
+                counts[source]=counts.get(source,0)+1
+        selected_source_counts_by_family[str(version)]=counts
     metadata.update({"enabled":True,"created":len(pending),"tested":len(tested),
                      "selected":len(selected),"selected_by_family":selected_by_family,
                      "selected_prefix_count_by_family":selected_prefix_count_by_family,
+                     "selected_source_counts_by_family":selected_source_counts_by_family,
+                     "selected_non_benchmark_count":sum(
+                         "local-benchmark-prefix-sample" not in x.get("sources",[]) for x in selected),
                      "selected_ips_by_family":{str(v):[x["ip"] for x in selected if x["version"]==v] for v in (4,6)},
                      "selected_regions_by_ip":{x["ip"]:x["target_region"] for x in selected},
                      "selected_by_region":{r:sum(x["target_region"]==r for x in selected) for r in REGIONS},
