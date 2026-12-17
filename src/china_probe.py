@@ -311,7 +311,7 @@ def _next_carrier_to_probe(
         return min(
             incomplete,
             key=lambda isp: (
-                successes[isp],
+                -successes[isp],
                 attempt_counts[isp],
                 int(run_counts.get(isp, 0)),
                 required.index(isp),
@@ -322,7 +322,7 @@ def _next_carrier_to_probe(
     return min(
         required,
         key=lambda isp: (
-            successes[isp],
+            -successes[isp],
             attempt_counts[isp],
             int(run_counts.get(isp, 0)),
             required.index(isp),
