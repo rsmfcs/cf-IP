@@ -7,15 +7,20 @@ on:
     paths:
       - ".github/workflows/multiregion.yml"
       - "src/multiregion.py"
+      - "src/bgp_discovery.py"
       - "src/public_node_scanner.py"
       - "tests/test_multiregion.py"
+      - "tests/test_bgp_discovery.py"
       - "tests/test_public_node_scanner.py"
+  pull_request:
+    branches:
+      - main
   schedule:
     - cron: "41 */6 * * *"
   workflow_dispatch:
     inputs:
       samples_per_family:
-        description: "Random official-CIDR candidates per IP family"
+        description: "Locally generated candidates per observed BGP IP family"
         required: false
         default: "300"
         type: string
@@ -67,7 +72,7 @@ jobs:
         run: exit 1
 
       - name: Publish discovery-only outputs
-        if: always() && (steps.cf.outcome == 'success' || steps.nodes.outcome == 'success')
+        if: github.event_name != 'pull_request' && always() && (steps.cf.outcome == 'success' || steps.nodes.outcome == 'success')
         shell: bash
         run: |
           set -euo pipefail

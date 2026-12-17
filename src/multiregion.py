@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
+from src.bgp_discovery import discover_prefixes
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/"output"/"multiregion"
@@ -15,6 +16,8 @@ WETEST="https://www.wetest.vip/page/cloudflare/address_v4.html"
 REGIONS=("HK","TW","JP","KR","SG","US")
 SNI="www.cloudflare.com"; TRACE="/cdn-cgi/trace"; PORT=443
 UA="CF-IP-MultiRegion-Discovery/1.0"
+BGP_PREFIX_META={}
+POOL_SOURCE_MODEL="bgp-as13335-v1"
 
 def fetch(url, timeout=20):
     req=Request(url,headers={"User-Agent":UA})
@@ -31,10 +34,10 @@ def valid_ip(value):
     return ip.compressed if ip.is_global else None
 
 def official_ranges():
-    p=json.loads(fetch(CF_API).decode())
-    if p.get("success") is not True: raise RuntimeError("Cloudflare IP API failed")
-    return {v:[ipaddress.ip_network(x) for x in p["result"][k]]
-            for v,k in ((4,"ipv4_cidrs"),(6,"ipv6_cidrs"))}
+    """Compatibility name: ranges now come from observed AS13335 BGP routes."""
+    global BGP_PREFIX_META
+    ranges,BGP_PREFIX_META=discover_prefixes()
+    return ranges
 
 def parse_cfnew(payload):
     out=[]
@@ -415,11 +418,14 @@ def run():
         pool=json.loads(pool_path.read_text(encoding="utf-8"))
         generated=datetime.fromisoformat(pool.get("generated_at",""))
         if generated.tzinfo is None: generated=generated.replace(tzinfo=timezone.utc)
-        if 0 <= (now-generated).total_seconds() <= 14*86400 and isinstance(pool.get("candidates"),list) and pool["candidates"]:
+        if (pool.get("source_model")==POOL_SOURCE_MODEL and
+                0 <= (now-generated).total_seconds() <= 14*86400 and
+                isinstance(pool.get("candidates"),list) and pool["candidates"]):
             candidates=pool["candidates"]
             count=int(pool.get("sampled_per_family",count))
             errors=pool.get("source_errors",{})
             source_counts=pool.get("source_candidate_counts",{})
+            BGP_PREFIX_META=pool.get("bgp_discovery",{})
             pool_generated_at=pool.get("generated_at","")
             pool_reused=True
     except (OSError,ValueError,TypeError):
@@ -427,20 +433,18 @@ def run():
     if candidates is None:
         ranges=official_ranges(); rows=[]
         for version in (4,6):
-            rows.extend({"ip":ip,"source":"official-cidr-sample"} for ip in
+            rows.extend({"ip":ip,"source":"bgp-as13335"} for ip in
                          sample_ranges(ranges[version],count,int(now.strftime("%Y%m%d"))+version))
-        try: rows.extend(parse_cfnew(json.loads(fetch(CFNEW).decode())))
-        except Exception as e: errors["CFnew"]=f"{type(e).__name__}: {e}"
-        try: rows.extend(parse_wetest_v4(fetch(WETEST).decode("utf-8","replace")))
-        except Exception as e: errors["WeTest"]=f"{type(e).__name__}: {e}"
         candidates=merge(rows,ranges)
         for item in candidates:
             for source in item["sources"]: source_counts[source]=source_counts.get(source,0)+1
         pool_generated_at=now.isoformat(timespec="seconds")
         pool_path.write_text(json.dumps({"generated_at":pool_generated_at,
+                                         "source_model":POOL_SOURCE_MODEL,
                                          "sampled_per_family":count,
                                          "source_errors":errors,
                                          "source_candidate_counts":source_counts,
+                                         "bgp_discovery":BGP_PREFIX_META,
                                          "candidates":candidates},
                                         ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(f"CIDR-validated candidates: {len(candidates)}; pool reused={pool_reused}")
@@ -472,7 +476,9 @@ def run():
         regional_cache=json.loads(cache_path.read_text(encoding="utf-8"))
         if not isinstance(regional_cache,dict): regional_cache={}
         regional_cache={ip:item for ip,item in regional_cache.items()
-                        if isinstance(item,dict) and item.get("probe_version")==PROBE_VERSION}
+                        if isinstance(item,dict) and item.get("probe_version")==PROBE_VERSION
+                        and isinstance(item.get("candidate"),dict)
+                        and "bgp-as13335" in item["candidate"].get("sources",[])}
         for item in regional_cache.values():
             matching=[]
             for probe_record in item.get("regional_probes",[]):
@@ -495,7 +501,8 @@ def run():
         for old_row in legacy_rows if isinstance(legacy_rows,list) else []:
             old_probes=old_row.get("regional_probes") or []
             ip=old_row.get("ip")
-            if old_row.get("probe_version")!=PROBE_VERSION or not ip or not old_probes: continue
+            if (old_row.get("probe_version")!=PROBE_VERSION or not ip or not old_probes
+                    or "bgp-as13335" not in old_row.get("sources",[])): continue
             old_probes=[dict(p,colo_region=COLO_TO_REGION.get(p.get("colo","")))
                         for p in old_probes
                         if COLO_TO_REGION.get(p.get("colo",""))==p.get("region")]
@@ -538,7 +545,8 @@ def run():
     cache_path.write_text(json.dumps(regional_cache,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
 
     meta={"generated_at":datetime.now(timezone.utc).isoformat(timespec="seconds"),
-          "scanner":"independent-multiregion-v3","regional_probe_version":PROBE_VERSION,"candidate_sources":["Cloudflare official IPv4/IPv6 CIDRs","CFnew preferred catalog","WeTest IPv4 page"],
+          "scanner":"independent-multiregion-bgp-v1","regional_probe_version":PROBE_VERSION,"candidate_sources":["BGP-origin prefixes for AS13335 observed by RouteViews and RIPE RIS; individual IPs sampled locally"],
+          "bgp_discovery":BGP_PREFIX_META,
           "source_errors":errors,"source_candidate_counts":source_counts,"sampled_per_family":count,"candidate_pool_generated_at":pool_generated_at,
           "candidate_pool_reused":pool_reused,
           "candidate_count":len(candidates),"local_tls_http_verified":len(alive),
@@ -549,7 +557,9 @@ def run():
                                   "retention_days":14},
           "region_method":"Globalping probes in HK/TW/JP/KR/SG/US must receive HTTP 200 from Cloudflare trace; a candidate is listed only when its actual Cloudflare colo maps back to the probe region.",
           "qualification":"REGIONAL_HTTPS_TRACE_DISCOVERY_ONLY: remote HTTPS/trace success is not a proxy WebSocket test or China-carrier qualification.",
-          "notes":["Only global IPs inside official Cloudflare CIDRs are accepted.",
+          "notes":["Candidate prefixes are derived from globally observed BGP routes originated by Cloudflare AS13335; no third-party optimized-IP catalog or subscription list is used.",
+                   "Individual candidate IP addresses are generated locally by deterministic sampling inside the observed BGP prefixes.",
+                   "If both BGP observation sources fail, discovery stops rather than falling back to curated IP lists.",
                    "Local runner additionally requires certificate-verified TLS and HTTP 200 from /cdn-cgi/trace.",
                    "Regional lists contain only candidates that returned HTTP 200 from Cloudflare trace through a probe in that region; the actual Cloudflare colo is recorded.",
                    "GeoIP files are kept separately and are not used as a substitute for regional probes.",
