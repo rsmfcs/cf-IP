@@ -338,7 +338,10 @@ def select_probe_targets(
     # Give local benchmark neighborhoods a larger share when the probe budget
     # is healthy, while retaining up to two slots for focus-region and broad
     # discovery. Small budgets therefore keep the existing diversity floor.
-    nonlocal_floor = min(2, remaining_after_seeds // 4)
+    nonlocal_floor = (
+        min(2, max(1, remaining_after_seeds // 4))
+        if remaining_after_seeds >= 3 else 0
+    )
     local_quota = min(
         len(local),
         max(0, remaining_after_seeds - nonlocal_floor),
