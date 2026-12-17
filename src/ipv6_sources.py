@@ -11,6 +11,8 @@ import re
 from html.parser import HTMLParser
 from datetime import datetime, timezone
 from typing import Any
+
+from src.benchmark_learning import BENCHMARK_PREFIXES, sample_benchmark_prefixes
 from urllib.request import Request, urlopen
 
 WETEST_IPV6_URL = "https://www.wetest.vip/page/cloudflare/address_v6.html"
@@ -290,6 +292,15 @@ def collect_ipv6_candidates(
     if not networks:
         raise ValueError("Cloudflare official IPv6 prefix list was empty")
 
+    # The user's measured /64 neighborhoods are a primary IPv6 discovery pool,
+    # not trusted results. Only sample neighborhoods covered by official CF
+    # prefixes, then subject every address to the normal China carrier gates.
+    local_budget = min(MAX_IPV6_CANDIDATES, int(MAX_IPV6_CANDIDATES * 0.65))
+    local_samples = sample_benchmark_prefixes(networks, local_budget, seed=20261217)
+    for ip in local_samples:
+        candidates.append({"ip": ip, "source": "local-benchmark-prefix-sample",
+                           "source_carrier": ""})
+
     merged: dict[str, dict[str, Any]] = {}
     for item in candidates:
         ip = _valid_global_v6(str(item.get("ip") or ""))
@@ -316,7 +327,11 @@ def collect_ipv6_candidates(
         source_counts[source] = source_counts.get(source, 0) + 1
 
     result = list(merged.values())
-    result.sort(key=lambda row: (0 if "previously_qualified" in row["source"] else 1, row["ip"]))
+    result.sort(key=lambda row: (
+        0 if "local-benchmark-prefix-sample" in row["source"] else
+        1 if "previously_qualified" in row["source"] else 2,
+        row["ip"],
+    ))
     result = result[:MAX_IPV6_CANDIDATES]
     metadata = {
         "sources": ["HostMonit", "WeTest", "CFnew", "4ce", "Termux", "BestCFip", "IPDB", "CMLiu", "previously_qualified"],
@@ -324,6 +339,10 @@ def collect_ipv6_candidates(
         "source_counts": source_counts, "source_errors": errors,
         "official_prefix_validation": CLOUDFLARE_IPV6_RANGES_URL,
         "candidate_count": len(result), "candidate_limit": MAX_IPV6_CANDIDATES,
+        "local_benchmark_prefixes_configured": len(BENCHMARK_PREFIXES[6]),
+        "local_benchmark_samples_generated": len(local_samples),
+        "local_benchmark_candidates_retained": sum(1 for row in result if "local-benchmark-prefix-sample" in row["source"]),
+        "local_benchmark_sampling_ratio": 0.65,
         "quality_status": "source_candidate_unverified",
         "note": "All source IPs are unverified candidates. Only fresh/recent China Unicom + Mobile Globalping evidence meeting the existing two-probe and 300ms rules can enter the dual-carrier subscription.",
     }
