@@ -631,7 +631,7 @@ def run():
         health["error_1034_results"]=int(health.get("error_1034_results",0))+int(diag.get("error_1034_results",0))
         health["restricted"]=len(health["error_1034_ips"])>=2
         health["last_checked"]=datetime.now(timezone.utc).isoformat(timespec="seconds")
-    prefix_health_path.write_text(json.dumps(prefix_health,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+    prefix_health_path.write_text(json.dumps(prefix_health,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     for ip in tested_ips: tried_state[ip]=time.time()
     state_path.write_text(json.dumps({"version":PROBE_VERSION,"tested":tried_state},indent=2)+"\n",encoding="utf-8")
 
