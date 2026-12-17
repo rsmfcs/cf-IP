@@ -47,9 +47,12 @@ jobs:
           fi
 
           echo "Last summary commit age: ${AGE}s"
-          if (( AGE < 16200 )); then
+          # The primary scan runs every four hours. Start the watchdog fallback
+          # after 4h15m so a dropped schedule is retried at the next 15m check,
+          # while the active-run guard below protects a delayed scheduled run.
+          if (( AGE < 15300 )); then
             echo "due=false" >> "$GITHUB_OUTPUT"
-            echo "The last result is less than 4 hours 30 minutes old; no scan is needed."
+            echo "The last result is less than 4 hours 15 minutes old; no scan is needed."
           else
             echo "due=true" >> "$GITHUB_OUTPUT"
             echo "The last result is overdue; checking for an active scan."
@@ -115,5 +118,5 @@ jobs:
           while IFS= read -r run_id; do
             [[ -z "${run_id}" ]] && continue
             echo "Deleting completed watchdog run outside the latest twenty: ${run_id}"
-            gh api --method DELETE "repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}" || echo "Could not delete watchdog run ${run_id}; continuing."
+            gh api --method DELETE "repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}" || echo "Could not delete run ${run_id}; continuing."
           done <<< "${RUN_IDS}"
