@@ -334,10 +334,18 @@ def test_priority_sampling_respects_total_candidate_limit():
         priority_samples_per_network=300,
     )
     assert len(candidates) == 100
-    assert all(ipaddress.ip_address(ip) in ipaddress.ip_network("104.16.0.0/13")
-               or ipaddress.ip_address(ip) in ipaddress.ip_network("104.24.0.0/14")
-               or ipaddress.ip_address(ip) in ipaddress.ip_network("172.64.0.0/13")
-               for ip in candidates)
+    local = [ip for ip in candidates if any(
+        ipaddress.ip_address(ip) in prefix for prefix in main.BENCHMARK_PREFIXES[4]
+    )]
+    assert len(local) >= 60
+    assert any(
+        not any(ipaddress.ip_address(ip) in network for network in [
+            ipaddress.ip_network("104.16.0.0/13"),
+            ipaddress.ip_network("104.24.0.0/14"),
+            ipaddress.ip_network("172.64.0.0/13"),
+        ])
+        for ip in candidates
+    )
 
 
 
