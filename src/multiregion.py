@@ -10,9 +10,6 @@ from src.bgp_discovery import discover_prefixes
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/"output"/"multiregion"
-CF_API="https://api.cloudflare.com/client/v4/ips"
-CFNEW="https://raw.githubusercontent.com/byJoey/cfnew-panel/preferred-data/preferred-catalog.json"
-WETEST="https://www.wetest.vip/page/cloudflare/address_v4.html"
 REGIONS=("HK","TW","JP","KR","SG","US")
 SNI="www.cloudflare.com"; TRACE="/cdn-cgi/trace"; PORT=443
 UA="CF-IP-MultiRegion-Discovery/1.0"
@@ -38,46 +35,6 @@ def official_ranges():
     global BGP_PREFIX_META
     ranges,BGP_PREFIX_META=discover_prefixes()
     return ranges
-
-def parse_cfnew(payload):
-    out=[]
-    if not isinstance(payload,dict): return out
-    for key in ("defaultIpv4","defaultIpv6"):
-        for row in payload.get(key,[]) if isinstance(payload.get(key),list) else []:
-            if isinstance(row,dict) and (ip:=valid_ip(row.get("ip"))):
-                out.append({"ip":ip,"source":"CFnew"})
-    return out
-
-def parse_wetest_v4(page):
-    out=[]
-    for value in re.findall(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])",page):
-        ip=valid_ip(value)
-        if ip and ipaddress.ip_address(ip).version==4: out.append({"ip":ip,"source":"WeTest"})
-    return out
-
-def sample_ranges(networks,count,seed):
-    rng=random.Random(seed); nets=[]
-    for n in networks:
-        usable=max(0,n.num_addresses-(2 if n.version==4 and n.prefixlen<31 else 0))
-        if usable: nets.append(n)
-    if not nets or count<=0: return []
-    # Spread samples across announced prefixes instead of letting huge aggregates
-    # dominate the pool solely because they contain more addresses.
-    first=rng.sample(nets,min(count,len(nets)))
-    result=set()
-    for n in first:
-        offset=rng.randint(1,n.num_addresses-2) if n.version==4 and n.prefixlen<31 else rng.randrange(n.num_addresses)
-        result.add(str(n.network_address+offset))
-    tries=0
-    while len(result)<count and tries<count*40:
-        tries+=1; n=rng.choice(nets)
-        offset=rng.randint(1,n.num_addresses-2) if n.version==4 and n.prefixlen<31 else rng.randrange(n.num_addresses)
-        result.add(str(n.network_address+offset))
-    return sorted(result,key=lambda x:(ipaddress.ip_address(x).version,int(ipaddress.ip_address(x))))
-
-def in_ranges(ip,ranges):
-    a=ipaddress.ip_address(ip)
-    return any(a in n for n in ranges[a.version])
 
 def merge(rows,ranges):
     merged={}
@@ -207,9 +164,9 @@ def select_regional_candidates(candidates,local_alive,limit,tried_state,now=None
     for row in fresh:
         groups[row["version"]].append(row)
     selected=[]
-    # Reserve half of the sample for IPv6, even when the local GitHub runner
-    # has no IPv6 route. Regional probes may still reach it.
-    v6_target=min(limit//2,len(groups[6]))
+    # Prioritise IPv6 discovery while retaining a substantial IPv4 sample.
+    # The GitHub runner has no IPv6 route; regional probes may still reach it.
+    v6_target=min((limit*2+2)//3,len(groups[6]))
     targets={6:v6_target,4:min(limit-v6_target,len(groups[4]))}
     remaining=limit-sum(targets.values())
     if remaining:
@@ -223,16 +180,7 @@ def select_regional_candidates(candidates,local_alive,limit,tried_state,now=None
                      key=lambda x:(alive_by_ip[x["ip"]].get("latency_ms",1e9),x["ip"]))
         alive_ips={x["ip"] for x in alive}
         other=[x for x in pool if x["ip"] not in alive_ips]
-        def source_rank(row):
-            sources={str(value).lower() for value in row.get("sources",[])}
-            if "cfnew" in sources: return 0
-            if "wetest" in sources: return 1
-            return 2
-        buckets={}
-        for item in other: buckets.setdefault(source_rank(item),[]).append(item)
-        other=[]
-        for rank in sorted(buckets):
-            rng.shuffle(buckets[rank]); other.extend(buckets[rank])
+        rng.shuffle(other)
         target=targets[version]
         # Keep one third of each family for regional exploration: an IP that
         # fails from the GitHub runner may still be reachable from another POP.
