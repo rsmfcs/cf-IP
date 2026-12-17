@@ -20,6 +20,8 @@ from urllib.request import Request, urlopen
 
 import yaml
 
+from src.benchmark_learning import BENCHMARK_PREFIXES, sample_benchmark_prefixes
+
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = ROOT / "config" / "config.yaml"
 OUTPUT = ROOT / "output"
@@ -765,8 +767,9 @@ def candidate_ips(
     priority_networks: list[str] | None = None,
     priority_samples_per_network: int = 300,
     extra_candidates: list[str] | None = None,
+    benchmark_sample_ratio: float = 0.65,
 ) -> list[str]:
-    """Sample priority ranges first, then distribute the remaining budget across other ranges."""
+    """Prioritize locally benchmarked prefixes, then priority aggregates and broad BGP ranges."""
     if limit <= 0:
         return []
 
@@ -783,6 +786,11 @@ def candidate_ips(
             continue
         if address.version == 4 and address.is_global and any(address in network for network in networks if network.version == 4):
             priority_candidates.append(str(address))
+    # Local benchmark neighborhoods are the primary sampling pool. They are
+    # still constrained by the currently published Cloudflare CIDR set.
+    ratio = min(0.90, max(0.0, float(benchmark_sample_ratio)))
+    local_budget = max(0, int(limit * ratio) - len(set(priority_candidates)))
+    priority_candidates.extend(sample_benchmark_prefixes(networks, local_budget))
     regular_networks: list[ipaddress._BaseNetwork] = []
 
     for network in networks:
@@ -1544,13 +1552,19 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         scan.get("priority_ipv4_networks", []),
         int(scan.get("priority_samples_per_network", 300)),
         extra_candidates=wetest_ips + cfnew_ipv4_ips + recovery_seed_ips,
+        benchmark_sample_ratio=float(scan.get("benchmark_sample_ratio", 0.65)),
     )
     custom_seed_set = {str(ip) for ip in scan.get("custom_ipv4", [])}
     wetest_seed_set = set(wetest_ips)
     cfnew_seed_set = set(cfnew_ipv4_ips)
     recovery_seed_set = set(recovery_seed_ips).intersection(candidates)
+    local_benchmark_ips = {
+        ip for ip in candidates
+        if any(ipaddress.ip_address(ip) in prefix for prefix in BENCHMARK_PREFIXES[4])
+    }
     candidate_source_ips = {
         "cloudflare_official_ranges": set(candidates),
+        "local_benchmark_prefixes": local_benchmark_ips,
         "custom_ipv4": custom_seed_set.intersection(candidates),
         "WeTest": wetest_seed_set.intersection(candidates),
         "CFnew": cfnew_seed_set.intersection(candidates),
@@ -1586,7 +1600,7 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         region_targets,
         int(scan.get("region_candidate_multiplier", 3)),
         int(scan.get("region_fallback_candidates", 60)),
-        scan.get("priority_ipv4_networks", []),
+        list(scan.get("priority_ipv4_networks", [])) + [str(prefix) for prefix in BENCHMARK_PREFIXES[4]],
         int(scan.get("priority_region_candidates_per_network", 30)),
         list(custom_seed_set | wetest_seed_set | cfnew_seed_set | recovery_seed_set),
         int(scan.get("region_exploration_candidates", 120)),
@@ -1641,7 +1655,7 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
                     item["priority_ipv4"] = any(
                         address in ipaddress.ip_network(value, strict=False)
                         for value in scan.get("priority_ipv4_networks", [])
-                    ) or item["priority_seed"]
+                    ) or any(address in prefix for prefix in BENCHMARK_PREFIXES[4]) or item["priority_seed"]
                     results.append(item)
                 for reason, count in reasons.items():
                     failure_reasons[reason] = failure_reasons.get(reason, 0) + count
@@ -1748,6 +1762,14 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         "china_carrier_counts": china_carrier_counts,
         "china_probe_isps": ["CT", "CU", "CM"],
         "priority_ipv4": priority_network_summary,
+        "local_benchmark_prefixes": {
+            "configured": len(BENCHMARK_PREFIXES[4]),
+            "candidate_count": len(local_benchmark_ips),
+            "selected_for_retest": sum(1 for ip in selected_ips if ip in local_benchmark_ips),
+            "stability_passed": sum(1 for item in results if str(item["ip"]) in local_benchmark_ips),
+            "china_cu_cm_qualified": sum(1 for item in ranked if str(item["ip"]) in local_benchmark_ips and item.get("china_mobile_unicom_qualified")),
+            "sampling_ratio": float(scan.get("benchmark_sample_ratio", 0.65)),
+        },
         "priority_exact_seeds": priority_seed_summary,
         "domestic_gate": {
             "required_carriers": ["CU", "CM"],
