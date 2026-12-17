@@ -607,15 +607,17 @@ def run():
 
     regional,regional_meta,tested_ips=globalping_regional_scan(
         candidates,alive,tried_state,os.getenv("GLOBALPING_TOKEN","").strip())
-    from .ripe_atlas_tls import run_ipv6_tls_scan
+    from .ripe_atlas_tls import run_ipv6_tls_scan,select_atlas_candidates
     selected_v6=set(regional_meta.get("selected_ips_by_family",{}).get("6",[]))
     restricted_ips={ip for diag in regional_meta.get("prefix_diagnostics",{}).values()
                     for ip in diag.get("error_1034_ips",[])}
     candidate_diagnostics=regional_meta.get("candidate_diagnostics",{})
-    atlas_candidates=[row for row in candidates
-                      if row.get("version")==6 and row.get("ip") in selected_v6
-                      and row.get("ip") not in restricted_ips
-                      and not candidate_diagnostics.get(row["ip"],{}).get("http_200",0)]
+    atlas_candidates=select_atlas_candidates(
+        candidates,selected_v6,candidate_diagnostics,excluded_restricted_prefixes,
+        tried_state,max_candidates=6,seed=int(now.strftime("%Y%m%d")))
+    for row in atlas_candidates:
+        if row["ip"] in restricted_ips:
+            atlas_candidates.remove(row)
     ripe_atlas_meta=run_ipv6_tls_scan(
         atlas_candidates,os.getenv("RIPE_ATLAS_API_KEY","").strip(),max_candidates=6)
     for prefix,diag in regional_meta.get("prefix_diagnostics",{}).items():
