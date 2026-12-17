@@ -61,3 +61,26 @@ def test_atlas_candidate_selection_skips_1034_and_restricted_prefixes():
     diagnostics={"2606:4700::1":{"cloudflare_error_codes":{"1034":6}}}
     selected=select_atlas_candidates(candidates,set(),diagnostics,{"2606:4700::/32"}, {},max_candidates=6)
     assert [row["ip"] for row in selected]==["2606:4700::3"]
+
+def test_atlas_candidate_selection_spreads_small_budget_across_bgp_prefixes():
+    candidates=[
+        {"ip":"2606:4700::1","version":6,"bgp_prefix":"2606:4700::/32"},
+        {"ip":"2606:4700::2","version":6,"bgp_prefix":"2606:4700::/32"},
+        {"ip":"2606:4700:1::1","version":6,"bgp_prefix":"2606:4700:1::/48"},
+        {"ip":"2606:4700:2::1","version":6,"bgp_prefix":"2606:4700:2::/48"},
+        {"ip":"2606:4700:2::2","version":6,"bgp_prefix":"2606:4700:2::/48"},
+    ]
+    selected=select_atlas_candidates(candidates,set(),{},set(),{},max_candidates=3,seed=7)
+    assert len(selected)==3
+    assert len({row["bgp_prefix"] for row in selected})==3
+
+
+def test_atlas_candidate_selection_fills_remaining_slots_after_prefix_diversity():
+    candidates=[
+        {"ip":"2606:4700::1","version":6,"bgp_prefix":"2606:4700::/32"},
+        {"ip":"2606:4700::2","version":6,"bgp_prefix":"2606:4700::/32"},
+        {"ip":"2606:4700:1::1","version":6,"bgp_prefix":"2606:4700:1::/48"},
+    ]
+    selected=select_atlas_candidates(candidates,set(),{},set(),{},max_candidates=4,seed=7)
+    assert len(selected)==3
+    assert len({row["ip"] for row in selected})==3
