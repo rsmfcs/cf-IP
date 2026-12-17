@@ -276,7 +276,7 @@ def select_regional_candidates(candidates,local_alive,limit,tried_state,now=None
         # Broad BGP samples receive the rest so hints cannot crowd them out.
         chosen.extend(take_diverse(alive,local_target))
         exploration_count=target-len(chosen)
-        hint_target=min(len(hint_other),(exploration_count+2)//3)
+        hint_target=min(len(hint_other),exploration_count//3)
         chosen.extend(take_diverse(hint_other,hint_target))
         chosen.extend(take_diverse(broad_other,target-len(chosen)))
 
