@@ -303,7 +303,7 @@ def test_priority_ipv4_ranges_receive_extra_samples_and_keep_seed_ips(monkeypatc
 def test_local_benchmark_prefixes_are_primary_candidate_source(monkeypatch):
     monkeypatch.setattr(
         main, "fetch_text",
-        lambda url: "104.16.0.0/13\\n104.24.0.0/14\\n172.64.0.0/13\\n103.21.244.0/22\\n",
+        lambda url: "104.16.0.0/13\n104.24.0.0/14\n172.64.0.0/13\n103.21.244.0/22\n",
     )
     networks = main.fetch_networks(4, [])
     candidates = main.candidate_ips(
