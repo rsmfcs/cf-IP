@@ -446,8 +446,24 @@ def publish(candidates,geo,meta,regional,local_by_ip):
                     "latency_ms":probe.get("latency_ms"),"colo":probe.get("colo"),
                     "colo_region":probe.get("colo_region"),"status_code":probe.get("status_code"),
                     "probe_count":len(matches),"probe_asn":probe.get("probe_asn"),
-                    "probe_network":probe.get("probe_network"),
+                    "probe_network":probe.get("probe_network"),"bgp_prefix":row.get("bgp_prefix"),
                     "local_tls_http_ok":row.get("local_probe_ok",False),"sources":row.get("sources",[])})
+    prefix_stats={}
+    for row in rows:
+        prefix=row.get("bgp_prefix","unknown")
+        stat=prefix_stats.setdefault(prefix,{"candidate_count":0,"ipv4":0,"ipv6":0,
+                                             "local_tls_http_verified":0,"regional_verified":0,
+                                             "regions":{}})
+        stat["candidate_count"]+=1
+        stat[f"ipv{row['version']}"]+=1
+        stat["local_tls_http_verified"]+=int(bool(row.get("local_probe_ok")))
+        stat["regional_verified"]+=int(bool(row.get("regional_probes")))
+        for region in row.get("regions_reachable",[]):
+            stat["regions"][region]=stat["regions"].get(region,0)+1
+    meta["prefix_coverage"]={"prefixes_sampled":len(prefix_stats),
+                             "prefixes_with_local_success":sum(v["local_tls_http_verified"]>0 for v in prefix_stats.values()),
+                             "prefixes_with_regional_success":sum(v["regional_verified"]>0 for v in prefix_stats.values())}
+    (OUT/"prefix-stats.json").write_text(json.dumps(prefix_stats,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     (OUT/"regional-details.json").write_text(json.dumps(details,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     (OUT/"all-candidates.json").write_text(json.dumps(rows,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     (OUT/"summary.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
