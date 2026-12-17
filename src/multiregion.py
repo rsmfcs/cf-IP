@@ -284,19 +284,35 @@ def select_regional_candidates(candidates,local_alive,limit,tried_state,now=None
         selected.extend(chosen)
     return selected[:limit]
 
+def is_bgp_discovery_candidate(row):
+    """True for locally sampled addresses whose containing prefix was BGP-validated."""
+    sources=set((row or {}).get("sources",[]))
+    return bool(sources & {"bgp-as13335","local-benchmark-prefix-sample"})
+
+
 def select_regional_candidate_pairs(candidates,local_alive,limit,tried_state,regional_cache=None,now=None):
     """Select diverse candidates and assign one not-recently-tested region to each."""
     now=now or time.time()
     cutoff=14*86400
+    history=tried_state or {}
     eligible=[]
     for row in candidates:
         ip=row["ip"]
-        legacy_stamp=float((tried_state or {}).get(ip,0) or 0)
-        regions=[region for region in REGIONS
-                 if now-max(legacy_stamp,float((tried_state or {}).get(f"{ip}|{region}",0) or 0))>cutoff]
+        legacy_stamp=float(history.get(ip,0) or 0)
+        region_keys={region:f"{ip}|{region}" for region in REGIONS}
+        has_region_history=any(key in history for key in region_keys.values())
+        if has_region_history:
+            # Once region-specific history exists, a test in one region must
+            # not impose a global cooldown on the other five regions.
+            regions=[region for region,key in region_keys.items()
+                     if now-float(history.get(key,0) or 0)>cutoff]
+        else:
+            # Legacy state only recorded an IP, not its probe region. Until it
+            # ages out, conservatively treat that old attempt as global.
+            regions=REGIONS if now-legacy_stamp>cutoff else []
         if regions:
             item=dict(row)
-            item["_eligible_regions"]=regions
+            item["_eligible_regions"]=list(regions)
             eligible.append(item)
     selected=select_regional_candidates(eligible,local_alive,limit,{},now=now)
     attempts={region:0 for region in REGIONS}
@@ -767,7 +783,7 @@ def run():
         regional_cache={ip:item for ip,item in regional_cache.items()
                         if isinstance(item,dict) and item.get("probe_version")==PROBE_VERSION
                         and isinstance(item.get("candidate"),dict)
-                        and "bgp-as13335" in item["candidate"].get("sources",[])}
+                        and is_bgp_discovery_candidate(item["candidate"])}
         for item in regional_cache.values():
             matching=[]
             for probe_record in item.get("regional_probes",[]):
@@ -791,7 +807,7 @@ def run():
             old_probes=old_row.get("regional_probes") or []
             ip=old_row.get("ip")
             if (old_row.get("probe_version")!=PROBE_VERSION or not ip or not old_probes
-                    or "bgp-as13335" not in old_row.get("sources",[])): continue
+                    or not is_bgp_discovery_candidate(old_row)): continue
             old_probes=[dict(p,colo_region=COLO_TO_REGION.get(p.get("colo","")))
                         for p in old_probes
                         if COLO_TO_REGION.get(p.get("colo",""))==p.get("region")]
@@ -806,7 +822,16 @@ def run():
         pass
     for ip,item in regional_cache.items():
         if isinstance(item,dict) and item.get("tested_at"):
-            tried_state.setdefault(ip,float(item["tested_at"]))
+            stamp=float(item["tested_at"])
+            tried_state.setdefault(ip,stamp)
+            # Older cache entries stored successes by region but did not
+            # persist their timestamps in regional-probe-state.json.
+            # Seed per-region cooldowns so those successes do not become a
+            # global IP cooldown that blocks every other region.
+            for probe_record in item.get("regional_probes",[]):
+                region=probe_record.get("region")
+                if region in REGIONS:
+                    tried_state.setdefault(f"{ip}|{region}",stamp)
 
     regional,regional_meta,tested_pairs=globalping_regional_scan(
         candidates,alive,tried_state,os.getenv("GLOBALPING_TOKEN","").strip(),regional_cache)
