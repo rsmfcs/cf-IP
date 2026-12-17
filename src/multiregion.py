@@ -323,7 +323,7 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                 if country in REGION_COUNTRIES:
                     stats["probe_regions"][country]=stats["probe_regions"].get(country,0)+1
                 raw_body=str(test.get("rawBody") or test.get("body") or "")
-                colo_match=re.search(r"(?m)^colo=([A-Z]{3})\\s*$",raw_body)
+                colo_match=re.search(r"(?m)^colo=([A-Z]{3})\s*$",raw_body)
                 if colo_match: stats["with_colo"]+=1
                 if status_code!=200 or not colo_match or country not in REGION_COUNTRIES: continue
                 timings=test.get("timings") or {}
