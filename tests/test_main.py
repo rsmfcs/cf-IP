@@ -289,6 +289,7 @@ def test_priority_ipv4_ranges_receive_extra_samples_and_keep_seed_ips(monkeypatc
         samples_per_network=160,
         priority_networks=priority_ranges,
         priority_samples_per_network=300,
+        benchmark_sample_ratio=0.0,
     )
 
     assert len(candidates) <= 2048
