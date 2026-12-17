@@ -239,3 +239,19 @@ def test_regional_cache_clears_ip_after_cloudflare_edge_restriction():
     updated=update_regional_cache(cache,[ip],{}, {ip:cache[ip]["candidate"]},{},diagnostics,now=200)
     assert updated[ip]["regional_probes"]==[]
     assert updated[ip]["last_attempt_status"]=="edge_ip_restricted"
+
+def test_regional_candidate_selection_spreads_budget_across_bgp_prefixes():
+    from src.multiregion import select_regional_candidates
+    candidates=[
+        {"ip":"104.16.1.1","version":4,"bgp_prefix":"104.16.0.0/20","sources":["local-benchmark-prefix-sample"]},
+        {"ip":"104.16.1.2","version":4,"bgp_prefix":"104.16.0.0/20","sources":["local-benchmark-prefix-sample"]},
+        {"ip":"104.17.1.1","version":4,"bgp_prefix":"104.17.0.0/20","sources":["bgp-as13335"]},
+        {"ip":"104.18.1.1","version":4,"bgp_prefix":"104.18.0.0/20","sources":["bgp-as13335"]},
+    ]
+    local=[
+        {"ip":"104.16.1.1","version":4,"latency_ms":20,"ok":True},
+        {"ip":"104.16.1.2","version":4,"latency_ms":22,"ok":True},
+    ]
+    selected=select_regional_candidates(candidates,local,3,{},now=2_000_000)
+    assert len(selected)==3
+    assert len({row["bgp_prefix"] for row in selected})==3
