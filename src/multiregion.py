@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 from src.bgp_discovery import discover_prefixes
+from src.benchmark_learning import sample_benchmark_prefixes, benchmark_prefix_metadata
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/"output"/"multiregion"
@@ -14,7 +15,7 @@ REGIONS=("HK","TW","JP","KR","SG","US")
 SNI="www.cloudflare.com"; TRACE="/cdn-cgi/trace"; PORT=443
 UA="CF-IP-MultiRegion-Discovery/1.0"
 BGP_PREFIX_META={}
-POOL_SOURCE_MODEL="bgp-as13335-v3"
+POOL_SOURCE_MODEL="bgp-as13335-v4-local-benchmark-learning"
 
 def fetch(url, timeout=20):
     req=Request(url,headers={"User-Agent":UA})
@@ -557,12 +558,34 @@ def run():
             ranges[version]=[network for network in ranges[version]
                              if str(network) not in excluded_restricted_prefixes]
         BGP_PREFIX_META["prefix_health_filter"]={"excluded_restricted_prefixes":len(excluded_restricted_prefixes)}
+        benchmark_meta={}
+        benchmark_sample_count={}
         for version in (4,6):
-            for ip in sample_ranges(ranges[version],count,int(now.strftime("%Y%m%d"))+version):
+            # Reserve 15% of each address-family budget for locally observed
+            # high-quality neighborhoods; the remaining 85% stays broad BGP
+            # exploration. No sample is admitted unless covered by live AS13335 BGP.
+            family_seed=int(now.strftime("%Y%m%d"))+version
+            benchmark_limit=max(1,int(count*0.15)) if count>0 else 0
+            benchmark_ips=sample_benchmark_prefixes(ranges[version],benchmark_limit,family_seed)
+            benchmark_meta[str(version)]=benchmark_prefix_metadata(ranges[version])
+            benchmark_sample_count[str(version)]=len(benchmark_ips)
+            for ip in benchmark_ips:
+                address=ipaddress.ip_address(ip)
+                matched=max((n for n in ranges[version] if address in n),key=lambda n:n.prefixlen)
+                rows.append({"ip":ip,"source":"local-benchmark-prefix-sample",
+                             "benchmark_sample":True,"bgp_prefix":str(matched)})
+            remaining=max(0,count-len(benchmark_ips))
+            for ip in sample_ranges(ranges[version],remaining,family_seed+10000):
                 address=ipaddress.ip_address(ip)
                 matched=max((n for n in ranges[version] if address in n),key=lambda n:n.prefixlen)
                 rows.append({"ip":ip,"source":"bgp-as13335","bgp_prefix":str(matched)})
         candidates=merge(rows,ranges)
+        BGP_PREFIX_META["local_benchmark_learning"]={
+            "strategy":"15-percent-per-family-budget-from-user-observed-/24-and-/64-neighborhoods",
+            "prefix_coverage":benchmark_meta,
+            "sampled_candidates_by_family":benchmark_sample_count,
+            "qualification":"sampling hint only; all candidates still require local and regional verification",
+        }
         for item in candidates:
             for source in item["sources"]: source_counts[source]=source_counts.get(source,0)+1
         pool_generated_at=now.isoformat(timespec="seconds")
