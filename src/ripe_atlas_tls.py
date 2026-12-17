@@ -56,6 +56,25 @@ def _request(path, api_key, method="GET", payload=None, timeout=20):
         return json.loads(response.read().decode("utf-8"))
 
 
+def hostname_matches_certificate_info(info, hostname=SNI_HOST):
+    names = [value for kind, value in info.get("subjectAltName", ()) if kind == "DNS"]
+    if not names:
+        names = [
+            value
+            for rdn in info.get("subject", ())
+            for kind, value in rdn
+            if kind == "commonName"
+        ]
+    for pattern in names:
+        if pattern.lower() == hostname.lower():
+            return True
+        if pattern.startswith("*."):
+            suffix = pattern[1:].lower()
+            if hostname.lower().endswith(suffix) and hostname.count(".") == pattern.count("."):
+                return True
+    return False
+
+
 def certificate_matches_hostname(certificate, hostname=SNI_HOST):
     if not certificate:
         return False
@@ -72,8 +91,7 @@ def certificate_matches_hostname(certificate, hostname=SNI_HOST):
             handle.write(pem)
             path = handle.name
         info = ssl._ssl._test_decode_cert(path)
-        ssl.match_hostname(info, hostname)
-        return True
+        return hostname_matches_certificate_info(info, hostname)
     except Exception:
         return False
     finally:
