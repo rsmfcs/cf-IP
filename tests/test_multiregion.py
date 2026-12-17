@@ -3,10 +3,10 @@ from src.multiregion import in_ranges, merge, sample_ranges
 
 def test_official_range_gate_and_merge():
     ranges={4:[ipaddress.ip_network("104.16.0.0/13")],6:[ipaddress.ip_network("2606:4700::/32")]}
-    rows=merge([{"ip":"104.16.1.2","source":"CFnew"},{"ip":"104.16.1.2","source":"WeTest"},
-                {"ip":"8.8.8.8","source":"CFnew"},{"ip":"2606:4700::1","source":"CFnew"}],ranges)
+    rows=merge([{"ip":"104.16.1.2","source":"routeviews-bgp"},{"ip":"104.16.1.2","source":"ripe-ris-bgp"},
+                {"ip":"8.8.8.8","source":"routeviews-bgp"},{"ip":"2606:4700::1","source":"ripe-ris-bgp"}],ranges)
     assert len(rows)==2
-    assert any(set(x["sources"])=={"CFnew","WeTest"} for x in rows)
+    assert any(set(x["sources"])=={"routeviews-bgp","ripe-ris-bgp"} for x in rows)
     assert in_ranges("104.16.1.2",ranges) and not in_ranges("8.8.8.8",ranges)
 
 def test_sampling_deterministic():
