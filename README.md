@@ -5,10 +5,10 @@
 ## 自动更新
 
 - 主扫描：UTC 03:17、07:17、11:17、15:17、19:17、23:17；对应北京时间 11:17、15:17、19:17、23:17、次日 03:17、07:17，每 4 小时一次。
-- 自动补偿：Watchdog 每 15 分钟运行一次，检查 `output/summary.json` 最近一次发布；若结果已超过 4 小时 15 分钟且主工作流没有正在运行，就通过 `workflow_dispatch` 自动补跑。主扫描正常完成时，Watchdog 只做检查，不重复扫描。
+- 自动补偿：Watchdog 每 15 分钟运行一次，检查 `output/summary.json` 最近一次发布；若结果已超过 4 小时 15 分钟、主工作流没有正在运行，且最近一次失败不在 1 小时冷却期内，就通过 `workflow_dispatch` 自动补跑。主扫描正常完成时，Watchdog 只做检查，不重复扫描。
 - Watchdog 仅使用仓库自带的 `GITHUB_TOKEN` 和 `actions: write` 权限，不需要 Cloudflare、额外账号或额外密钥。
 - Cloudflare IP 网段优先从官方公开 API `https://api.cloudflare.com/client/v4/ips` 获取，并分别解析 `ipv4_cidrs`、`ipv6_cidrs`；API 暂时不可用时回退到官方 IPv4/IPv6 文本列表。之前扫描失败的直接原因是旧文本接口返回 HTTP 403，已改为官方 JSON API 优先。
-- CF-IP 主扫描与 EPG 的北京时间 02:17、08:17、14:17、20:17 错开，至少间隔 1 小时。
+- CF-IP 主扫描与 EPG 的北京时间 02:17、08:17、14:17、20:17 错开；当前主扫描时间与 EPG 任务至少间隔 1 小时。
 - 可在仓库 **Actions → Update Cloudflare IPs (IPv4 + IPv6 China verified) → Run workflow** 手动运行，输入项默认保持 `manual`。
 - 工作流先运行测试，测试通过后执行扫描并更新订阅。
 - 定时任务在默认分支 `main` 上运行；GitHub Actions 可能因排队略有延迟。
@@ -112,7 +112,7 @@ Cloudflare Anycast 的路由会随时间和地区变化。测试结果是本轮�
 
 - 目标地区：香港、台湾、日本、韩国、新加坡、美国。
 - 本地 GitHub Runner 先做 TCP、证书校验 TLS 和 `/cdn-cgi/trace` HTTP 200 初筛；GitHub Runner 没有可用 IPv6 出站路由，因此不能用本地扫描失败来判定 IPv6 地址无效。
-- 每轮区域候选预算优先分配约三分之二给 IPv6，其余给 IPv4；在 Globalping 认证可用时最多测试 20 个候选。匿名模式下保留 216 次探针额度给主订阅扫描，因此候选数会按剩余额度自动缩小，额度不足时跳过区域探测，不会抢占主扫描额度。
+- 每轮区域候选预算优先分配约三分之二给 IPv6，其余给 IPv4；认证模式下最多选择 20 个候选，每个候选只分配一个目标地区，并由两个独立探针复核。匿名模式下每轮最多选择 8 个候选。Token 模式会保留 224 次测量额度给主订阅扫描，区域扫描只能使用超出预留额度的部分；额度不足时减少候选或跳过区域探测，不会抢占主扫描额度。
 - Globalping 只提供六地区测量探针，不提供候选 IP。探针必须对候选地址取得 Cloudflare trace 的 HTTP 200，并解析出与探针地区对应的实际 `colo`，候选才进入该地区的 HTTP 验证列表。
 - Cloudflare 使用 Anycast，同一 IP 可以在不同地区被路由到不同 POP。因此同一个 IPv6 地址出现在六个地区文件中并不代表数据重复；应结合每行对应的 `colo` 判断实际边缘位置。
 - Globalping 的 IPv6 直连测量存在无有效 HTTP 状态的情况，因此增加可选 RIPE Atlas TLS 证书测量作为补充。它从六个国家中选择带有 `system-ipv6-works` 标签的 IPv6 探针，并用 `www.cloudflare.com` 作为 TLS SNI，验证返回证书的主机名。
