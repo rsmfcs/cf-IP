@@ -826,9 +826,13 @@ def candidate_ips(
             addresses = [ipaddress.ip_address(number) for number in selected]
         return [str(address) for address in addresses if address.is_global]
 
+    effective_priority_samples = (
+        priority_samples_per_network if ratio == 0.0
+        else max(1, int(limit * 0.15 / max(1, len(priority))))
+    )
     for network in priority:
         if any(network == existing for existing in networks):
-            priority_candidates.extend(sample_network(network, priority_samples_per_network))
+            priority_candidates.extend(sample_network(network, effective_priority_samples))
 
     priority_candidates = list(dict.fromkeys(priority_candidates))
     if len(priority_candidates) >= limit:
