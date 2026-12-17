@@ -36,6 +36,12 @@ def official_ranges():
     ranges,BGP_PREFIX_META=discover_prefixes()
     return ranges
 
+def in_ranges(value,ranges):
+    ip=valid_ip(value)
+    if not ip: return False
+    address=ipaddress.ip_address(ip)
+    return any(address in network for network in ranges.get(address.version,[]))
+
 def merge(rows,ranges):
     merged={}
     for row in rows:
