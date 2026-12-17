@@ -498,8 +498,16 @@ def run():
     global BGP_PREFIX_META
     now=datetime.now(timezone.utc)
     OUT.mkdir(parents=True,exist_ok=True)
+    prefix_health_path=OUT/"prefix-health.json"
+    try:
+        prefix_health=json.loads(prefix_health_path.read_text(encoding="utf-8"))
+        if not isinstance(prefix_health,dict): prefix_health={}
+    except (OSError,ValueError):
+        prefix_health={}
+    excluded_restricted_prefixes={prefix for prefix,item in prefix_health.items()
+                                  if isinstance(item,dict) and item.get("restricted")}
     pool_path=OUT/"candidate-pool.json"
-    count=int(os.getenv("MULTIREGION_SAMPLES_PER_FAMILY","300"))
+    count=int(os.getenv("MULTIREGION_SAMPLES_PER_FAMILY","1000"))
     errors={}; candidates=None; source_counts={}; pool_reused=False
     pool_generated_at=""
     try:
@@ -520,6 +528,10 @@ def run():
         pass
     if candidates is None:
         ranges=official_ranges(); rows=[]
+        for version in (4,6):
+            ranges[version]=[network for network in ranges[version]
+                             if str(network) not in excluded_restricted_prefixes]
+        BGP_PREFIX_META["prefix_health_filter"]={"excluded_restricted_prefixes":len(excluded_restricted_prefixes)}
         for version in (4,6):
             for ip in sample_ranges(ranges[version],count,int(now.strftime("%Y%m%d"))+version):
                 address=ipaddress.ip_address(ip)
@@ -611,6 +623,15 @@ def run():
 
     regional,regional_meta,tested_ips=globalping_regional_scan(
         candidates,alive,tried_state,os.getenv("GLOBALPING_TOKEN","").strip())
+    for prefix,diag in regional_meta.get("prefix_diagnostics",{}).items():
+        health=prefix_health.setdefault(prefix,{"candidate_ips":[],"error_1034_ips":[],
+                                                "error_1034_results":0,"restricted":False})
+        health["candidate_ips"]=sorted(set(health.get("candidate_ips",[]))|set(diag.get("candidate_ips",[])))
+        health["error_1034_ips"]=sorted(set(health.get("error_1034_ips",[]))|set(diag.get("error_1034_ips",[])))
+        health["error_1034_results"]=int(health.get("error_1034_results",0))+int(diag.get("error_1034_results",0))
+        health["restricted"]=len(health["error_1034_ips"])>=2
+        health["last_checked"]=datetime.now(timezone.utc).isoformat(timespec="seconds")
+    prefix_health_path.write_text(json.dumps(prefix_health,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
     for ip in tested_ips: tried_state[ip]=time.time()
     state_path.write_text(json.dumps({"version":PROBE_VERSION,"tested":tried_state},indent=2)+"\n",encoding="utf-8")
 
@@ -642,6 +663,9 @@ def run():
           "candidate_count":len(candidates),"local_tls_http_verified":len(alive),
           "local_probe_failed":len(candidates)-len(alive),"geoip_count":len(geo),
           "regional_probe":regional_meta,
+          "prefix_health":{"tracked_prefixes":len(prefix_health),
+                           "restricted_prefixes":sum(bool(v.get("restricted")) for v in prefix_health.values() if isinstance(v,dict)),
+                           "excluded_prefixes_next_pool":len(excluded_restricted_prefixes)},
           "regional_probe_cache":{"entries":len(regional_cache),
                                   "with_region_success":sum(bool(x.get("regional_probes")) for x in regional_cache.values()),
                                   "retention_days":14},
