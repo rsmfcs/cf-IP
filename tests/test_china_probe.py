@@ -520,3 +520,32 @@ def test_ipv6_small_budget_reserves_half_for_regional_discovery():
     )
     assert len(selected) == 7
     assert sum(bool(item.get("priority_focus_region")) for item in selected) == 4
+
+
+
+def test_local_benchmark_candidates_receive_primary_probe_budget():
+    from datetime import datetime, timezone
+    from src.china_probe import select_probe_targets
+
+    local = [
+        {"ip": f"104.17.61.{index}", "priority_local_benchmark": True}
+        for index in range(1, 11)
+    ]
+    focus = [
+        {"ip": f"2606:4700:1::{index}", "priority_focus_region": True,
+         "source_colos": [colo]}
+        for index, colo in enumerate(("HKG", "NRT", "SIN", "LAX"), 1)
+    ]
+    broad = [
+        {"ip": f"198.51.100.{index}"}
+        for index in range(1, 11)
+    ]
+    selected = select_probe_targets(
+        local + focus + broad, {},
+        datetime.min.replace(tzinfo=timezone.utc), 8
+    )
+    assert len(selected) == 8
+    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 6
+    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 1
+    assert sum(not item.get("priority_local_benchmark") and not item.get("priority_focus_region")
+               for item in selected) == 1
