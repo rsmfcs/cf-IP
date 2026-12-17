@@ -2,6 +2,7 @@ from src.ripe_atlas_tls import (
     build_measurement_payload,
     certificate_matches_hostname,
     run_ipv6_tls_scan,
+    hostname_matches_certificate_info,
 )
 
 
@@ -28,3 +29,11 @@ def test_ripe_atlas_tls_backend_skips_cleanly_without_api_key():
 
 def test_empty_certificate_never_counts_as_hostname_verified():
     assert certificate_matches_hostname("", "www.cloudflare.com") is False
+
+def test_certificate_hostname_matching_supports_exact_and_single_label_wildcards():
+    exact = {"subjectAltName": [("DNS", "www.cloudflare.com")]}
+    wildcard = {"subjectAltName": [("DNS", "*.cloudflare.com")]}
+    assert hostname_matches_certificate_info(exact, "www.cloudflare.com")
+    assert hostname_matches_certificate_info(wildcard, "www.cloudflare.com")
+    assert not hostname_matches_certificate_info(wildcard, "cloudflare.com")
+    assert not hostname_matches_certificate_info(wildcard, "a.b.cloudflare.com")
