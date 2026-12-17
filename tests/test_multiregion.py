@@ -92,6 +92,7 @@ def test_regional_candidate_budget_protects_primary_scan_and_caps_anonymous(monk
     assert scanner.regional_candidate_budget(224, "token") == 0
     assert scanner.regional_candidate_budget(296, "token") == 6
     assert scanner.regional_candidate_budget(191, "token") == 0
+    assert scanner.GLOBALPING_MAIN_SCAN_RESERVE == 224
     assert scanner.regional_candidate_budget(250, "anonymous") == 8
     assert scanner.regional_candidate_budget(60, "anonymous") == 5
 

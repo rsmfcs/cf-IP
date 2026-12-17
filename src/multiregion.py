@@ -351,7 +351,7 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
     metadata.update({"rate_limit_remaining":remaining,"reserved_for_main_scan":reserve,
                      "candidate_budget":budget,"probes_per_candidate":(len(REGION_COUNTRIES)*PROBES_PER_REGION),
                      "token_budget_before_fallback":token_budget_before_fallback,
-                     "budget_policy":"token quota protects 192 credits for the primary China-carrier scan; anonymous fallback is separately capped at 8 candidates"})
+                     "budget_policy":"token quota protects GLOBALPING_MAIN_SCAN_RESERVE (224 credits) for the primary China-carrier scan; anonymous fallback is separately capped at 8 candidates"})
     if budget<=0:
         metadata["reason"]="no safe Globalping quota available"
         return {},metadata,[]
