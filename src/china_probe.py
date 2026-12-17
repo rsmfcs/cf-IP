@@ -25,10 +25,10 @@ ISPS = {
 }
 KEEP_HOURS = 168  # Only accept domestic evidence from the last 7 days.
 DEFAULT_BUDGET = 24
-MIN_PROBES_PER_ISP = 1
+MIN_PROBES_PER_ISP = 2
 MAX_CHINA_RTT_MS = 300.0
 REQUIRED_SUBSCRIPTION_CARRIERS = ("CU", "CM")
-PROBES_PER_ISP = 2
+PROBES_PER_ISP = 1
 ISP_LOCATIONS = [
     {"country": "CN", "asn": 4134, "tags": ["eyeball-network"], "limit": PROBES_PER_ISP},
     {"country": "CN", "asn": 4837, "tags": ["eyeball-network"], "limit": PROBES_PER_ISP},
