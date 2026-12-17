@@ -17,6 +17,30 @@ SNI_HOST = "www.cloudflare.com"
 REGIONS = ("HK", "TW", "JP", "KR", "SG", "US")
 
 
+def select_atlas_candidates(candidates, selected_ips, candidate_diagnostics,
+                            excluded_prefixes, tried_state, max_candidates=6, seed=0):
+    selected_set=set(selected_ips or [])
+    excluded=set(excluded_prefixes or [])
+    diagnostics=candidate_diagnostics or {}
+    def eligible(row):
+        ip=row.get("ip","")
+        diag=diagnostics.get(ip,{})
+        errors=diag.get("cloudflare_error_codes",{})
+        return (row.get("version")==6 and ip and row.get("bgp_prefix") not in excluded
+                and not errors.get("1034",0) and not diag.get("http_200",0))
+    preferred=[]; fallback=[]
+    seen=set()
+    for row in candidates:
+        ip=row.get("ip")
+        if not eligible(row) or ip in seen: continue
+        seen.add(ip)
+        if ip in selected_set: preferred.append(row)
+        elif ip not in (tried_state or {}): fallback.append(row)
+    import random
+    random.Random(seed).shuffle(fallback)
+    return (preferred+fallback)[:max_candidates]
+
+
 def build_measurement_payload(target, country):
     return {
         "description": f"cf-IP independent IPv6 TLS candidate scan {target} from {country}",
