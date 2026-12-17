@@ -294,7 +294,7 @@ def select_probe_targets(
         (item for item in candidates if item.get("priority_local_benchmark")),
         key=key,
     )
-    local_quota = min(len(local), int(math.ceil(budget * 0.65)))
+    local_quota = min(len(local), (budget * 65 + 99) // 100)
     selected_local = local[:local_quota]
     used_local = {str(item.get("ip")) for item in selected_local}
     remaining = [item for item in candidates if str(item.get("ip")) not in used_local]
