@@ -166,3 +166,38 @@ def test_normalize_globalping_token_accepts_raw_or_bearer_prefixed_secret():
     from src.multiregion import normalize_globalping_token
     assert normalize_globalping_token("token-value")=="token-value"
     assert normalize_globalping_token(" Bearer token-value ")=="token-value"
+
+def test_regional_cache_preserves_successful_regions_after_empty_recheck():
+    from src.multiregion import update_regional_cache
+    ip="2606:4700::1"
+    cache={ip:{"candidate":{"ip":ip,"version":6,"sources":["bgp-as13335"]},
+               "regional_probes":[{"region":"HK","colo":"HKG"},{"region":"TW","colo":"TPE"}],
+               "geo_country":"","probe_version":"https-trace-v4","tested_at":100}}
+    updated=update_regional_cache(cache,[ip],{}, {ip:cache[ip]["candidate"]},{},{},now=200)
+    assert {x["region"] for x in updated[ip]["regional_probes"]}=={"HK","TW"}
+    assert updated[ip]["last_attempt_status"]=="no_new_success"
+
+
+def test_regional_cache_replaces_only_regions_with_new_success():
+    from src.multiregion import update_regional_cache
+    ip="2606:4700::2"
+    cache={ip:{"candidate":{"ip":ip,"version":6},"regional_probes":[
+        {"region":"HK","colo":"HKG","latency_ms":20},
+        {"region":"TW","colo":"TPE","latency_ms":25}],
+        "probe_version":"https-trace-v4","tested_at":100}}
+    updated=update_regional_cache(cache,[ip],{ip:[{"region":"HK","colo":"HKG","latency_ms":12}]},
+                                  {ip:cache[ip]["candidate"]},{},{},now=200)
+    by_region={x["region"]:x for x in updated[ip]["regional_probes"]}
+    assert by_region["HK"]["latency_ms"]==12
+    assert by_region["TW"]["latency_ms"]==25
+
+
+def test_regional_cache_clears_ip_after_cloudflare_edge_restriction():
+    from src.multiregion import update_regional_cache
+    ip="2606:4700::3"
+    cache={ip:{"candidate":{"ip":ip,"version":6},"regional_probes":[{"region":"HK","colo":"HKG"}],
+               "probe_version":"https-trace-v4","tested_at":100}}
+    diagnostics={ip:{"cloudflare_error_codes":{"1034":6}}}
+    updated=update_regional_cache(cache,[ip],{}, {ip:cache[ip]["candidate"]},{},diagnostics,now=200)
+    assert updated[ip]["regional_probes"]==[]
+    assert updated[ip]["last_attempt_status"]=="edge_ip_restricted"
