@@ -290,6 +290,8 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
     family_stats={version:{"results":0,"http_200":0,"http_other":0,"with_colo":0,"matching_colo":0,
                            "status_codes":{},"probe_regions":{},"errors":{},"cloudflare_error_codes":{},"samples_by_status":{}}
                   for version in (4,6)}
+    candidate_stats={row["ip"]:{"results":0,"http_200":0,"status_codes":{},"cloudflare_error_codes":{}}
+                      for row in selected}
     for row in selected:
         body={"type":"http","target":row["ip"],
               "locations":[{"country":country,"limit":PROBES_PER_REGION} for country in REGION_COUNTRIES],
@@ -325,14 +327,19 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                 test=item.get("result") or {}
                 country=str(probe.get("country") or "").upper()
                 stats=family_stats[row["version"]]
+                target_stats=candidate_stats[row["ip"]]
                 stats["results"]+=1
+                target_stats["results"]+=1
                 try: status_code=int(test.get("statusCode") or 0)
                 except (TypeError,ValueError): status_code=0
                 code_key=str(status_code)
                 stats["status_codes"][code_key]=stats["status_codes"].get(code_key,0)+1
+                target_stats["status_codes"][code_key]=target_stats["status_codes"].get(code_key,0)+1
                 error_text=str(test.get("error") or item.get("error") or "")
                 if error_text: stats["errors"][error_text]=stats["errors"].get(error_text,0)+1
-                if status_code==200: stats["http_200"]+=1
+                if status_code==200:
+                    stats["http_200"]+=1
+                    target_stats["http_200"]+=1
                 else: stats["http_other"]+=1
                 if country in REGION_COUNTRIES:
                     stats["probe_regions"][country]=stats["probe_regions"].get(country,0)+1
@@ -341,6 +348,7 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                 if error_match:
                     error_code=error_match.group(1)
                     stats["cloudflare_error_codes"][error_code]=stats["cloudflare_error_codes"].get(error_code,0)+1
+                    target_stats["cloudflare_error_codes"][error_code]=target_stats["cloudflare_error_codes"].get(error_code,0)+1
                 samples=stats["samples_by_status"].setdefault(code_key,[])
                 if len(samples)<4:
                     samples.append({"country":country,"probe_asn":probe.get("asn"),
@@ -371,12 +379,30 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
     verified_by_family={4:0,6:0}
     for row in selected:
         if regional.get(row["ip"]): verified_by_family[row["version"]]+=1
+    prefix_diagnostics={}
+    for row in selected:
+        prefix=row.get("bgp_prefix","unknown")
+        diag=prefix_diagnostics.setdefault(prefix,{"candidate_ips":[],"error_1034_ips":[],
+                                                   "results":0,"http_200":0,"error_1034_results":0,
+                                                   "verified_ips":0})
+        diag["candidate_ips"].append(row["ip"])
+        target_stats=candidate_stats[row["ip"]]
+        diag["results"]+=target_stats["results"]
+        diag["http_200"]+=target_stats["http_200"]
+        diag["error_1034_results"]+=target_stats["cloudflare_error_codes"].get("1034",0)
+        if target_stats["cloudflare_error_codes"].get("1034",0):
+            diag["error_1034_ips"].append(row["ip"])
+        if regional.get(row["ip"]): diag["verified_ips"]+=1
+    for diag in prefix_diagnostics.values():
+        diag["candidate_ips"]=sorted(set(diag["candidate_ips"]))
+        diag["error_1034_ips"]=sorted(set(diag["error_1034_ips"]))
     metadata.update({"enabled":True,"created":len(pending),"tested":len(tested),
                      "selected":len(selected),"selected_by_family":selected_by_family,
                      "selected_ips_by_family":{str(v):[x["ip"] for x in selected if x["version"]==v] for v in (4,6)},
                      "verified_ips":sum(bool(v) for v in regional.values()),
                      "verified_by_family":verified_by_family,
                      "family_diagnostics":family_stats,
+                     "prefix_diagnostics":prefix_diagnostics,
                      "failures":dict(list(failures.items())[:30])})
     return regional,metadata,tested
 
