@@ -25,7 +25,7 @@ ISPS = {
 }
 KEEP_HOURS = 168  # Only accept domestic evidence from the last 7 days.
 DEFAULT_BUDGET = 24
-MIN_PROBES_PER_ISP = 2
+MIN_PROBES_PER_ISP = 1
 MAX_CHINA_RTT_MS = 300.0
 REQUIRED_SUBSCRIPTION_CARRIERS = ("CU", "CM")
 PROBES_PER_ISP = 2
@@ -35,10 +35,10 @@ ISP_LOCATIONS = [
     {"country": "CN", "asn": 9808, "tags": ["eyeball-network"], "limit": PROBES_PER_ISP},
 ]
 GLOBALPING_CREDITS_PER_IP = PROBES_PER_ISP * len(ISP_LOCATIONS)
-GLOBALPING_SAFETY_RESERVE_CREDITS = 1  # Leave one credit unused, but allow a final complete six-probe IPv6 check.
-# IPv4 runs first. Reserve up to six IPv6 measurements only when quota permits,
-# while always allowing one IPv4 measurement whenever the quota can afford it.
-IPV6_RESERVED_MEASUREMENTS = 6
+GLOBALPING_SAFETY_RESERVE_CREDITS = 1  # Leave one credit unused.
+# IPv4 runs first. Reserve at most two IPv6 measurements so low shared quota
+# cannot starve IPv4; carrier evidence accumulates across runs.
+IPV6_RESERVED_MEASUREMENTS = 2
 IPV6_RESERVED_CREDITS = IPV6_RESERVED_MEASUREMENTS * GLOBALPING_CREDITS_PER_IP
 
 
@@ -288,17 +288,24 @@ def select_probe_targets(
         return []
     key = lambda item: _probe_target_sort_key(item, last_tested, oldest)
 
-    # Local benchmark prefixes receive the primary share of scarce domestic
-    # verification slots. These are still candidates only; no gate is bypassed.
+    # Exact user/source seeds get a dedicated share; locally measured prefix
+    # neighborhoods get the next share. Evidence still requires independent
+    # carrier probes and the normal qualification gate.
+    seeds = sorted((item for item in candidates if item.get("priority_seed")), key=key)
+    seed_quota = min(len(seeds), max(1, (budget + 3) // 4))
+    selected_seeds = seeds[:seed_quota]
+    used_seed = {str(item.get("ip")) for item in selected_seeds}
+    after_seeds = [item for item in candidates if str(item.get("ip")) not in used_seed]
     local = sorted(
-        (item for item in candidates if item.get("priority_local_benchmark")),
+        (item for item in after_seeds if item.get("priority_local_benchmark")),
         key=key,
     )
-    local_quota = min(len(local), (budget * 65 + 99) // 100)
+    remaining_after_seeds = budget - len(selected_seeds)
+    local_quota = min(len(local), (remaining_after_seeds * 65 + 99) // 100)
     selected_local = local[:local_quota]
-    used_local = {str(item.get("ip")) for item in selected_local}
+    used_local = used_seed | {str(item.get("ip")) for item in selected_local}
     remaining = [item for item in candidates if str(item.get("ip")) not in used_local]
-    remaining_budget = budget - len(selected_local)
+    remaining_budget = budget - len(selected_seeds) - len(selected_local)
 
     focus = sorted(
         (item for item in remaining if item.get("priority_focus_region")),
@@ -364,7 +371,7 @@ def select_probe_targets(
     if len(selected_general) < general_quota:
         selected_priority.extend(priority[priority_quota:priority_quota + general_quota - len(selected_general)])
 
-    selected = selected_local + selected_focus + selected_priority + selected_general
+    selected = selected_seeds + selected_local + selected_focus + selected_priority + selected_general
     if len(selected) < budget:
         used = {str(item.get("ip")) for item in selected}
         remainder = sorted(
@@ -478,7 +485,8 @@ def probe_and_rank(
         for candidate in window:
             candidate["china_probe_selected_this_run"] = str(candidate.get("ip")) in selected_ids
             candidate["china_probe_selection_reason"] = (
-                "local_benchmark" if candidate.get("priority_local_benchmark") and candidate["china_probe_selected_this_run"]
+                "exact_seed" if candidate.get("priority_seed") and candidate["china_probe_selected_this_run"]
+                else "local_benchmark" if candidate.get("priority_local_benchmark") and candidate["china_probe_selected_this_run"]
                 else "focus_region" if candidate.get("priority_focus_region") and candidate["china_probe_selected_this_run"]
                 else "regional_history" if candidate.get("priority_edge_region") and candidate["china_probe_selected_this_run"]
                 else "history_refresh" if candidate.get("priority_history") and candidate["china_probe_selected_this_run"]
