@@ -113,6 +113,7 @@ Cloudflare Anycast 的路由会随时间和地区变化。测试结果是本轮�
 - Globalping 的 IPv6 直连测量存在无有效 HTTP 状态的情况，因此增加可选 RIPE Atlas TLS 证书测量作为补充。它从六个国家中选择带有 `system-ipv6-works` 标签的 IPv6 探针，并用 `www.cloudflare.com` 作为 TLS SNI，验证返回证书的主机名。
 - RIPE Atlas 结果只代表 TLS 证书握手通过，不等于 HTTP 200、WebSocket 成功或中国运营商线路合格。它单独写入 `ripe-atlas-ipv6-tls.json` 和 `*-ipv6-tls-only.txt`，绝不混入 HTTP 200 的正式地区列表。
 - 若要启用 RIPE Atlas 补充探测，在仓库 **Settings → Secrets and variables → Actions** 添加名为 `RIPE_ATLAS_API_KEY` 的仓库 Secret；该 Key 需要有创建测量权限。未配置时功能会安全跳过，不影响 BGP/Globalping 主流程。API Key 不会写入日志或输出文件。
+- Globalping API 按探针次数计量：未认证每小时 250 次，认证用户每小时 500 次；一次探针测试计为一次额度。当前工作流检测到 `GLOBALPING_API_TOKEN` 认证失败时会回退匿名模式，并保留 216 次额度给主订阅扫描，因此独立引擎每轮最多只用剩余额度；如果要恢复较高发现速度，请在 Globalping Dashboard 重新生成 Token，并更新仓库 Secret `GLOBALPING_API_TOKEN`。Secret 可以填写原始 Token，也可以带 `Bearer ` 前缀，程序会自动规范化。不要把 Token 粘贴到聊天或提交到仓库。
 
 ### 输出文件
 
