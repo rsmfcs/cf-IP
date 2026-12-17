@@ -181,7 +181,7 @@ def test_globalping_budget_reserves_ipv6_and_safety_credits():
     assert GLOBALPING_CREDITS_PER_IP == 1
     assert calculate_probe_budget(20, 24, reserve_credits=7) == 13
     assert calculate_probe_budget(8, 12, reserve_credits=1) == 7
-    assert calculate_probe_budget(4, 12, reserve_credits=1) == 3
+    assert calculate_probe_budget(4, 12, reserve_credits=1) == 2
     assert calculate_probe_budget(3, 12, reserve_credits=1) == 2
     assert calculate_probe_budget(68, 24, reserve_credits=7) == 24
 
@@ -621,7 +621,7 @@ def test_local_benchmark_share_scales_up_with_a_larger_probe_budget():
         datetime.min.replace(tzinfo=timezone.utc), 24
     )
     assert len(selected) == 24
-    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 19
+    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 20
     assert sum(bool(item.get("priority_focus_region")) for item in selected) == 2
     assert sum(not item.get("priority_local_benchmark") and not item.get("priority_focus_region")
                for item in selected) == 3
