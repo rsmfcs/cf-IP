@@ -295,7 +295,7 @@ def collect_ipv6_candidates(
     # The user's measured /64 neighborhoods are a primary IPv6 discovery pool,
     # not trusted results. Only sample neighborhoods covered by official CF
     # prefixes, then subject every address to the normal China carrier gates.
-    local_budget = min(MAX_IPV6_CANDIDATES, int(MAX_IPV6_CANDIDATES * 0.65))
+    local_budget = min(MAX_IPV6_CANDIDATES, int(MAX_IPV6_CANDIDATES * 0.80))
     local_samples = sample_benchmark_prefixes(networks, local_budget, seed=20261217)
     for ip in local_samples:
         candidates.append({"ip": ip, "source": "local-benchmark-prefix-sample",
@@ -342,7 +342,7 @@ def collect_ipv6_candidates(
         "local_benchmark_prefixes_configured": len(BENCHMARK_PREFIXES[6]),
         "local_benchmark_samples_generated": len(local_samples),
         "local_benchmark_candidates_retained": sum(1 for row in result if "local-benchmark-prefix-sample" in row["source"]),
-        "local_benchmark_sampling_ratio": 0.65,
+        "local_benchmark_sampling_ratio": 0.80,
         "quality_status": "source_candidate_unverified",
         "note": "All source IPs are unverified candidates. Only fresh/recent China Unicom + Mobile Globalping evidence meeting the existing two-probe and 300ms rules can enter the dual-carrier subscription.",
     }

@@ -55,7 +55,7 @@
 ## 检测与数据说明
 
 - IPv4：从 Cloudflare 官方 IPv4 网段采样；`104.16.0.0/13`、`104.24.0.0/14`、`172.64.0.0/13` 三个优先网段每段抽样 300 个，其余网段继续常规抽样，全部受 `max_candidates_per_family` 总候选上限约束。通过 TCP/TLS/HTTP 初筛后，每个优先网段最多保留 30 个候选进入稳定性复测，并保留通过初筛的 8 个精确种子地址；`custom_ipv4` 中 8 个 CFData-WEB 地址仍须通过全部筛选。精确种子在国内探测队列中获得独立优先名额，本地测速前缀获得下一优先级，剩余名额用于地区候选和广泛探索。下载测速只参与评分，不替代国内线路验证。Globalping 每个 IP 每轮只选择一家运营商的 1 个探针（1 credit），按联通、移动优先补齐证据，随后补充电信；不同探针的证据跨轮累计。正式合格门槛不变：联通、移动各至少 2 个不同大陆探针成功，TCP RTT 中位数不超过 300 ms，电信仍是额外加分项。该调度将单个候选每轮的测量成本从 3 credits 降至 1 credit，使低余额时能验证更多不同候选，但单个 IP 需要跨多轮逐步补齐运营商证据。IPv4 优先使用额度，最多为 IPv6 预留 2 个单探针测量名额及 1 credit 安全余量；额度不足或额度查询失败时不绕过验证门槛，只使用 7 天内有效的历史探测记录。
-- IPv6：汇总 HostMonit、WeTest、4ce、联通 Termux、BestCFip、CMLiu 和上轮已通过 CU+CM 的历史地址；每个来源独立失败隔离、去重，并通过 Cloudflare 官方 IPv6 CIDR 清单校验。HostMonit 的 NETCUP 欧洲节点数据排除。候选最多保留 500 个，历史合格地址优先进入复测队列，同时保留新来源探索名额。所有候选仍需通过 Globalping 国内 IPv6 探测；历史资格和来源运营商标签均不绕过本轮/7天有效期的双网准入规则。
+- IPv6：以用户本地测速提供的 13 个 `/64` 邻域作为主候选池，占 500 个候选上限的 80%（最多采样 400 个地址）；本地候选和已通过 CU+CM 的历史地址会越过 GeoIP 单国家 Top-N 截断，避免因 GeoIP 将 Anycast 地址误标到同一国家而丢失。HostMonit、WeTest、4ce、联通 Termux、BestCFip、CMLiu 等外部来源仅作补充，仍须通过 Cloudflare 官方 IPv6 CIDR 清单校验。IPv6 国内探测预算在 Globalping 额度充足时由每轮 12 次提高至最多 16 次，优先验证本地网段候选；移动、联通仍各要求至少 2 个不同大陆探针成功且 TCP RTT 中位数不超过 300 ms，历史资格和来源运营商标签均不绕过准入规则。
 - GeoIP 仅用于订阅中的地区文字标注，不代表每位用户实际连接到的 Cloudflare 边缘机房。
 - Globalping 每轮探针分配受公共额度、Token 额度和探针在线情况影响；不满足验证门槛时宁可不发布。
 
@@ -118,7 +118,7 @@ Cloudflare Anycast 的路由会随时间和地区变化。测试结果是本轮�
 - Globalping 的 IPv6 直连测量存在无有效 HTTP 状态的情况，因此增加可选 RIPE Atlas TLS 证书测量作为补充。它从六个国家中选择带有 `system-ipv6-works` 标签的 IPv6 探针，并用 `www.cloudflare.com` 作为 TLS SNI，验证返回证书的主机名。
 - RIPE Atlas 结果只代表 TLS 证书握手通过，不等于 HTTP 200、WebSocket 成功或中国运营商线路合格。它单独写入 `ripe-atlas-ipv6-tls.json` 和 `*-ipv6-tls-only.txt`，绝不混入 HTTP 200 的正式地区列表。
 - 若要启用 RIPE Atlas 补充探测，在仓库 **Settings → Secrets and variables → Actions** 添加名为 `RIPE_ATLAS_API_KEY` 的仓库 Secret；该 Key 需要有创建测量权限。未配置时功能会安全跳过，不影响 BGP/Globalping 主流程。API Key 不会写入日志或输出文件。
-- Globalping API 按实际探针测量次数计量：Globalping 额度受账户认证状态、实时剩余额度和探针可用性影响；一次探针测量会消耗额度。程序会先查询实际剩余额度，再按保留额度动态计算本轮预算。当前工作流检测到 `GLOBALPING_API_TOKEN` 不可用或认证额度不足时会按安全策略回退匿名模式，并保留 224 次额度给主订阅扫描，因此独立引擎每轮最多只用剩余额度；如果要恢复较高发现速度，请在 Globalping Dashboard 重新生成 Token，并更新仓库 Secret `GLOBALPING_API_TOKEN`。Secret 可以填写原始 Token，也可以带 `Bearer ` 前缀，程序会自动规范化。不要把 Token 粘贴到聊天或提交到仓库。
+- Globalping API 按实际探针测量次数计量：Globalping 额度受账户认证状态、实时剩余额度和探针可用性影响；一次探针测量会消耗额度。程序会先查询实际剩余额度，再按保留额度动态计算本轮预算。当前工作流检测到 `GLOBALPING_API_TOKEN` 不可用或认证额度不足时会按安全策略回退匿名模式，并保留 48 次额度给主订阅扫描，因此独立引擎每轮最多只用剩余额度；如果要恢复较高发现速度，请在 Globalping Dashboard 重新生成 Token，并更新仓库 Secret `GLOBALPING_API_TOKEN`。Secret 可以填写原始 Token，也可以带 `Bearer ` 前缀，程序会自动规范化。不要把 Token 粘贴到聊天或提交到仓库。
 
 ### 输出文件
 
@@ -147,6 +147,6 @@ Cloudflare Anycast 的路由会随时间和地区变化。测试结果是本轮�
 - **候选数、HTTP 可达数、地区成功记录数、独立 IP 数和订阅文件累计条目数是不同指标**，不能互相替代。`reachable_by_region` 是本轮地区探测成功记录；`region_counts` 是缓存汇总；只有本轮 `verified_ips` 才表示本轮至少通过一个目标地区验证的独立 IP 数。
 - **Cloudflare Anycast**：IP 的 GeoIP 国家不代表实际边缘 POP。地区归属以探针实际请求返回的 Cloudflare `colo` 为依据；同一 IP 在不同地区探针下可能被路由到不同 POP。
 - **IPv6 证据等级**：本地 Runner 没有可用 IPv6 出站路由时，本地失败不能证明候选 IPv6 不可用。Globalping HTTP 200 与 RIPE Atlas TLS 证书匹配是不同等级的证据；Atlas TLS-only 结果不会进入 HTTP 200 列表或正式运营商订阅。
-- **额度保护**：多地区引擎在 Token 模式下保留 224 次 Globalping 测量额度给主订阅扫描；每个地区候选使用两个探针。额度不足时减少候选或跳过探测，不降低主订阅准入门槛。
+- **额度保护**：多地区引擎在 Token 模式下保留 48 次 Globalping 测量额度给主订阅扫描；每个地区候选使用两个探针。额度不足时减少候选或跳过探测，不降低主订阅准入门槛。
 - **自动补跑**：Watchdog 的 4 小时 15 分钟是触发检查门槛，不代表每次检查都会启动扫描。只在结果过期、没有主扫描运行、且不处于失败冷却期时才派发补跑。
 - **尚未实现的完全自有基础设施**：BGP 路由数据仍来自 RouteViews/RIPE RIS，地区测量仍依赖 Globalping（可选 RIPE Atlas）。项目自行生成候选 IP，但尚未自建全球 BGP Collector 和六地区测量探针。因此“独立发现”不等于完全脱离外部路由/测量基础设施。

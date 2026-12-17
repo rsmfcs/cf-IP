@@ -551,6 +551,30 @@ def test_country_top_candidates_preserves_historical_and_focus_ipv6_candidates()
 
 
 
+def test_country_top_candidates_preserves_local_ipv6_benchmark_candidates():
+    ordinary = [
+        {"ip": f"2606:4700:1::{index}", "country_code": "CA",
+         "score": 100 - index, "source": [], "source_colos": []}
+        for index in range(1, 5)
+    ]
+    local = {
+        "ip": "2606:4700:2::1", "country_code": "CA", "score": 0,
+        "source": ["local-benchmark-prefix-sample"], "source_colos": [],
+    }
+    historical = {
+        "ip": "2606:4700:3::1", "country_code": "CA", "score": 1,
+        "source": ["previously_qualified"], "source_colos": [],
+    }
+
+    selected = main.select_country_top_candidates(
+        ordinary + [local, historical], per_country_limit=1
+    )
+    selected_ips = {item["ip"] for item in selected}
+    assert local["ip"] in selected_ips
+    assert historical["ip"] in selected_ips
+    assert ordinary[0]["ip"] in selected_ips
+
+
 def test_country_top_candidates_preserves_taiwan_and_korea_source_hints():
     candidates = [
         {
