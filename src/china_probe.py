@@ -34,7 +34,14 @@ ISP_LOCATIONS = [
     {"country": "CN", "asn": 4837, "tags": ["eyeball-network"], "limit": PROBES_PER_ISP},
     {"country": "CN", "asn": 9808, "tags": ["eyeball-network"], "limit": PROBES_PER_ISP},
 ]
-GLOBALPING_CREDITS_PER_IP = PROBES_PER_ISP * len(ISP_LOCATIONS)
+# One Globalping measurement now probes one carrier for one IP. Carrier evidence
+# is accumulated across scheduled runs, reducing the per-IP cost from 3 to 1.
+GLOBALPING_CREDITS_PER_IP = 1
+ISP_LOCATION_BY_CARRIER = {
+    "CT": ISP_LOCATIONS[0],
+    "CU": ISP_LOCATIONS[1],
+    "CM": ISP_LOCATIONS[2],
+}
 GLOBALPING_SAFETY_RESERVE_CREDITS = 1  # Leave one credit unused.
 # IPv4 runs first. Reserve at most two IPv6 measurements so low shared quota
 # cannot starve IPv4; carrier evidence accumulates across runs.
@@ -255,6 +262,33 @@ def _carrier_status(samples: list[dict]) -> dict:
             and median_rtt <= MAX_CHINA_RTT_MS
         ),
     }
+
+
+def _next_carrier_to_probe(ip: str, records: list[dict]) -> str:
+    """Choose one carrier measurement, filling the CU+CM gate before CT bonus.
+
+    Each IP consumes one Globalping credit per run. Distinct successful probe
+    evidence is accumulated over runs; the qualification threshold is unchanged.
+    """
+    rows = [row for row in records if str(row.get("ip") or "") == ip]
+    counts: dict[str, int] = {}
+    for isp in ("CU", "CM", "CT"):
+        latest_by_probe: dict[str, dict] = {}
+        for row in sorted(rows, key=lambda x: str(x.get("at") or ""), reverse=True):
+            if str(row.get("isp") or "") != isp:
+                continue
+            key = str(row.get("probe_key") or "legacy-single-probe")
+            latest_by_probe.setdefault(key, row)
+        counts[isp] = sum(
+            1 for row in latest_by_probe.values()
+            if row.get("ok") and row.get("rtt_ms") is not None
+        )
+    for isp in ("CU", "CM"):
+        if counts[isp] < MIN_PROBES_PER_ISP:
+            return isp
+    if counts["CT"] < MIN_PROBES_PER_ISP:
+        return "CT"
+    return min(("CU", "CM"), key=lambda isp: (counts[isp], ("CU", "CM").index(isp)))
 
 
 def is_mobile_unicom_qualified(carrier_qualified: dict[str, bool] | None) -> bool:
@@ -484,6 +518,10 @@ def probe_and_rank(
         selected_ids = {str(item.get("ip")) for item in targets}
         for candidate in window:
             candidate["china_probe_selected_this_run"] = str(candidate.get("ip")) in selected_ids
+            candidate["china_probe_carrier_selected_this_run"] = (
+                _next_carrier_to_probe(str(candidate.get("ip")), records)
+                if candidate["china_probe_selected_this_run"] else ""
+            )
             candidate["china_probe_selection_reason"] = (
                 "exact_seed" if candidate.get("priority_seed") and candidate["china_probe_selected_this_run"]
                 else "local_benchmark" if candidate.get("priority_local_benchmark") and candidate["china_probe_selected_this_run"]
@@ -494,32 +532,32 @@ def probe_and_rank(
                 else ""
             )
         cursor = int(history.get("cursor") or 0)
-        sticky: str | None = None
         fresh = []
+        selected_carriers: dict[str, int] = {}
         for target in targets:
             ip = str(target["ip"])
             try:
-                created = _create_measurement(ip, sticky or ISP_LOCATIONS)
-                if not created.get("id") and sticky and created.get("status") == 422:
-                    sticky = None
-                    created = _create_measurement(ip, ISP_LOCATIONS)
+                carrier = _next_carrier_to_probe(ip, records)
+                location = ISP_LOCATION_BY_CARRIER[carrier]
+                created = _create_measurement(ip, [location])
                 measurement_id = created.get("id")
                 if not measurement_id:
-                    print(f"China probe create failed for {ip}: {created}")
+                    print(f"China probe create failed for {ip} ({carrier}): {created}")
                     continue
-                if sticky is None and int(created.get("probesCount") or 0) >= (PROBES_PER_ISP * 3):
-                    sticky = str(measurement_id)
                 measured = _wait_measurement(str(measurement_id))
                 if not measured:
-                    print(f"China probe timed out for {ip}")
+                    print(f"China probe timed out for {ip} ({carrier})")
                     continue
+                parsed_count = 0
                 for raw in measured.get("results") or []:
                     parsed = _parse_probe_result(raw)
                     if parsed:
                         fresh.append({
                             "ip": ip, **parsed, "at": now.isoformat(timespec="seconds")
                         })
-                print(f"China probe {ip}: {sum(1 for x in fresh if x['ip'] == ip)} carrier results")
+                        parsed_count += 1
+                selected_carriers[carrier] = selected_carriers.get(carrier, 0) + 1
+                print(f"China probe {ip}: requested={carrier}; parsed={parsed_count}")
             except (OSError, ValueError, TypeError, HTTPError, URLError) as exc:
                 print(f"China probe failed for {ip}: {type(exc).__name__}: {exc}")
                 if isinstance(exc, HTTPError) and exc.code == 429:
@@ -527,6 +565,7 @@ def probe_and_rank(
         records = (fresh + records)[:6000]
         history["cursor"] = cursor + len(targets)
         selected_focus_count = sum(1 for item in targets if item.get("priority_focus_region"))
+        print(f"China probe carrier allocation: {json.dumps(selected_carriers, sort_keys=True)}")
         history["region_cursor"] = (
             region_cursor + max(1, selected_focus_count)
         ) % len(FOCUS_REGION_GROUPS)
