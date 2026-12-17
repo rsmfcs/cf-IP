@@ -291,8 +291,9 @@ def select_regional_candidate_pairs(candidates,local_alive,limit,tried_state,reg
     eligible=[]
     for row in candidates:
         ip=row["ip"]
+        legacy_stamp=float((tried_state or {}).get(ip,0) or 0)
         regions=[region for region in REGIONS
-                 if now-float((tried_state or {}).get(f"{ip}|{region}",0) or 0)>cutoff]
+                 if now-max(legacy_stamp,float((tried_state or {}).get(f"{ip}|{region}",0) or 0))>cutoff]
         if regions:
             item=dict(row)
             item["_eligible_regions"]=regions
@@ -321,7 +322,8 @@ def select_regional_candidate_pairs(candidates,local_alive,limit,tried_state,reg
 
 def update_regional_cache(cache,tested_ips,regional,candidates_by_ip,geo,candidate_diagnostics,now=None):
     now=now or time.time()
-    for ip in tested_ips:
+    for tested_key in tested_ips:
+        ip,_,tested_region=str(tested_key).partition("|")
         previous=cache.get(ip) if isinstance(cache.get(ip),dict) else {}
         old_probes=previous.get("regional_probes",[])
         new_probes=regional.get(ip,[])
