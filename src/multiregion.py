@@ -42,6 +42,26 @@ def in_ranges(value,ranges):
     address=ipaddress.ip_address(ip)
     return any(address in network for network in ranges.get(address.version,[]))
 
+def sample_ranges(networks,count,seed):
+    rng=random.Random(seed); nets=[]
+    for n in networks:
+        usable=max(0,n.num_addresses-(2 if n.version==4 and n.prefixlen<31 else 0))
+        if usable: nets.append(n)
+    if not nets or count<=0: return []
+    # Spread samples across announced prefixes instead of letting huge aggregates
+    # dominate the pool solely because they contain more addresses.
+    first=rng.sample(nets,min(count,len(nets)))
+    result=set()
+    for n in first:
+        offset=rng.randint(1,n.num_addresses-2) if n.version==4 and n.prefixlen<31 else rng.randrange(n.num_addresses)
+        result.add(str(n.network_address+offset))
+    tries=0
+    while len(result)<count and tries<count*40:
+        tries+=1; n=rng.choice(nets)
+        offset=rng.randint(1,n.num_addresses-2) if n.version==4 and n.prefixlen<31 else rng.randrange(n.num_addresses)
+        result.add(str(n.network_address+offset))
+    return sorted(result,key=lambda x:(ipaddress.ip_address(x).version,int(ipaddress.ip_address(x))))
+
 def merge(rows,ranges):
     merged={}
     for row in rows:
