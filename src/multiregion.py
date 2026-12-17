@@ -337,7 +337,7 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                 if country in REGION_COUNTRIES:
                     stats["probe_regions"][country]=stats["probe_regions"].get(country,0)+1
                 raw_body=str(test.get("rawBody") or test.get("body") or "")
-                error_match=re.search(r"error code:\\s*(\\d+)",raw_body,re.I)
+                error_match=re.search(r"error code:\s*(\d+)",raw_body,re.I)
                 if error_match:
                     error_code=error_match.group(1)
                     stats["cloudflare_error_codes"][error_code]=stats["cloudflare_error_codes"].get(error_code,0)+1
