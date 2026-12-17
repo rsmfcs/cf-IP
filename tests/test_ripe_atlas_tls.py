@@ -59,5 +59,5 @@ def test_atlas_candidate_selection_skips_1034_and_restricted_prefixes():
         {"ip":"2606:4700::3","version":6,"bgp_prefix":"2606:4700:1::/48"},
     ]
     diagnostics={"2606:4700::1":{"cloudflare_error_codes":{"1034":6}}}
-    selected=select_atlas_candidates(candidates,set(),diagnostics,{"2606:4700::2"}, {},max_candidates=6)
+    selected=select_atlas_candidates(candidates,set(),diagnostics,{"2606:4700::/32"}, {},max_candidates=6)
     assert [row["ip"] for row in selected]==["2606:4700::3"]
