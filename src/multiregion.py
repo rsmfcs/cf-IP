@@ -454,7 +454,8 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token,regional_c
         for version in (4,6)
     }
     pending=[]; failures={}
-    family_stats={version:{"results":0,"http_200":0,"http_other":0,"with_colo":0,"matching_colo":0,
+    family_stats={version:{"results":0,"http_200":0,"http_other":0,"with_colo":0,
+                            "http_200_with_colo":0,"colo_region_match":0,
                            "status_codes":{},"probe_regions":{},"errors":{},"cloudflare_error_codes":{},"samples_by_status":{}}
                   for version in (4,6)}
     candidate_stats={row["ip"]:{"results":0,"http_200":0,"status_codes":{},"cloudflare_error_codes":{}}
@@ -533,12 +534,14 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token,regional_c
                 except (TypeError,ValueError): response_time=None
                 colo=colo_match.group(1)
                 colo_region=COLO_TO_REGION.get(colo)
-                stats["matching_colo"]+=1
+                stats["http_200_with_colo"]+=1
                 metadata["http_reachable_by_probe_region"][country]+=1
                 if colo_region!=country:
                     mismatch_key=country+"->"+colo
                     metadata["colo_mismatches"][mismatch_key]=metadata["colo_mismatches"].get(mismatch_key,0)+1
                     continue
+                stats["colo_region_match"]+=1
+                metadata["colo_region_matches_by_probe_region"][country]+=1
                 entry={"region":country,"colo":colo,"colo_region":colo_region,
                        "probe_asn":probe.get("asn"),"probe_network":probe.get("network"),
                        "latency_ms":response_time,"status_code":status_code}
