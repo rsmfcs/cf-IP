@@ -245,8 +245,40 @@ def select_regional_candidates(candidates,local_alive,limit,tried_state,now=None
         # Keep one third of each family for regional exploration: an IP that
         # fails from the GitHub runner may still be reachable from another POP.
         local_target=min(len(alive),(target*2)//3)
-        selected.extend(alive[:local_target])
-        selected.extend(other[:target-local_target])
+        chosen=[]
+        used_ips=set()
+        used_prefixes=set()
+
+        def take_diverse(rows, count):
+            taken=[]
+            for row in rows:
+                ip=row["ip"]
+                prefix=row.get("bgp_prefix") or f"ip:{ip}"
+                if ip in used_ips or prefix in used_prefixes:
+                    continue
+                taken.append(row)
+                used_ips.add(ip)
+                used_prefixes.add(prefix)
+                if len(taken)>=count:
+                    break
+            return taken
+
+        # Use fast local successes first, but avoid spending the whole family
+        # budget on neighboring addresses from one BGP announcement.
+        chosen.extend(take_diverse(alive,local_target))
+        chosen.extend(take_diverse(other,target-len(chosen)))
+
+        # If prefix diversity alone cannot fill the budget, fall back to
+        # additional locally alive candidates before unverified exploration.
+        if len(chosen)<target:
+            for row in alive+other:
+                if row["ip"] in used_ips:
+                    continue
+                chosen.append(row)
+                used_ips.add(row["ip"])
+                if len(chosen)>=target:
+                    break
+        selected.extend(chosen)
     return selected[:limit]
 
 def update_regional_cache(cache,tested_ips,regional,candidates_by_ip,geo,candidate_diagnostics,now=None):
@@ -359,6 +391,10 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
     selected=select_regional_candidates(candidates,local_alive,budget,tried_state)
     selected_by_family={4:sum(x.get("version")==4 for x in selected),
                         6:sum(x.get("version")==6 for x in selected)}
+    selected_prefix_count_by_family={
+        version:len({x.get("bgp_prefix") or f"ip:{x['ip']}" for x in selected if x.get("version")==version})
+        for version in (4,6)
+    }
     pending=[]; failures={}
     family_stats={version:{"results":0,"http_200":0,"http_other":0,"with_colo":0,"matching_colo":0,
                            "status_codes":{},"probe_regions":{},"errors":{},"cloudflare_error_codes":{},"samples_by_status":{}}
@@ -471,6 +507,7 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
         diag["error_1034_ips"]=sorted(set(diag["error_1034_ips"]))
     metadata.update({"enabled":True,"created":len(pending),"tested":len(tested),
                      "selected":len(selected),"selected_by_family":selected_by_family,
+                     "selected_prefix_count_by_family":selected_prefix_count_by_family,
                      "selected_ips_by_family":{str(v):[x["ip"] for x in selected if x["version"]==v] for v in (4,6)},
                      "selected_benchmark_hint_count":sum(
                          "local-benchmark-prefix-sample" in x.get("sources",[]) for x in selected),
