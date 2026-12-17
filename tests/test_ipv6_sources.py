@@ -55,10 +55,14 @@ def test_collect_ipv6_candidates_enforces_official_cloudflare_ranges(monkeypatch
         {"ip": "2001:db8::3", "source": "CT"},
     ])
 
-    assert {item["ip"] for item in candidates} == {
+    assert {
         "2606:4700:9a92::4b74:61ef",
         "2606:4700:4700::1111",
-    }
+    }.issubset({item["ip"] for item in candidates})
+    assert metadata["local_benchmark_candidates_retained"] > 0
+    assert all(any(ipaddress.ip_address(item["ip"]) in network
+                   for network in [ipaddress.ip_network("2606:4700::/32")])
+               for item in candidates)
     merged = next(item for item in candidates if item["ip"] == "2606:4700:4700::1111")
     assert set(merged["source"]) == {"HostMonit", "CMLiu"}
     assert metadata["candidate_count"] == 2
@@ -117,10 +121,11 @@ def test_collect_ipv6_sources_are_isolated_and_previous_qualified_is_priority(mo
     )
     assert metadata["source_counts"].get("4ce") == 1, metadata
     by_ip = {item["ip"]: item for item in candidates}
-    assert set(by_ip) == {
+    assert {
         "2606:4700::1", "2606:4700::2", "2606:4700::3",
         "2606:4700::4", "2606:4700::5", "2606:4700::6",
-    }
+    }.issubset(set(by_ip))
+    assert metadata["local_benchmark_candidates_retained"] > 0
     assert by_ip["2606:4700::6"]["source"] == ["previously_qualified"]
     assert "WeTest" in metadata["source_errors"]
 
