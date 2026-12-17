@@ -309,7 +309,8 @@ def select_probe_targets(
     priority = sorted(
         (
             item for item in remaining
-            if not item.get("priority_focus_region")
+            if not item.get("priority_local_benchmark")
+            and not item.get("priority_focus_region")
             and (item.get("priority_history") or item.get("priority_seed") or item.get("priority_ipv4"))
         ),
         key=key,
@@ -317,7 +318,8 @@ def select_probe_targets(
     general = sorted(
         (
             item for item in remaining
-            if not item.get("priority_focus_region")
+            if not item.get("priority_local_benchmark")
+            and not item.get("priority_focus_region")
             and not item.get("priority_history")
             and not item.get("priority_seed")
             and not item.get("priority_ipv4")
