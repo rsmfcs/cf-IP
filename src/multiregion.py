@@ -288,7 +288,7 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                         6:sum(x.get("version")==6 for x in selected)}
     pending=[]; failures={}
     family_stats={version:{"results":0,"http_200":0,"http_other":0,"with_colo":0,"matching_colo":0,
-                           "status_codes":{},"probe_regions":{},"errors":{},"samples_by_status":{}}
+                           "status_codes":{},"probe_regions":{},"errors":{},"cloudflare_error_codes":{},"samples_by_status":{}}
                   for version in (4,6)}
     for row in selected:
         body={"type":"http","target":row["ip"],
@@ -337,6 +337,10 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                 if country in REGION_COUNTRIES:
                     stats["probe_regions"][country]=stats["probe_regions"].get(country,0)+1
                 raw_body=str(test.get("rawBody") or test.get("body") or "")
+                error_match=re.search(r"error code:\\s*(\\d+)",raw_body,re.I)
+                if error_match:
+                    error_code=error_match.group(1)
+                    stats["cloudflare_error_codes"][error_code]=stats["cloudflare_error_codes"].get(error_code,0)+1
                 samples=stats["samples_by_status"].setdefault(code_key,[])
                 if len(samples)<4:
                     samples.append({"country":country,"probe_asn":probe.get("asn"),
