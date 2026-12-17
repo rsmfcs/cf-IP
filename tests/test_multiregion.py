@@ -91,11 +91,12 @@ def test_format_endpoint_brackets_ipv6():
 
 def test_regional_candidate_budget_protects_primary_scan_and_caps_anonymous(monkeypatch):
     import src.multiregion as scanner
-    assert scanner.regional_candidate_budget(250, "token") == 13
-    assert scanner.regional_candidate_budget(224, "token") == 0
+    assert scanner.regional_candidate_budget(250, "token") == 20
+    assert scanner.regional_candidate_budget(224, "token") == 20
     assert scanner.regional_candidate_budget(296, "token") == 20
-    assert scanner.regional_candidate_budget(191, "token") == 0
-    assert scanner.GLOBALPING_MAIN_SCAN_RESERVE == 224
+    assert scanner.regional_candidate_budget(191, "token") == 20
+    assert scanner.regional_candidate_budget(40, "token") == 0
+    assert scanner.GLOBALPING_MAIN_SCAN_RESERVE == 48
     assert scanner.regional_candidate_budget(250, "anonymous") == 8
     assert scanner.regional_candidate_budget(60, "anonymous") == 8
 
@@ -119,9 +120,9 @@ def test_globalping_token_quota_is_used_without_anonymous_fallback(monkeypatch):
     _, meta, _ = scanner.globalping_regional_scan(candidates, [], {}, "valid-token")
     assert meta["auth_mode"] == "token"
     assert meta["token_rate_limit_remaining"] == 250
-    assert meta["token_budget_before_fallback"] == 13
-    assert meta["candidate_budget"] == 13
-    assert meta["reserved_for_main_scan"] == 224
+    assert meta["token_budget_before_fallback"] == 20
+    assert meta["candidate_budget"] == 20
+    assert meta["reserved_for_main_scan"] == 48
     assert meta.get("fallback_reason") is None
 
 
