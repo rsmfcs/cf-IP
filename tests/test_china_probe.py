@@ -698,7 +698,7 @@ def test_carrier_probe_allocation_switches_after_failed_attempt():
     ) == "CM"
 
 
-def test_carrier_probe_allocation_fills_the_missing_successful_carrier_first():
+def test_carrier_probe_allocation_finishes_partial_successful_carrier_before_switching():
     from src.china_probe import _next_carrier_to_probe
 
     records = [
@@ -711,7 +711,7 @@ def test_carrier_probe_allocation_fills_the_missing_successful_carrier_first():
     ]
     assert _next_carrier_to_probe(
         "2606:4700:abcd::1", records, attempts, {"CU": 8, "CM": 2}
-    ) == "CM"
+    ) == "CU"
 
 
 def test_carrier_probe_allocation_uses_telecom_only_after_mobile_unicom_gate():
