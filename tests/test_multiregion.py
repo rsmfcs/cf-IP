@@ -86,6 +86,39 @@ def test_format_endpoint_brackets_ipv6():
     assert format_endpoint("104.16.1.1", 443) == "104.16.1.1:443"
 
 
+def test_regional_candidate_budget_protects_primary_scan_and_caps_anonymous(monkeypatch):
+    import src.multiregion as scanner
+    assert scanner.regional_candidate_budget(250, "token") == 4
+    assert scanner.regional_candidate_budget(191, "token") == 0
+    assert scanner.regional_candidate_budget(250, "anonymous") == 8
+    assert scanner.regional_candidate_budget(60, "anonymous") == 5
+
+
+def test_globalping_token_quota_is_used_without_anonymous_fallback(monkeypatch):
+    import src.multiregion as scanner
+    monkeypatch.setattr(scanner, "globalping_remaining", lambda token: 250)
+    monkeypatch.setattr(scanner, "globalping_request", lambda *args, **kwargs: {"id":"token-measurement"})
+    monkeypatch.setattr(scanner, "globalping_wait", lambda *args, **kwargs: None)
+    monkeypatch.setattr(scanner, "time", type("Clock", (), {
+        "sleep": staticmethod(lambda seconds: None),
+        "monotonic": staticmethod(lambda: 0),
+        "time": staticmethod(lambda: 2000000),
+    }))
+    candidates = [
+        {"ip":"104.16.1.1","version":4,"sources":["bgp-as13335"]},
+        {"ip":"104.16.1.2","version":4,"sources":["bgp-as13335"]},
+        {"ip":"2606:4700::1","version":6,"sources":["bgp-as13335"]},
+        {"ip":"2606:4700::2","version":6,"sources":["bgp-as13335"]},
+    ]
+    _, meta, _ = scanner.globalping_regional_scan(candidates, [], {}, "valid-token")
+    assert meta["auth_mode"] == "token"
+    assert meta["token_rate_limit_remaining"] == 250
+    assert meta["token_budget_before_fallback"] == 4
+    assert meta["candidate_budget"] == 4
+    assert meta["reserved_for_main_scan"] == 192
+    assert meta.get("fallback_reason") is None
+
+
 def test_globalping_uses_anonymous_fallback_when_token_limits_are_forbidden(monkeypatch):
     import src.multiregion as scanner
     def remaining(token):
@@ -108,7 +141,10 @@ def test_globalping_uses_anonymous_fallback_when_token_limits_are_forbidden(monk
     regional,meta,tested=scanner.globalping_regional_scan([candidate],[],{},"bad-token")
     assert meta["auth_mode"]=="anonymous-fallback"
     assert meta["reserved_for_main_scan"]==216
-    assert meta["candidate_budget"]==2
+    assert meta["candidate_budget"]==8
+    assert meta["reserved_for_main_scan"]==0
+    assert meta["anonymous_rate_limit_remaining"]==250
+    assert meta["fallback_reason"]=="token_quota_lookup_failed"
     assert tested==["104.16.1.9"]
     assert regional["104.16.1.9"][0]["region"]=="HK"
 
