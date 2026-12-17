@@ -1,7 +1,7 @@
 {
   "project": "Cloudflare-IP-Auto",
   "version": "4.0",
-  "generated_at": "2026-12-17T09:18:44+00:00",
+  "generated_at": "2026-12-17T09:29:05+00:00",
   "schedule": "primary: 17 3,7,11,15,19,23 * * * UTC; watchdog: */15 * * * * UTC (dispatch scan only when summary age >= 4h15m; skips when a scan is already queued or running)",
   "ip_family": "IPv4 + IPv6 domestic carrier verification",
   "ports": [
@@ -14,7 +14,7 @@
       "egress_check": {
         "available": true,
         "target": "1.1.1.1:443",
-        "connect_ms": 11.81
+        "connect_ms": 12.05
       },
       "network_count": 23,
       "candidate_count": 2048,
@@ -55,17 +55,17 @@
           "china_cu_cm_qualified": 8
         },
         "previously_qualified_recovery": {
-          "candidate_count": 224,
-          "http_pass_count": 224,
-          "selected_for_retest": 224,
-          "stability_passed": 224,
-          "china_cu_cm_qualified": 223
+          "candidate_count": 225,
+          "http_pass_count": 225,
+          "selected_for_retest": 225,
+          "stability_passed": 225,
+          "china_cu_cm_qualified": 224
         }
       },
       "wetest_source": {
         "source": "WeTest",
         "url": "https://www.wetest.vip/page/cloudflare/address_v4.html",
-        "fetched_at": "2026-12-17T09:18:44+00:00",
+        "fetched_at": "2026-12-17T09:29:06+00:00",
         "rows_parsed": 15,
         "cloudflare_accepted": 15,
         "rejected_non_cloudflare": 0,
@@ -76,7 +76,7 @@
       "cfnew_ipv4_source": {
         "source": "CFnew",
         "url": "https://raw.githubusercontent.com/byJoey/cfnew-panel/preferred-data/preferred-catalog.json",
-        "fetched_at": "2026-12-17T09:18:45+00:00",
+        "fetched_at": "2026-12-17T09:29:06+00:00",
         "rows_parsed": 15,
         "cloudflare_accepted": 15,
         "rejected_non_cloudflare": 0,
@@ -92,7 +92,7 @@
       "preliminary_pass_count": 1523,
       "tcp_tls_http_pass_count": 1523,
       "usable_count": 933,
-      "speed_tested_count": 50,
+      "speed_tested_count": 49,
       "china_verified_count": 224,
       "china_qualified_count": 224,
       "china_three_carrier_qualified_count": 196,
@@ -129,8 +129,8 @@
         "selected_for_retest": 622,
         "stability_passed": 622,
         "china_cu_cm_qualified": 2,
-        "china_probe_selected_this_run": 1,
-        "china_probe_selected_and_qualified": 1,
+        "china_probe_selected_this_run": 16,
+        "china_probe_selected_and_qualified": 2,
         "sampling_ratio": 0.65
       },
       "priority_exact_seeds": {
@@ -167,15 +167,15 @@
         "FR": 3
       },
       "colo_counts": {
-        "IAD": 928,
-        "ORD": 1,
-        "EWR": 3,
+        "MSP": 897,
+        "ORD": 22,
+        "DFW": 13,
         "DUB": 1
       },
       "china_probe_edge_region_counts": {
         "中国香港-HKG": 47,
-        "新加坡-SIN": 19,
-        "美国-LAX": 150,
+        "新加坡-SIN": 18,
+        "美国-LAX": 151,
         "美国-SJC": 15,
         "美国-DEN": 4
       },
@@ -213,22 +213,22 @@
         "4ce": 9,
         "Termux": 8,
         "BestCFip": 34,
-        "IPDB": 2,
+        "IPDB": 10,
         "CMLiu": 6,
         "previously_qualified": 65,
         "local-benchmark-prefix-sample": 325
       },
       "source_errors": {},
       "previously_qualified_count": 65,
-      "candidate_count": 463,
+      "candidate_count": 474,
       "country_top_n": 50,
       "country_candidate_counts": {
-        "CA": 106,
+        "CA": 116,
         "CR": 23,
-        "FR": 205,
+        "FR": 202,
         "GB": 41,
-        "IN": 67,
-        "US": 21
+        "IN": 70,
+        "US": 22
       },
       "country_selected_counts": {
         "CA": 98,
@@ -236,13 +236,13 @@
         "FR": 52,
         "GB": 41,
         "IN": 50,
-        "US": 21
+        "US": 22
       },
-      "qualified_count": 65,
+      "qualified_count": 66,
       "carrier_qualified_counts": {
-        "CT": 55,
-        "CU": 72,
-        "CM": 65
+        "CT": 56,
+        "CU": 75,
+        "CM": 67
       },
       "domestic_gate": {
         "required_carriers": [
@@ -263,14 +263,14 @@
       "subscription_format": "[IPv6]:443",
       "three_carrier_qualified_count": 53,
       "probe_selection": {
-        "selected_this_run": 2,
-        "focus_region_selected": 2,
-        "regional_hint_candidates": 74,
+        "selected_this_run": 12,
+        "focus_region_selected": 4,
+        "regional_hint_candidates": 78,
         "selection_reasons": {
-          "focus_region": 0,
+          "focus_region": 2,
           "regional_history": 0,
-          "history_refresh": 0,
-          "general_exploration": 0
+          "history_refresh": 1,
+          "general_exploration": 1
         }
       },
       "note": "IPv4 reserves up to six IPv6 measurements plus safety credits. IPv6 rotates up to four available measurements across HK/TW/JP/KR/SG/US source-colo hints or mainland-observed history; hints affect scheduling only and never bypass mainland CU+CM verification."
