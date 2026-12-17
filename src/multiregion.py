@@ -228,8 +228,7 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
             try:
                 anonymous_remaining=globalping_remaining("")
                 if anonymous_remaining>=(len(REGION_COUNTRIES)*PROBES_PER_REGION):
-                    active_token=""; remaining=anonymous_remaining; reserve=0
-                    budget=min(20,remaining//(len(REGION_COUNTRIES)*PROBES_PER_REGION))
+                    active_token=""; remaining=anonymous_remaining
                     metadata["auth_mode"]="anonymous-fallback"
                 else:
                     metadata["reason"]="token quota lookup failed and anonymous quota is insufficient"
@@ -240,14 +239,15 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
         else:
             metadata["reason"]="quota lookup failed: "+type(exc).__name__+": "+str(exc)
             return {},metadata,[]
-    reserve=GLOBALPING_RESERVE if active_token else 0
+    reserve=GLOBALPING_RESERVE
     budget=min(20,max(0,(remaining-reserve)//(len(REGION_COUNTRIES)*PROBES_PER_REGION)))
     if budget<=0 and active_token:
         try:
             anonymous_remaining=globalping_remaining("")
             if anonymous_remaining>=(len(REGION_COUNTRIES)*PROBES_PER_REGION):
-                active_token=""; remaining=anonymous_remaining; reserve=0
-                budget=min(20,remaining//(len(REGION_COUNTRIES)*PROBES_PER_REGION))
+                active_token=""; remaining=anonymous_remaining
+                reserve=GLOBALPING_RESERVE
+                budget=min(20,max(0,(remaining-reserve)//(len(REGION_COUNTRIES)*PROBES_PER_REGION)))
                 metadata["auth_mode"]="anonymous-fallback"
         except Exception:
             pass
