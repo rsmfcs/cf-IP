@@ -8,10 +8,12 @@ on:
       - ".github/workflows/multiregion.yml"
       - "src/multiregion.py"
       - "src/bgp_discovery.py"
+      - "src/ripe_atlas_tls.py"
       - "src/__init__.py"
       - "tests/conftest.py"
       - "tests/test_multiregion.py"
       - "tests/test_bgp_discovery.py"
+      - "tests/test_ripe_atlas_tls.py"
   pull_request:
     branches:
       - main
@@ -57,6 +59,7 @@ jobs:
           MULTIREGION_WORKERS: "100"
           MULTIREGION_TIMEOUT: "3.5"
           GLOBALPING_TOKEN: ${{ secrets.GLOBALPING_API_TOKEN }}
+          RIPE_ATLAS_API_KEY: ${{ secrets.RIPE_ATLAS_API_KEY }}
         run: python -m src.multiregion
 
       - name: Require independent BGP discovery to succeed
