@@ -53,3 +53,32 @@ def test_regional_selection_prioritizes_benchmark_hints_within_each_family():
     # With a 3-candidate budget, one IPv4 and two IPv6 are allocated.
     assert "198.41.1.2" in selected_ips
     assert "2606:4700::2" in selected_ips
+
+
+
+def test_small_regional_budget_keeps_both_families_when_available():
+    candidates = [
+        {"ip": "198.41.1.1", "version": 4, "sources": ["bgp-as13335"]},
+        {"ip": "2606:4700::1", "version": 6, "sources": ["bgp-as13335"]},
+        {"ip": "2606:4700::2", "version": 6, "sources": ["bgp-as13335"]},
+        {"ip": "198.41.1.2", "version": 4, "sources": ["bgp-as13335"]},
+    ]
+    for budget in (2, 3, 4):
+        selected = select_regional_candidates(
+            candidates, local_alive=[], limit=budget, tried_state={}, now=1_800_000_000
+        )
+        families = {row["version"] for row in selected}
+        assert families == {4, 6}
+        assert len(selected) == budget
+
+
+def test_single_candidate_budget_uses_available_ipv6_priority():
+    candidates = [
+        {"ip": "198.41.1.1", "version": 4, "sources": ["bgp-as13335"]},
+        {"ip": "2606:4700::1", "version": 6, "sources": ["bgp-as13335"]},
+    ]
+    selected = select_regional_candidates(
+        candidates, local_alive=[], limit=1, tried_state={}, now=1_800_000_000
+    )
+    assert len(selected) == 1
+    assert selected[0]["version"] == 6
