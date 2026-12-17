@@ -141,7 +141,15 @@ COLO_TO_REGION={
 GLOBALPING_RESERVE=216
 PROBE_VERSION="https-trace-v4"
 
+def normalize_globalping_token(token):
+    value=str(token or "").strip()
+    if value.lower().startswith("bearer "):
+        value=value[7:].strip()
+    return value
+
+
 def globalping_request(url,token,method="GET",body=None,timeout=20):
+    token=normalize_globalping_token(token)
     headers={"User-Agent":UA}
     if token: headers["Authorization"]="Bearer "+token
     data=None
@@ -220,7 +228,7 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
               "http_reachable_by_probe_region":{r:0 for r in REGIONS},
               "colo_mismatches":{},
               "auth_mode":"token" if token else "anonymous","failures":{}}
-    active_token=token
+    active_token=normalize_globalping_token(token)
     try:
         remaining=globalping_remaining(active_token)
     except Exception as exc:
