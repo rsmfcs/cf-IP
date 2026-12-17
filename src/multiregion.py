@@ -177,17 +177,18 @@ def globalping_remaining(token):
 
 
 def regional_candidate_budget(remaining, auth_mode):
-    """Budget discovery without consuming credits reserved for the China subscription scan.
+    """Budget region-targeted candidates while protecting the primary China scan.
 
-    Token-authenticated discovery protects the next primary scan's maximum planned
-    spend. Anonymous fallback has a separate quota and is capped to avoid exhausting
-    the shared public pool.
+    Each candidate is tested from one selected region with two independent probes.
+    Regions rotate across candidates/runs, reducing the quota cost from 12 to 2
+    measurements per candidate without weakening the two-probe regional check.
     """
     remaining=max(0,int(remaining))
+    measurements_per_candidate=PROBES_PER_REGION
     if auth_mode == "token":
         spendable=max(0,remaining-GLOBALPING_MAIN_SCAN_RESERVE)
-        return min(20,spendable//(len(REGION_COUNTRIES)*PROBES_PER_REGION))
-    return min(GLOBALPING_ANONYMOUS_BUDGET_CAP,remaining//(len(REGION_COUNTRIES)*PROBES_PER_REGION))
+        return min(20,spendable//measurements_per_candidate)
+    return min(GLOBALPING_ANONYMOUS_BUDGET_CAP,remaining//measurements_per_candidate)
 
 def globalping_wait(measurement_id,token,timeout_seconds=35):
     deadline=time.monotonic()+timeout_seconds
@@ -283,6 +284,41 @@ def select_regional_candidates(candidates,local_alive,limit,tried_state,now=None
         selected.extend(chosen)
     return selected[:limit]
 
+def select_regional_candidate_pairs(candidates,local_alive,limit,tried_state,regional_cache=None,now=None):
+    """Select diverse candidates and assign one not-recently-tested region to each."""
+    now=now or time.time()
+    cutoff=14*86400
+    eligible=[]
+    for row in candidates:
+        ip=row["ip"]
+        regions=[region for region in REGIONS
+                 if now-float((tried_state or {}).get(f"{ip}|{region}",0) or 0)>cutoff]
+        if regions:
+            item=dict(row)
+            item["_eligible_regions"]=regions
+            eligible.append(item)
+    selected=select_regional_candidates(eligible,local_alive,limit,{},now=now)
+    attempts={region:0 for region in REGIONS}
+    for key,stamp in (tried_state or {}).items():
+        if "|" not in str(key): continue
+        _,region=str(key).rsplit("|",1)
+        if region in attempts and now-float(stamp or 0)<=cutoff:
+            attempts[region]+=1
+    successes={region:0 for region in REGIONS}
+    for item in (regional_cache or {}).values():
+        for probe_record in item.get("regional_probes",[]) if isinstance(item,dict) else []:
+            region=probe_record.get("region")
+            if region in successes: successes[region]+=1
+    assigned=[]
+    for row in selected:
+        options=row.get("_eligible_regions",list(REGIONS))
+        region=min(options,key=lambda value:(attempts[value],successes[value],REGIONS.index(value)))
+        attempts[region]+=1
+        item={key:value for key,value in row.items() if key!="_eligible_regions"}
+        item["target_region"]=region
+        assigned.append(item)
+    return assigned
+
 def update_regional_cache(cache,tested_ips,regional,candidates_by_ip,geo,candidate_diagnostics,now=None):
     now=now or time.time()
     for ip in tested_ips:
@@ -326,7 +362,7 @@ def _globalping_error_diagnostic(exc):
     return {"type":type(exc).__name__}
 
 
-def globalping_regional_scan(candidates,local_alive,tried_state,token):
+def globalping_regional_scan(candidates,local_alive,tried_state,token,regional_cache=None):
     active_token=normalize_globalping_token(token)
     metadata={"enabled":False,"tested":0,"reachable_by_region":{r:0 for r in REGIONS},
               "http_reachable_by_probe_region":{r:0 for r in REGIONS},
@@ -350,13 +386,12 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                 anonymous_remaining=globalping_remaining("")
                 metadata["anonymous_fallback_quota_check"]="success"
                 metadata["anonymous_rate_limit_remaining"]=anonymous_remaining
-                if anonymous_remaining>=(len(REGION_COUNTRIES)*PROBES_PER_REGION):
+                if anonymous_remaining>=PROBES_PER_REGION:
                     active_token=""; remaining=anonymous_remaining
                     metadata["auth_mode"]="anonymous-fallback"
                     metadata["fallback_reason"]="token_quota_lookup_failed"
                 else:
                     metadata["reason"]="token quota lookup failed and anonymous quota is insufficient"
-                    metadata["anonymous_rate_limit_remaining"]=anonymous_remaining
                     return {},metadata,[]
             except Exception as anonymous_exc:
                 metadata["anonymous_fallback_quota_check"]="failed"
@@ -373,7 +408,7 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
         try:
             anonymous_remaining=globalping_remaining("")
             metadata["anonymous_rate_limit_remaining"]=anonymous_remaining
-            if anonymous_remaining>=(len(REGION_COUNTRIES)*PROBES_PER_REGION):
+            if anonymous_remaining>=PROBES_PER_REGION:
                 active_token=""; remaining=anonymous_remaining
                 reserve=0
                 budget=regional_candidate_budget(remaining,"anonymous")
@@ -383,14 +418,14 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
             metadata["anonymous_fallback_quota_check"]="failed"
             metadata["anonymous_fallback_error"]=_globalping_error_diagnostic(exc)
     metadata.update({"rate_limit_remaining":remaining,"reserved_for_main_scan":reserve,
-                     "candidate_budget":budget,"probes_per_candidate":(len(REGION_COUNTRIES)*PROBES_PER_REGION),
+                     "candidate_budget":budget,"probes_per_candidate":PROBES_PER_REGION,
                      "token_budget_before_fallback":token_budget_before_fallback,
-                     "budget_policy":"token quota protects GLOBALPING_MAIN_SCAN_RESERVE (224 credits) for the primary China-carrier scan; anonymous fallback is separately capped at 8 candidates"})
+                     "budget_policy":"one target region per candidate, two probes per region; token quota protects 224 credits for the primary China-carrier scan"})
     if budget<=0:
         metadata["reason"]="no safe Globalping quota available"
         return {},metadata,[]
 
-    selected=select_regional_candidates(candidates,local_alive,budget,tried_state)
+    selected=select_regional_candidate_pairs(candidates,local_alive,budget,tried_state,regional_cache)
     selected_by_family={4:sum(x.get("version")==4 for x in selected),
                         6:sum(x.get("version")==6 for x in selected)}
     selected_prefix_count_by_family={
@@ -402,10 +437,11 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                            "status_codes":{},"probe_regions":{},"errors":{},"cloudflare_error_codes":{},"samples_by_status":{}}
                   for version in (4,6)}
     candidate_stats={row["ip"]:{"results":0,"http_200":0,"status_codes":{},"cloudflare_error_codes":{}}
-                      for row in selected}
+                     for row in selected}
     for row in selected:
+        region=row["target_region"]
         body={"type":"http","target":row["ip"],
-              "locations":[{"country":country,"limit":PROBES_PER_REGION} for country in REGION_COUNTRIES],
+              "locations":[{"country":region,"limit":PROBES_PER_REGION}],
               "measurementOptions":{"protocol":"HTTPS","port":PORT,
                 "request":{"host":"www.cloudflare.com","path":"/cdn-cgi/trace","method":"GET"}}}
         try:
@@ -432,7 +468,9 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
             if not result_items:
                 failures[row["ip"]]="measurement completed without regional probe results"
                 continue
-            tested.append(row["ip"]); regional[row["ip"]]=[]
+            region=row["target_region"]
+            tested.append(f"{row['ip']}|{region}")
+            regional[row["ip"]]=[]
             for item in result_items:
                 probe=item.get("probe") or {}
                 test=item.get("result") or {}
@@ -455,7 +493,7 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                 if country in REGION_COUNTRIES:
                     stats["probe_regions"][country]=stats["probe_regions"].get(country,0)+1
                 raw_body=str(test.get("rawBody") or test.get("body") or "")
-                error_match=re.search(r"error code:\s*(\d+)",raw_body,re.I)
+                error_match=re.search(r"error code:\\s*(\\d+)",raw_body,re.I)
                 if error_match:
                     error_code=error_match.group(1)
                     stats["cloudflare_error_codes"][error_code]=stats["cloudflare_error_codes"].get(error_code,0)+1
@@ -465,9 +503,9 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                     samples.append({"country":country,"probe_asn":probe.get("asn"),
                                     "probe_network":probe.get("network"),"status_code":status_code,
                                     "error":error_text,"body_excerpt":raw_body[:180]})
-                colo_match=re.search(r"(?m)^colo=([A-Z]{3})\s*$",raw_body)
+                colo_match=re.search(r"(?m)^colo=([A-Z]{3})\\s*$",raw_body)
                 if colo_match: stats["with_colo"]+=1
-                if status_code!=200 or not colo_match or country not in REGION_COUNTRIES: continue
+                if status_code!=200 or not colo_match or country!=region: continue
                 timings=test.get("timings") or {}
                 response_time=timings.get("total")
                 try: response_time=float(response_time) if response_time is not None else None
@@ -497,11 +535,10 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                                                    "results":0,"http_200":0,"error_1034_results":0,
                                                    "verified_ips":0})
         diag["candidate_ips"].append(row["ip"])
-        target_stats=candidate_stats[row["ip"]]
-        diag["results"]+=target_stats["results"]
-        diag["http_200"]+=target_stats["http_200"]
-        diag["error_1034_results"]+=target_stats["cloudflare_error_codes"].get("1034",0)
-        if target_stats["cloudflare_error_codes"].get("1034",0):
+        diag["results"]+=candidate_stats[row["ip"]]["results"]
+        diag["http_200"]+=candidate_stats[row["ip"]]["http_200"]
+        diag["error_1034_results"]+=candidate_stats[row["ip"]]["cloudflare_error_codes"].get("1034",0)
+        if candidate_stats[row["ip"]]["cloudflare_error_codes"].get("1034",0):
             diag["error_1034_ips"].append(row["ip"])
         if regional.get(row["ip"]): diag["verified_ips"]+=1
     for diag in prefix_diagnostics.values():
@@ -511,6 +548,8 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                      "selected":len(selected),"selected_by_family":selected_by_family,
                      "selected_prefix_count_by_family":selected_prefix_count_by_family,
                      "selected_ips_by_family":{str(v):[x["ip"] for x in selected if x["version"]==v] for v in (4,6)},
+                     "selected_regions_by_ip":{x["ip"]:x["target_region"] for x in selected},
+                     "selected_by_region":{r:sum(x["target_region"]==r for x in selected) for r in REGIONS},
                      "selected_benchmark_hint_count":sum(
                          "local-benchmark-prefix-sample" in x.get("sources",[]) for x in selected),
                      "verified_ips":sum(bool(v) for v in regional.values()),
@@ -767,8 +806,8 @@ def run():
         if isinstance(item,dict) and item.get("tested_at"):
             tried_state.setdefault(ip,float(item["tested_at"]))
 
-    regional,regional_meta,tested_ips=globalping_regional_scan(
-        candidates,alive,tried_state,os.getenv("GLOBALPING_TOKEN","").strip())
+    regional,regional_meta,tested_pairs=globalping_regional_scan(
+        candidates,alive,tried_state,os.getenv("GLOBALPING_TOKEN","").strip(),regional_cache)
     from .ripe_atlas_tls import run_ipv6_tls_scan,select_atlas_candidates
     selected_v6=set(regional_meta.get("selected_ips_by_family",{}).get("6",[]))
     candidate_diagnostics=regional_meta.get("candidate_diagnostics",{})
@@ -786,12 +825,12 @@ def run():
         health["restricted"]=len(health["error_1034_ips"])>=2
         health["last_checked"]=datetime.now(timezone.utc).isoformat(timespec="seconds")
     prefix_health_path.write_text(json.dumps(prefix_health,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-    for ip in tested_ips: tried_state[ip]=time.time()
+    for pair in tested_pairs: tried_state[pair]=time.time()
     state_path.write_text(json.dumps({"version":PROBE_VERSION,"tested":tried_state},indent=2)+"\n",encoding="utf-8")
 
     candidate_by_ip={x["ip"]:x for x in candidates}
     regional_cache=update_regional_cache(
-        regional_cache,tested_ips,regional,candidate_by_ip,geo,
+        regional_cache,tested_pairs,regional,candidate_by_ip,geo,
         regional_meta.get("candidate_diagnostics",{}),now=time.time())
     cutoff=time.time()-14*86400
     regional_cache={ip:item for ip,item in regional_cache.items()
