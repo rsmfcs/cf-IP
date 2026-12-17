@@ -1,33 +1,57 @@
 {
-  "generated_at": "2026-12-16T21:24:48+00:00",
-  "scanner": "independent-multiregion-v3",
+  "generated_at": "2026-12-17T00:49:23+00:00",
+  "scanner": "independent-multiregion-bgp-v1",
   "regional_probe_version": "https-trace-v1",
   "candidate_sources": [
-    "Cloudflare official IPv4/IPv6 CIDRs",
-    "CFnew preferred catalog",
-    "WeTest IPv4 page"
+    "BGP-origin prefixes for AS13335 observed by RouteViews and RIPE RIS; individual IPs sampled locally"
   ],
+  "bgp_discovery": {
+    "method": "BGP-origin-prefix-discovery",
+    "origin_asn": 13335,
+    "sources": {
+      "ripe_ris": {
+        "prefixes": 5937,
+        "ipv4": 2735,
+        "ipv6": 3202
+      },
+      "routeviews_v4": {
+        "prefixes": 2717,
+        "ipv4": 2717,
+        "ipv6": 0
+      },
+      "routeviews_v6": {
+        "prefixes": 3198,
+        "ipv4": 0,
+        "ipv6": 3198
+      }
+    },
+    "union": {
+      "prefixes": 5981,
+      "ipv4": 2738,
+      "ipv6": 3243
+    },
+    "source_errors": {},
+    "candidate_ip_generation": "local deterministic random sampling inside globally routed AS13335 prefixes"
+  },
   "source_errors": {},
   "source_candidate_counts": {
-    "official-cidr-sample": 600,
-    "CFnew": 29,
-    "WeTest": 15
+    "bgp-as13335": 600
   },
   "sampled_per_family": 300,
-  "candidate_pool_generated_at": "2026-12-16T10:12:03+00:00",
-  "candidate_pool_reused": true,
-  "candidate_count": 644,
-  "local_tls_http_verified": 150,
-  "local_probe_failed": 494,
-  "geoip_count": 150,
+  "candidate_pool_generated_at": "2026-12-17T00:48:35+00:00",
+  "candidate_pool_reused": false,
+  "candidate_count": 600,
+  "local_tls_http_verified": 136,
+  "local_probe_failed": 464,
+  "geoip_count": 136,
   "regional_probe": {
     "enabled": true,
     "tested": 12,
     "reachable_by_region": {
       "HK": 8,
-      "TW": 6,
+      "TW": 4,
       "JP": 8,
-      "KR": 7,
+      "KR": 8,
       "SG": 8,
       "US": 8
     },
@@ -40,20 +64,19 @@
       "US": 8
     },
     "colo_mismatches": {
-      "TW->LAX": 1,
       "TW->SJC": 1,
-      "KR->LAX": 1
+      "TW->LAX": 3
     },
     "auth_mode": "token",
     "failures": {
-      "162.158.27.216": "no regional HTTPS trace with a matching Cloudflare colo",
-      "162.158.247.231": "no regional HTTPS trace with a matching Cloudflare colo",
-      "2606:4700:fa8:b571:c77b:87b0:4c3b:d725": "no regional HTTPS trace with a matching Cloudflare colo",
-      "2405:8100:20c0:ed20:7182:6b13:b60:5212": "no regional HTTPS trace with a matching Cloudflare colo",
-      "2a06:98c1:6382:8f60:4787:c9a:5b94:20bb": "no regional HTTPS trace with a matching Cloudflare colo",
-      "2c0f:f248:a4aa:b275:ea0e:eda9:2a7b:dee3": "no regional HTTPS trace with a matching Cloudflare colo",
-      "2a06:98c3:8446:469c:5c32:1a77:c301:322d": "no regional HTTPS trace with a matching Cloudflare colo",
-      "2a06:98c1:63f6:fc70:bde8:dfaf:7402:cb2b": "no regional HTTPS trace with a matching Cloudflare colo"
+      "2a0a:6c87:ff68:42e6:d90b:2979:fd31:81e4": "no regional HTTPS trace with a matching Cloudflare colo",
+      "2a0a:6c81:f183:e99a:c3d4:60a:1145:542c": "no regional HTTPS trace with a matching Cloudflare colo",
+      "2a0a:6c80:fa43:b3c7:8dab:80ff:5333:98dd": "no regional HTTPS trace with a matching Cloudflare colo",
+      "2a0a:6c83:f886:b84e:3e6d:deaf:bd89:11d6": "no regional HTTPS trace with a matching Cloudflare colo",
+      "104.28.99.201": "no regional HTTPS trace with a matching Cloudflare colo",
+      "172.69.23.72": "no regional HTTPS trace with a matching Cloudflare colo",
+      "2a09:bac3:ec69:621e:ebcd:e66b:79da:7587": "no regional HTTPS trace with a matching Cloudflare colo",
+      "2a09:bac1:a1f0:4956:f9e7:f650:13bb:9488": "no regional HTTPS trace with a matching Cloudflare colo"
     },
     "rate_limit_remaining": 500,
     "reserved_for_main_scan": 216,
@@ -64,14 +87,16 @@
     "verified_ips": 4
   },
   "regional_probe_cache": {
-    "entries": 60,
-    "with_region_success": 28,
+    "entries": 12,
+    "with_region_success": 4,
     "retention_days": 14
   },
   "region_method": "Globalping probes in HK/TW/JP/KR/SG/US must receive HTTP 200 from Cloudflare trace; a candidate is listed only when its actual Cloudflare colo maps back to the probe region.",
   "qualification": "REGIONAL_HTTPS_TRACE_DISCOVERY_ONLY: remote HTTPS/trace success is not a proxy WebSocket test or China-carrier qualification.",
   "notes": [
-    "Only global IPs inside official Cloudflare CIDRs are accepted.",
+    "Candidate prefixes are derived from globally observed BGP routes originated by Cloudflare AS13335; no third-party optimized-IP catalog or subscription list is used.",
+    "Individual candidate IP addresses are generated locally by deterministic sampling inside the observed BGP prefixes.",
+    "If both BGP observation sources fail, discovery stops rather than falling back to curated IP lists.",
     "Local runner additionally requires certificate-verified TLS and HTTP 200 from /cdn-cgi/trace.",
     "Regional lists contain only candidates that returned HTTP 200 from Cloudflare trace through a probe in that region; the actual Cloudflare colo is recorded.",
     "GeoIP files are kept separately and are not used as a substitute for regional probes.",
@@ -80,34 +105,34 @@
   ],
   "region_counts": {
     "HK": {
-      "total": 27,
-      "ipv4": 20,
-      "ipv6": 7
+      "total": 4,
+      "ipv4": 4,
+      "ipv6": 0
     },
     "TW": {
-      "total": 20,
-      "ipv4": 17,
-      "ipv6": 3
+      "total": 2,
+      "ipv4": 2,
+      "ipv6": 0
     },
     "JP": {
-      "total": 23,
-      "ipv4": 20,
-      "ipv6": 3
+      "total": 4,
+      "ipv4": 4,
+      "ipv6": 0
     },
     "KR": {
-      "total": 20,
-      "ipv4": 20,
+      "total": 4,
+      "ipv4": 4,
       "ipv6": 0
     },
     "SG": {
-      "total": 26,
-      "ipv4": 20,
-      "ipv6": 6
+      "total": 4,
+      "ipv4": 4,
+      "ipv6": 0
     },
     "US": {
-      "total": 23,
-      "ipv4": 20,
-      "ipv6": 3
+      "total": 4,
+      "ipv4": 4,
+      "ipv6": 0
     }
   },
   "geoip_region_counts": {
@@ -132,7 +157,7 @@
       "ipv6": 0
     },
     "US": {
-      "ipv4": 141,
+      "ipv4": 121,
       "ipv6": 0
     }
   }
