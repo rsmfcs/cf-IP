@@ -156,3 +156,22 @@ def test_globalping_rejects_https_success_when_cloudflare_colo_is_wrong_region(m
     assert regional["104.16.1.10"]==[]
     assert meta["http_reachable_by_probe_region"]["HK"]==1
     assert meta["reachable_by_region"]["HK"]==0
+
+def test_sample_ranges_spreads_candidates_across_announced_prefixes():
+    import ipaddress
+    from src.multiregion import sample_ranges
+    networks=[ipaddress.ip_network(f"10.20.{i}.0/24") for i in range(8)]
+    sampled=sample_ranges(networks,6,seed=12345)
+    matched={str(next(network for network in networks if ipaddress.ip_address(ip) in network)) for ip in sampled}
+    assert len(sampled)==6
+    assert len(matched)==6
+
+
+def test_merge_preserves_most_specific_bgp_prefix():
+    import ipaddress
+    from src.multiregion import merge
+    ranges={4:[ipaddress.ip_network("104.16.0.0/13"),ipaddress.ip_network("104.16.1.0/24")],6:[]}
+    rows=[{"ip":"104.16.1.9","source":"bgp-as13335","bgp_prefix":"104.16.0.0/13"},
+          {"ip":"104.16.1.9","source":"bgp-as13335","bgp_prefix":"104.16.1.0/24"}]
+    merged=merge(rows,ranges)
+    assert merged[0]["bgp_prefix"]=="104.16.1.0/24"
