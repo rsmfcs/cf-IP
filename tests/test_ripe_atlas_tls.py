@@ -7,6 +7,7 @@ from src.ripe_atlas_tls import (
 
 def test_ripe_atlas_payload_requests_ipv6_sni_and_country_probes():
     payload = build_measurement_payload("2400:cb00::1234", "HK")
+    assert "description" in payload
     definition = payload["definitions"][0]
     assert definition["type"] == "sslcert"
     assert definition["af"] == 6
