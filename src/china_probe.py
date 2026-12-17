@@ -267,6 +267,7 @@ def _probe_target_sort_key(item: dict, last_tested: dict, oldest: datetime) -> t
     """Prefer the least recently tested address; use seeds/ranges only as tie-breakers."""
     ip = str(item.get("ip") or "")
     return (
+        0 if item.get("priority_local_benchmark") else 1,
         0 if item.get("priority_history") else 1,
         0 if item.get("priority_focus_region") else 1,
         0 if item.get("priority_edge_region") else 1,
@@ -281,26 +282,33 @@ def select_probe_targets(
     candidates: list[dict], last_tested: dict, oldest: datetime, budget: int,
     region_cursor: int = 0,
 ) -> list[dict]:
-    """Balance historical refresh, focus-region discovery and general exploration."""
+    """Prioritize local benchmark neighborhoods while preserving regional and broad discovery."""
     budget = max(0, int(budget))
     if not budget:
         return []
     key = lambda item: _probe_target_sort_key(item, last_tested, oldest)
 
-    # Reserve up to four measurements for regional discovery, rotating through
-    # HK, TW, JP, KR, SG and US so fixed iteration order cannot starve later regions.
-    # Hints only affect scheduling; all candidates still need the unchanged
-    # mainland CU+CM verification gate.
-    focus = sorted(
-        (item for item in candidates if item.get("priority_focus_region")),
+    # Local benchmark prefixes receive the primary share of scarce domestic
+    # verification slots. These are still candidates only; no gate is bypassed.
+    local = sorted(
+        (item for item in candidates if item.get("priority_local_benchmark")),
         key=key,
     )
-    focus_quota = min(len(focus), min(4, max(2, (budget + 1) // 2)))
+    local_quota = min(len(local), int(math.ceil(budget * 0.65)))
+    selected_local = local[:local_quota]
+    used_local = {str(item.get("ip")) for item in selected_local}
+    remaining = [item for item in candidates if str(item.get("ip")) not in used_local]
+    remaining_budget = budget - len(selected_local)
 
-    remaining_budget = budget - focus_quota
+    focus = sorted(
+        (item for item in remaining if item.get("priority_focus_region")),
+        key=key,
+    )
+    focus_quota = min(len(focus), min(4, max(1, (remaining_budget + 1) // 2))) if remaining_budget else 0
+    remaining_budget -= focus_quota
     priority = sorted(
         (
-            item for item in candidates
+            item for item in remaining
             if not item.get("priority_focus_region")
             and (item.get("priority_history") or item.get("priority_seed") or item.get("priority_ipv4"))
         ),
@@ -308,7 +316,7 @@ def select_probe_targets(
     )
     general = sorted(
         (
-            item for item in candidates
+            item for item in remaining
             if not item.get("priority_focus_region")
             and not item.get("priority_history")
             and not item.get("priority_seed")
@@ -318,9 +326,7 @@ def select_probe_targets(
     )
     priority_quota = (remaining_budget + 1) // 2
     general_quota = remaining_budget - priority_quota
-    # Spread scarce regional probes across distinct advertised Cloudflare colos
-    # before taking multiple candidates for the same colo. These are discovery
-    # hints only; the mainland CU+CM verification gate remains unchanged.
+
     selected_focus: list[dict] = []
     remaining_focus = list(focus)
     groups = FOCUS_REGION_GROUPS
@@ -337,7 +343,6 @@ def select_probe_targets(
             selected_focus.append(match)
             remaining_focus.remove(match)
     if len(selected_focus) < focus_quota:
-        # Prefer a new advertised colo before repeating a colo already represented.
         represented_colos = set().union(*(
             _source_colo_hints(item) for item in selected_focus
         )) if selected_focus else set()
@@ -356,7 +361,8 @@ def select_probe_targets(
         selected_general.extend(general[general_quota:general_quota + priority_quota - len(selected_priority)])
     if len(selected_general) < general_quota:
         selected_priority.extend(priority[priority_quota:priority_quota + general_quota - len(selected_general)])
-    selected = selected_focus + selected_priority + selected_general
+
+    selected = selected_local + selected_focus + selected_priority + selected_general
     if len(selected) < budget:
         used = {str(item.get("ip")) for item in selected}
         remainder = sorted(
@@ -455,6 +461,13 @@ def probe_and_rank(
             candidate["priority_focus_region"] = (
                 ip in focus_history_ips or bool(source_hints & FOCUS_COLO_CODES)
             )
+            sources = candidate.get("source") or []
+            if isinstance(sources, str):
+                sources = [sources]
+            candidate["priority_local_benchmark"] = (
+                candidate.get("priority_local_benchmark")
+                or "local-benchmark-prefix-sample" in sources
+            )
         region_cursor = int(history.get("region_cursor") or 0)
         targets = select_probe_targets(
             window, last_tested, oldest, budget, region_cursor=region_cursor
@@ -463,7 +476,8 @@ def probe_and_rank(
         for candidate in window:
             candidate["china_probe_selected_this_run"] = str(candidate.get("ip")) in selected_ids
             candidate["china_probe_selection_reason"] = (
-                "focus_region" if candidate.get("priority_focus_region") and candidate["china_probe_selected_this_run"]
+                "local_benchmark" if candidate.get("priority_local_benchmark") and candidate["china_probe_selected_this_run"]
+                else "focus_region" if candidate.get("priority_focus_region") and candidate["china_probe_selected_this_run"]
                 else "regional_history" if candidate.get("priority_edge_region") and candidate["china_probe_selected_this_run"]
                 else "history_refresh" if candidate.get("priority_history") and candidate["china_probe_selected_this_run"]
                 else "general_exploration" if candidate["china_probe_selected_this_run"]
