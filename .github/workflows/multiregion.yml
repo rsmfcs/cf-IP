@@ -53,6 +53,7 @@ jobs:
       - name: Run tests
         run: pytest -q
       - name: Run independent Cloudflare candidate engine
+        if: github.event_name != 'pull_request'
         id: cf
         continue-on-error: true
         env:
