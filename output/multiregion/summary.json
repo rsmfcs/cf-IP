@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-17T01:13:56+00:00",
+  "generated_at": "2026-12-17T01:15:39+00:00",
   "scanner": "independent-multiregion-bgp-v1",
   "regional_probe_version": "https-trace-v4",
   "candidate_sources": [
@@ -69,8 +69,8 @@
     "colo_mismatches": {},
     "auth_mode": "anonymous-fallback",
     "failures": {
-      "2400:cb00:e192:1f28:ed98:bbb7:e53d:dae6": "no regional HTTPS trace with a matching Cloudflare colo",
-      "2400:cb00:a731:6585:d189:f8ab:c87c:405": "no regional HTTPS trace with a matching Cloudflare colo"
+      "2400:cb00:dcd5:f41f:a763:cb4b:ab11:5f7f": "no regional HTTPS trace with a matching Cloudflare colo",
+      "2400:cb00:1494:323b:db43:26ec:86f8:36f9": "no regional HTTPS trace with a matching Cloudflare colo"
     },
     "rate_limit_remaining": 250,
     "reserved_for_main_scan": 216,
@@ -85,8 +85,8 @@
     "selected_ips_by_family": {
       "4": [],
       "6": [
-        "2400:cb00:e192:1f28:ed98:bbb7:e53d:dae6",
-        "2400:cb00:a731:6585:d189:f8ab:c87c:405"
+        "2400:cb00:dcd5:f41f:a763:cb4b:ab11:5f7f",
+        "2400:cb00:1494:323b:db43:26ec:86f8:36f9"
       ]
     },
     "verified_ips": 0,
@@ -138,8 +138,8 @@
             },
             {
               "country": "HK",
-              "probe_asn": 61112,
-              "probe_network": "AkileCloud Network",
+              "probe_asn": 139659,
+              "probe_network": "LUCIDACLOUD",
               "status_code": 0,
               "error": "",
               "body_excerpt": ""
@@ -165,9 +165,9 @@
       }
     },
     "prefix_diagnostics": {
-      "2400:cb00:e192::/48": {
+      "2400:cb00:dcd5::/48": {
         "candidate_ips": [
-          "2400:cb00:e192:1f28:ed98:bbb7:e53d:dae6"
+          "2400:cb00:dcd5:f41f:a763:cb4b:ab11:5f7f"
         ],
         "error_1034_ips": [],
         "results": 12,
@@ -175,9 +175,9 @@
         "error_1034_results": 0,
         "verified_ips": 0
       },
-      "2400:cb00:a731::/48": {
+      "2400:cb00:1494::/48": {
         "candidate_ips": [
-          "2400:cb00:a731:6585:d189:f8ab:c87c:405"
+          "2400:cb00:1494:323b:db43:26ec:86f8:36f9"
         ],
         "error_1034_ips": [],
         "results": 12,
@@ -187,7 +187,7 @@
       }
     },
     "candidate_diagnostics": {
-      "2400:cb00:e192:1f28:ed98:bbb7:e53d:dae6": {
+      "2400:cb00:dcd5:f41f:a763:cb4b:ab11:5f7f": {
         "results": 12,
         "http_200": 0,
         "status_codes": {
@@ -195,7 +195,7 @@
         },
         "cloudflare_error_codes": {}
       },
-      "2400:cb00:a731:6585:d189:f8ab:c87c:405": {
+      "2400:cb00:1494:323b:db43:26ec:86f8:36f9": {
         "results": 12,
         "http_200": 0,
         "status_codes": {
@@ -230,13 +230,15 @@
     "errors": []
   },
   "prefix_health": {
-    "tracked_prefixes": 46,
+    "tracked_prefixes": 48,
     "restricted_prefixes": 0,
     "excluded_prefixes_next_pool": 0
   },
   "regional_probe_cache": {
-    "entries": 46,
-    "with_region_success": 13,
+    "entries": 49,
+    "with_region_success": 14,
+    "preserved_success_after_empty_recheck": 0,
+    "edge_restricted_last_attempts": 0,
     "retention_days": 14
   },
   "region_method": "Globalping probes in HK/TW/JP/KR/SG/US must receive HTTP 200 from Cloudflare trace; a candidate is listed only when its actual Cloudflare colo maps back to the probe region.",
@@ -253,34 +255,34 @@
   ],
   "region_counts": {
     "HK": {
-      "total": 13,
+      "total": 14,
       "ipv4": 12,
-      "ipv6": 1
+      "ipv6": 2
     },
     "TW": {
-      "total": 8,
+      "total": 9,
       "ipv4": 7,
-      "ipv6": 1
+      "ipv6": 2
     },
     "JP": {
-      "total": 13,
+      "total": 14,
       "ipv4": 12,
-      "ipv6": 1
+      "ipv6": 2
     },
     "KR": {
-      "total": 13,
+      "total": 14,
       "ipv4": 12,
-      "ipv6": 1
+      "ipv6": 2
     },
     "SG": {
-      "total": 13,
+      "total": 14,
       "ipv4": 12,
-      "ipv6": 1
+      "ipv6": 2
     },
     "US": {
-      "total": 13,
+      "total": 14,
       "ipv4": 12,
-      "ipv6": 1
+      "ipv6": 2
     }
   },
   "geoip_region_counts": {
@@ -312,6 +314,6 @@
   "prefix_coverage": {
     "prefixes_sampled": 1994,
     "prefixes_with_local_success": 146,
-    "prefixes_with_regional_success": 13
+    "prefixes_with_regional_success": 14
   }
 }
