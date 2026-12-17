@@ -182,6 +182,9 @@ def test_globalping_rejects_https_success_when_cloudflare_colo_is_wrong_region(m
     assert tested==["104.16.1.10|HK"]
     assert regional["104.16.1.10"]==[]
     assert meta["http_reachable_by_probe_region"]["HK"]==1
+    assert meta["colo_region_matches_by_probe_region"]["HK"]==0
+    assert meta["family_diagnostics"][4]["http_200_with_colo"]==1
+    assert meta["family_diagnostics"][4]["colo_region_match"]==0
     assert meta["reachable_by_region"]["HK"]==0
 
 def test_sample_ranges_spreads_candidates_across_announced_prefixes():
