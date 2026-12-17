@@ -223,6 +223,37 @@ def select_regional_candidates(candidates,local_alive,limit,tried_state,now=None
         selected.extend(other[:target-local_target])
     return selected[:limit]
 
+def update_regional_cache(cache,tested_ips,regional,candidates_by_ip,geo,candidate_diagnostics,now=None):
+    now=now or time.time()
+    for ip in tested_ips:
+        previous=cache.get(ip) if isinstance(cache.get(ip),dict) else {}
+        old_probes=previous.get("regional_probes",[])
+        new_probes=regional.get(ip,[])
+        diagnostics=(candidate_diagnostics or {}).get(ip,{})
+        restricted=bool(diagnostics.get("cloudflare_error_codes",{}).get("1034",0))
+        if restricted:
+            merged=[]
+        else:
+            by_region={p.get("region"):p for p in old_probes if p.get("region")}
+            for probe_record in new_probes:
+                if probe_record.get("region"):
+                    by_region[probe_record["region"]]=probe_record
+            merged=list(by_region.values())
+        candidate=(candidates_by_ip or {}).get(ip) or previous.get("candidate")
+        geo_country=(geo or {}).get(ip) or previous.get("geo_country","")
+        cache[ip]={
+            "candidate":candidate,
+            "regional_probes":merged,
+            "geo_country":geo_country,
+            "probe_version":PROBE_VERSION,
+            "tested_at":now,
+            "last_attempt_at":now,
+            "last_attempt_status":"edge_ip_restricted" if restricted else ("success" if new_probes else "no_new_success"),
+            "last_success_at":now if new_probes else previous.get("last_success_at"),
+        }
+    return cache
+
+
 def globalping_regional_scan(candidates,local_alive,tried_state,token):
     metadata={"enabled":False,"tested":0,"reachable_by_region":{r:0 for r in REGIONS},
               "http_reachable_by_probe_region":{r:0 for r in REGIONS},
@@ -636,12 +667,9 @@ def run():
     state_path.write_text(json.dumps({"version":PROBE_VERSION,"tested":tried_state},indent=2)+"\n",encoding="utf-8")
 
     candidate_by_ip={x["ip"]:x for x in candidates}
-    for ip in tested_ips:
-        regional_cache[ip]={"candidate":candidate_by_ip.get(ip),
-                            "regional_probes":regional.get(ip,[]),
-                            "geo_country":geo.get(ip,""),
-                            "probe_version":PROBE_VERSION,
-                            "tested_at":time.time()}
+    regional_cache=update_regional_cache(
+        regional_cache,tested_ips,regional,candidate_by_ip,geo,
+        regional_meta.get("candidate_diagnostics",{}),now=time.time())
     cutoff=time.time()-14*86400
     regional_cache={ip:item for ip,item in regional_cache.items()
                     if isinstance(item,dict) and float(item.get("tested_at",0) or 0)>=cutoff}
