@@ -19,6 +19,7 @@ REGIONS = ("HK", "TW", "JP", "KR", "SG", "US")
 
 def build_measurement_payload(target, country):
     return {
+        "description": f"cf-IP independent IPv6 TLS candidate scan {target} from {country}",
         "definitions": [{
             "target": target,
             "description": f"cf-IP IPv6 TLS check {target} from {country}",
