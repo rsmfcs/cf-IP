@@ -106,14 +106,17 @@ Cloudflare Anycast 的路由会随时间和地区变化。测试结果是本轮�
 - `src/bgp_discovery.py` 从 RouteViews 与 RIPE RIS 的原始 BGP 路由观测中提取 Cloudflare AS13335 起源前缀；两套观测结果取并集，双来源都失败时停止发现，不回退到整理好的 IP 清单。
 - IP 地址由本项目在 BGP 前缀内部自行生成。每个地址族每个候选池抽样 1,000 个地址，按前缀均匀抽样，避免少数大网段占据候选池；候选池 24 小时刷新。
 - 每个候选保留其 BGP 前缀，结果写入 `candidate-pool.json`、`prefix-stats.json`，可追踪哪些原始路由前缀真正产生了可用地址。
+- 每个地址族的候选池预算中，15% 用于从你提供的本地测速成功网段（IPv4 /24、IPv6 /64）采样，85% 用于其它实时 BGP 前缀的广泛采样；本地测速网段只有被当前 AS13335 BGP 路由覆盖时才参与采样。此比例是候选池生成比例，不等于最终地区探测的选中比例。
+- 地区探测选择时，优先使用本地 TLS/HTTP 已通过的候选（每个地址族目标预算最多约三分之二）；剩余探索预算中至多三分之一用于本地测速提示网段，其余优先分配给非提示 BGP 候选。IPv6 的 GitHub Runner 出站受限时，用户本地测速提示仍保留有限名额，但不会挤占全部独立 BGP 探索。
+- summary 中的 `selected_source_counts_by_family`、`selected_benchmark_hint_count` 和 `selected_non_benchmark_count` 用于核验每轮实际选源比例。
 - `prefix-health.json` 记录前缀健康情况。同一前缀中两个不同 IP 多次返回 Cloudflare Error 1034 后，该前缀会被后续新候选池排除。1034 表示该地址受到 Edge IP 限制，不能把它当作普通公共边缘 IP。
 
 ### 六地区验证
 
 - 目标地区：香港、台湾、日本、韩国、新加坡、美国。
 - 本地 GitHub Runner 先做 TCP、证书校验 TLS 和 `/cdn-cgi/trace` HTTP 200 初筛；GitHub Runner 没有可用 IPv6 出站路由，因此不能用本地扫描失败来判定 IPv6 地址无效。
-- 每轮区域候选预算优先分配约三分之二给 IPv6，其余给 IPv4；认证模式下最多选择 20 个候选，每个候选只分配一个目标地区，并由两个独立探针复核。匿名模式下每轮最多选择 8 个候选。Token 模式会保留 224 次测量额度给主订阅扫描，区域扫描只能使用超出预留额度的部分；额度不足时减少候选或跳过区域探测，不会抢占主扫描额度。
-- Globalping 只提供六地区测量探针，不提供候选 IP。探针必须对候选地址取得 Cloudflare trace 的 HTTP 200，并解析出与探针地区对应的实际 `colo`，候选才进入该地区的 HTTP 验证列表。
+- 每轮区域候选预算优先分配约三分之二给 IPv6，其余给 IPv4；认证模式下最多选择 20 个候选，匿名模式下每轮最多选择 8 个候选。每个候选只分配一个目标地区，并请求最多两个 Globalping 探针。探针结果分别记录国家、ASN、网络、HTTP 状态和 Cloudflare colo；只有至少一条结果同时满足 HTTP 200 和 colo 与探针国家匹配，才会进入该地区文件。两个探针请求不代表一定返回两个结果，也不保证来自不同 ASN/网络。Token 模式会保留 224 次测量额度给主订阅扫描，区域扫描只能使用超出预留额度的部分；额度不足时减少候选或跳过区域探测，不会抢占主扫描额度。
+- Globalping 只提供六地区测量探针，不提供候选 IP。summary 区分三个指标：`http_reachable_by_probe_region` 表示目标国家探针取得 HTTP 200 且返回 colo；`colo_region_matches_by_probe_region` 表示实际 colo 进一步匹配目标国家；`reachable_by_region` 是最终写入地区列表的成功记录数。HTTP 可达不等于 POP 匹配，不能把前两者混为一谈。
 - Cloudflare 使用 Anycast，同一 IP 可以在不同地区被路由到不同 POP。因此同一个 IPv6 地址出现在六个地区文件中并不代表数据重复；应结合每行对应的 `colo` 判断实际边缘位置。
 - Globalping 的 IPv6 直连测量存在无有效 HTTP 状态的情况，因此增加可选 RIPE Atlas TLS 证书测量作为补充。它从六个国家中选择带有 `system-ipv6-works` 标签的 IPv6 探针，并用 `www.cloudflare.com` 作为 TLS SNI，验证返回证书的主机名。
 - RIPE Atlas 结果只代表 TLS 证书握手通过，不等于 HTTP 200、WebSocket 成功或中国运营商线路合格。它单独写入 `ripe-atlas-ipv6-tls.json` 和 `*-ipv6-tls-only.txt`，绝不混入 HTTP 200 的正式地区列表。
