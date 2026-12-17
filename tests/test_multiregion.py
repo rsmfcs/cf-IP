@@ -59,13 +59,16 @@ def test_globalping_regional_scan_uses_https_trace_and_accepts_ipv6(monkeypatch)
         {"ip":"2606:4700:4700::1111","version":6,"port":443,"sources":["official-cidr-sample"]},
     ]
     regional,meta,tested=scanner.globalping_regional_scan(candidates,[],{},"test-token")
-    assert set(tested) == {"104.16.1.2","2606:4700:4700::1111"}
-    assert all({x["region"] for x in regional[ip]} == set(countries) for ip in tested)
+    assert set(tested) == {"104.16.1.2|HK","2606:4700:4700::1111|TW"}
+    assert all(len(regional[ip]) == 1 for ip in regional)
+    assert {regional[ip][0]["region"] for ip in regional} == {call["locations"][0]["country"] for call in calls}
+    assert all("|" in key for key in tested)
     assert all(x["colo_region"] == x["region"] for values in regional.values() for x in values)
-    assert meta["reachable_by_region"] == {country:2 for country in countries}
+    assert sum(meta["reachable_by_region"].values()) == len(tested)
     assert all(call["type"]=="http" and call["measurementOptions"]["protocol"]=="HTTPS" for call in calls)
-    assert {call["target"] for call in calls} == set(tested)
-    assert meta["probes_per_candidate"] == 12
+    assert {call["target"] for call in calls} == {key.split("|",1)[0] for key in tested}
+    assert meta["probes_per_candidate"] == 2
+    assert all(len(call["locations"]) == 1 for call in calls)
     assert all(location["limit"] == 2 for call in calls for location in call["locations"])
 
 
@@ -88,13 +91,13 @@ def test_format_endpoint_brackets_ipv6():
 
 def test_regional_candidate_budget_protects_primary_scan_and_caps_anonymous(monkeypatch):
     import src.multiregion as scanner
-    assert scanner.regional_candidate_budget(250, "token") == 2
+    assert scanner.regional_candidate_budget(250, "token") == 13
     assert scanner.regional_candidate_budget(224, "token") == 0
-    assert scanner.regional_candidate_budget(296, "token") == 6
+    assert scanner.regional_candidate_budget(296, "token") == 20
     assert scanner.regional_candidate_budget(191, "token") == 0
     assert scanner.GLOBALPING_MAIN_SCAN_RESERVE == 224
     assert scanner.regional_candidate_budget(250, "anonymous") == 8
-    assert scanner.regional_candidate_budget(60, "anonymous") == 5
+    assert scanner.regional_candidate_budget(60, "anonymous") == 8
 
 
 def test_globalping_token_quota_is_used_without_anonymous_fallback(monkeypatch):
@@ -116,8 +119,8 @@ def test_globalping_token_quota_is_used_without_anonymous_fallback(monkeypatch):
     _, meta, _ = scanner.globalping_regional_scan(candidates, [], {}, "valid-token")
     assert meta["auth_mode"] == "token"
     assert meta["token_rate_limit_remaining"] == 250
-    assert meta["token_budget_before_fallback"] == 2
-    assert meta["candidate_budget"] == 2
+    assert meta["token_budget_before_fallback"] == 13
+    assert meta["candidate_budget"] == 13
     assert meta["reserved_for_main_scan"] == 224
     assert meta.get("fallback_reason") is None
 
@@ -147,7 +150,7 @@ def test_globalping_uses_anonymous_fallback_when_token_limits_are_forbidden(monk
     assert meta["reserved_for_main_scan"]==0
     assert meta["anonymous_rate_limit_remaining"]==250
     assert meta["fallback_reason"]=="token_quota_lookup_failed"
-    assert tested==["104.16.1.9"]
+    assert tested==["104.16.1.9|HK"]
     assert regional["104.16.1.9"][0]["region"]=="HK"
 
 
@@ -176,7 +179,7 @@ def test_globalping_rejects_https_success_when_cloudflare_colo_is_wrong_region(m
     monkeypatch.setattr(scanner, "globalping_wait", lambda *args, **kwargs: result)
     candidate={"ip":"104.16.1.10","version":4,"port":443,"sources":["official-cidr-sample"]}
     regional,meta,tested=scanner.globalping_regional_scan([candidate],[],{},"test-token")
-    assert tested==["104.16.1.10"]
+    assert tested==["104.16.1.10|HK"]
     assert regional["104.16.1.10"]==[]
     assert meta["http_reachable_by_probe_region"]["HK"]==1
     assert meta["reachable_by_region"]["HK"]==0
@@ -255,3 +258,17 @@ def test_regional_candidate_selection_spreads_budget_across_bgp_prefixes():
     selected=select_regional_candidates(candidates,local,3,{},now=2_000_000)
     assert len(selected)==3
     assert len({row["bgp_prefix"] for row in selected})==3
+
+
+def test_regional_candidate_pairs_rotate_regions_and_allow_other_regions_for_same_ip():
+    from src.multiregion import select_regional_candidate_pairs
+    candidates=[{"ip":"2606:4700::1","version":6,"bgp_prefix":"2606:4700::/48","sources":["bgp-as13335"]},
+                {"ip":"2606:4700::2","version":6,"bgp_prefix":"2606:4700:1::/48","sources":["bgp-as13335"]}]
+    now=2_000_000
+    selected=select_regional_candidate_pairs(candidates,[],2,{},regional_cache={},now=now)
+    assert [x["target_region"] for x in selected]==["HK","TW"]
+    again=select_regional_candidate_pairs(candidates,[],2,
+        {f"{x['ip']}|{x['target_region']}":now for x in selected},
+        regional_cache={},now=now+1)
+    assert all(x["target_region"] not in {y["target_region"] for y in selected if y["ip"]==x["ip"]}
+               for x in again)
