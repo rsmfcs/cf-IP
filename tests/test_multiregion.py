@@ -161,3 +161,8 @@ def test_merge_preserves_most_specific_bgp_prefix():
           {"ip":"104.16.1.9","source":"bgp-as13335","bgp_prefix":"104.16.1.0/24"}]
     merged=merge(rows,ranges)
     assert merged[0]["bgp_prefix"]=="104.16.1.0/24"
+
+def test_normalize_globalping_token_accepts_raw_or_bearer_prefixed_secret():
+    from src.multiregion import normalize_globalping_token
+    assert normalize_globalping_token("token-value")=="token-value"
+    assert normalize_globalping_token(" Bearer token-value ")=="token-value"
