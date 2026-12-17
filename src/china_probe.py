@@ -239,7 +239,7 @@ def _carrier_status(samples: list[dict]) -> dict:
     for sample in sorted(samples, key=lambda x: str(x.get("at") or ""), reverse=True):
         key = str(sample.get("probe_key") or "legacy-single-probe")
         latest_by_probe.setdefault(key, sample)
-    selected = list(latest_by_probe.values())[:PROBES_PER_ISP]
+    selected = list(latest_by_probe.values())[:MIN_PROBES_PER_ISP]
     successful = [
         float(x["rtt_ms"]) for x in selected
         if x.get("ok") and x.get("rtt_ms") is not None
