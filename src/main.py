@@ -1653,7 +1653,7 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
                     item["city"] = geo.get("city", "")
                     item["region_zh"] = geo.get("region_zh", "未知地区")
                     address = ipaddress.ip_address(str(item["ip"]))
-                    item["priority_seed"] = str(item["ip"]) in (custom_seed_set | wetest_seed_set | cfnew_seed_set)
+                    item["priority_seed"] = str(item["ip"]) in (custom_seed_set | wetest_seed_set | cfnew_seed_set | recovery_seed_set)
                     item["candidate_sources"] = [name for name, ips in candidate_source_ips.items() if str(item["ip"]) in ips]
                     item["priority_local_benchmark"] = "local_benchmark_prefixes" in item["candidate_sources"]
                     item["source_colos"] = candidate_source_colos.get(str(item["ip"]), [])

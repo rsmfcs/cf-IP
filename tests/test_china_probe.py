@@ -111,11 +111,11 @@ def test_create_measurement_uses_ipv6_literal_target(monkeypatch):
     assert "ipVersion" not in captured["body"]["measurementOptions"]
 
 
-def test_probe_budget_uses_two_probes_per_carrier():
+def test_probe_budget_uses_one_probe_per_carrier_per_run():
     from src.china_probe import PROBES_PER_ISP, ISP_LOCATIONS
 
-    assert PROBES_PER_ISP == 2
-    assert [location["limit"] for location in ISP_LOCATIONS] == [2, 2, 2]
+    assert PROBES_PER_ISP == 1
+    assert [location["limit"] for location in ISP_LOCATIONS] == [1, 1, 1]
 
 
 def test_subscription_gate_requires_mobile_and_unicom_but_not_telecom():
@@ -154,13 +154,36 @@ def test_exact_user_seed_ips_rank_ahead_of_priority_ranges_and_general_pool():
 def test_globalping_budget_reserves_ipv6_and_safety_credits():
     from src.china_probe import calculate_probe_budget, GLOBALPING_CREDITS_PER_IP
 
-    assert GLOBALPING_CREDITS_PER_IP == 6
-    assert calculate_probe_budget(20, 24, reserve_credits=8) == 2
-    assert calculate_probe_budget(8, 12, reserve_credits=2) == 1
-    assert calculate_probe_budget(7, 12, reserve_credits=1) == 1
-    assert calculate_probe_budget(6, 12, reserve_credits=1) == 0
-    assert calculate_probe_budget(68, 24, reserve_credits=8) == 10
+    assert GLOBALPING_CREDITS_PER_IP == 3
+    assert calculate_probe_budget(20, 24, reserve_credits=7) == 4
+    assert calculate_probe_budget(8, 12, reserve_credits=1) == 2
+    assert calculate_probe_budget(4, 12, reserve_credits=1) == 1
+    assert calculate_probe_budget(3, 12, reserve_credits=1) == 0
+    assert calculate_probe_budget(68, 24, reserve_credits=7) == 20
 
+
+
+
+def test_exact_seeds_receive_a_dedicated_domestic_probe_share():
+    from datetime import datetime, timezone
+    from src.china_probe import select_probe_targets
+
+    candidates = [
+        {"ip": "104.21.85.45", "priority_seed": True},
+        {"ip": "104.21.84.237", "priority_seed": True},
+    ] + [
+        {"ip": f"104.18.39.{index}", "priority_local_benchmark": True}
+        for index in range(1, 7)
+    ] + [
+        {"ip": f"198.51.100.{index}"}
+        for index in range(1, 7)
+    ]
+    selected = select_probe_targets(
+        candidates, {}, datetime.min.replace(tzinfo=timezone.utc), 5
+    )
+    assert len(selected) == 5
+    assert sum(bool(item.get("priority_seed")) for item in selected) == 2
+    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 2
 
 
 def test_probe_target_selection_explores_general_pool_each_run():
@@ -216,23 +239,23 @@ def test_ipv4_dynamic_reserve_never_starves_one_affordable_ipv4_probe():
         calculate_probe_budget, dynamic_ipv6_reserve,
         GLOBALPING_CREDITS_PER_IP, GLOBALPING_SAFETY_RESERVE_CREDITS,
     )
-    assert GLOBALPING_CREDITS_PER_IP == 6
-    # At 13 credits: one IPv4 check and one reserved IPv6 check, not zero IPv4.
-    reserve = dynamic_ipv6_reserve(13)
+    assert GLOBALPING_CREDITS_PER_IP == 3
+    # At 22 credits, reserve two IPv6 checks but leave most credits to IPv4.
+    reserve = dynamic_ipv6_reserve(22)
     assert reserve == 6
-    ipv4 = calculate_probe_budget(13, 24, GLOBALPING_SAFETY_RESERVE_CREDITS + reserve)
-    ipv6 = calculate_probe_budget(13 - ipv4 * 6, 12, GLOBALPING_SAFETY_RESERVE_CREDITS)
-    assert (ipv4, ipv6) == (1, 1)
-    # At 7 credits, IPv4 gets the only complete measurement.
+    ipv4 = calculate_probe_budget(22, 24, GLOBALPING_SAFETY_RESERVE_CREDITS + reserve)
+    ipv6 = calculate_probe_budget(22 - ipv4 * 3, 12, GLOBALPING_SAFETY_RESERVE_CREDITS)
+    assert (ipv4, ipv6) == (5, 2)
+    # At 7 credits, retain one IPv4 check and one IPv6 check only if affordable.
     reserve = dynamic_ipv6_reserve(7)
     ipv4 = calculate_probe_budget(7, 24, GLOBALPING_SAFETY_RESERVE_CREDITS + reserve)
-    assert (reserve, ipv4) == (0, 1)
-    # With a healthy quota, retain the previous six-measurement IPv6 ceiling.
+    assert (reserve, ipv4) == (3, 1)
+    # With a healthy quota, IPv6 reservation is capped at two checks.
     reserve = dynamic_ipv6_reserve(93)
     ipv4 = calculate_probe_budget(93, 24, GLOBALPING_SAFETY_RESERVE_CREDITS + reserve)
-    ipv6 = calculate_probe_budget(93 - ipv4 * 6, 12, GLOBALPING_SAFETY_RESERVE_CREDITS)
-    assert (reserve, ipv4, ipv6) == (36, 9, 6)
-    assert ipv4 * 6 + ipv6 * 6 + GLOBALPING_SAFETY_RESERVE_CREDITS <= 93
+    ipv6 = calculate_probe_budget(93 - ipv4 * 3, 12, GLOBALPING_SAFETY_RESERVE_CREDITS)
+    assert (reserve, ipv4, ipv6) == (6, 24, 6)
+    assert ipv4 * 3 + ipv6 * 3 + GLOBALPING_SAFETY_RESERVE_CREDITS <= 93
 
 
 
