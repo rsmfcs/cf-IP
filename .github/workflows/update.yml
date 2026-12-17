@@ -97,7 +97,7 @@ jobs:
           PYTHONUNBUFFERED: "1"
           GLOBALPING_TOKEN: ${{ secrets.GLOBALPING_API_TOKEN }}
           CHINA_PROBE_BUDGET: "24"
-          CHINA_IPV6_PROBE_BUDGET: "12"
+          CHINA_IPV6_PROBE_BUDGET: "16"
 
       - name: Commit and push results (retry safely)
         if: steps.guard.outputs.skip != 'true'
