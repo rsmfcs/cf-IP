@@ -36,7 +36,7 @@ def test_uncovered_benchmark_prefixes_are_not_sampled():
 
 
 
-def test_regional_exploration_prefers_broad_bgp_when_hints_are_not_locally_verified():
+def test_small_exploration_budget_prefers_broad_bgp_over_unverified_hints():
     candidates = [
         {"ip": "198.41.1.1", "version": 4, "sources": ["bgp-as13335"]},
         {"ip": "198.41.1.2", "version": 4,
@@ -50,13 +50,11 @@ def test_regional_exploration_prefers_broad_bgp_when_hints_are_not_locally_verif
         candidates, local_alive=[], limit=3, tried_state={}, now=1_800_000_000
     )
     selected_ips = {row["ip"] for row in selected}
-    # With no locally verified candidates, the exploration share must sample
-    # broad BGP neighborhoods instead of unverified benchmark hints.
+    # A one- or two-slot exploration budget is too small to reserve a
+    # benchmark share; keep those scarce slots for broad BGP discovery.
     assert "198.41.1.1" in selected_ips
-    assert "2606:4700::1" in selected_ips
-    assert "2606:4700::3" in selected_ips
-    assert "198.41.1.2" not in selected_ips
     assert "2606:4700::2" not in selected_ips
+    assert len(selected_ips & {"2606:4700::1", "2606:4700::3"}) == 2
 
 
 

@@ -241,10 +241,12 @@ def select_regional_candidates(candidates,local_alive,limit,tried_state,now=None
         alive_ips={x["ip"] for x in alive}
         other=[x for x in pool if x["ip"] not in alive_ips]
         rng.shuffle(other)
-        # Reserve exploration slots for broad BGP samples first. Benchmark
-        # neighborhoods without a local success remain a fallback, not the
-        # default for the exploration share.
-        other.sort(key=lambda x: benchmark_hint(x))
+        # Keep the exploration share independent, but retain a bounded
+        # allocation for the user's measured neighborhoods. This matters for
+        # IPv6 because the GitHub runner may not have working IPv6 egress even
+        # when the user's own local benchmark reached those prefixes.
+        hint_other=[x for x in other if benchmark_hint(x)]
+        broad_other=[x for x in other if not benchmark_hint(x)]
         target=targets[version]
         # Keep one third of each family for regional exploration: an IP that
         # fails from the GitHub runner may still be reachable from another POP.
@@ -269,15 +271,20 @@ def select_regional_candidates(candidates,local_alive,limit,tried_state,now=None
                     break
             return taken
 
-        # Use fast local successes first, but avoid spending the whole family
-        # budget on neighboring addresses from one BGP announcement.
+        # Use fast local successes first, then devote at most one third of
+        # the remaining exploration slots to unverified benchmark hints.
+        # Broad BGP samples receive the rest so hints cannot crowd them out.
         chosen.extend(take_diverse(alive,local_target))
-        chosen.extend(take_diverse(other,target-len(chosen)))
+        exploration_count=target-len(chosen)
+        hint_target=min(len(hint_other),exploration_count//3)
+        chosen.extend(take_diverse(hint_other,hint_target))
+        chosen.extend(take_diverse(broad_other,target-len(chosen)))
 
-        # If prefix diversity alone cannot fill the budget, fall back to
-        # additional locally alive candidates before unverified exploration.
+        # If prefix diversity alone cannot fill the budget, use remaining
+        # benchmark hints, then additional locally alive candidates.
         if len(chosen)<target:
-            for row in alive+other:
+            fallback_rows=hint_other+alive+other
+            for row in fallback_rows:
                 if row["ip"] in used_ips:
                     continue
                 chosen.append(row)

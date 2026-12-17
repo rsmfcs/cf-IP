@@ -297,20 +297,22 @@ def test_local_benchmark_candidates_are_kept_in_regional_cache():
     assert not is_bgp_discovery_candidate({"sources":["external-catalog"]})
 
 
-def test_regional_exploration_prefers_broad_bgp_over_unverified_benchmark_hint():
+def test_regional_exploration_limits_unverified_hints_and_keeps_broad_bgp():
     from src.multiregion import select_regional_candidates
     candidates=[
         {"ip":"104.16.1.1","version":4,"bgp_prefix":"104.16.1.0/24","sources":["local-benchmark-prefix-sample"]},
         {"ip":"104.16.2.1","version":4,"bgp_prefix":"104.16.2.0/24","sources":["local-benchmark-prefix-sample"]},
         {"ip":"104.16.3.1","version":4,"bgp_prefix":"104.16.3.0/24","sources":["local-benchmark-prefix-sample"]},
-        {"ip":"104.17.3.1","version":4,"bgp_prefix":"104.17.3.0/24","sources":["bgp-as13335"]},
+        {"ip":"104.17.1.1","version":4,"bgp_prefix":"104.17.1.0/24","sources":["bgp-as13335"]},
+        {"ip":"104.18.1.1","version":4,"bgp_prefix":"104.18.1.0/24","sources":["bgp-as13335"]},
+        {"ip":"104.19.1.1","version":4,"bgp_prefix":"104.19.1.0/24","sources":["bgp-as13335"]},
     ]
     local=[
         {"ip":"104.16.1.1","version":4,"latency_ms":20,"ok":True},
         {"ip":"104.16.2.1","version":4,"latency_ms":22,"ok":True},
     ]
-    selected=select_regional_candidates(candidates,local,3,{},now=2_000_000)
-    assert len(selected)==3
-    assert {row["ip"] for row in selected}=={
-        "104.16.1.1","104.16.2.1","104.17.3.1"
-    }
+    selected=select_regional_candidates(candidates,local,6,{},now=2_000_000)
+    selected_ips={row["ip"] for row in selected}
+    assert len(selected)==6
+    assert {"104.16.1.1","104.16.2.1","104.16.3.1"}.issubset(selected_ips)
+    assert {"104.17.1.1","104.18.1.1","104.19.1.1"}.issubset(selected_ips)
