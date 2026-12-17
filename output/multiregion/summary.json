@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-17T00:53:26+00:00",
+  "generated_at": "2026-12-17T00:55:27+00:00",
   "scanner": "independent-multiregion-bgp-v1",
-  "regional_probe_version": "https-trace-v1",
+  "regional_probe_version": "https-trace-v2",
   "candidate_sources": [
     "BGP-origin prefixes for AS13335 observed by RouteViews and RIPE RIS; individual IPs sampled locally"
   ],
@@ -35,23 +35,23 @@
   },
   "source_errors": {},
   "source_candidate_counts": {
-    "bgp-as13335": 600
+    "bgp-as13335": 2000
   },
-  "sampled_per_family": 300,
-  "candidate_pool_generated_at": "2026-12-17T00:48:35+00:00",
-  "candidate_pool_reused": true,
-  "candidate_count": 600,
-  "local_tls_http_verified": 136,
-  "local_probe_failed": 464,
-  "geoip_count": 136,
+  "sampled_per_family": 1000,
+  "candidate_pool_generated_at": "2026-12-17T00:54:08+00:00",
+  "candidate_pool_reused": false,
+  "candidate_count": 2000,
+  "local_tls_http_verified": 460,
+  "local_probe_failed": 1540,
+  "geoip_count": 460,
   "regional_probe": {
     "enabled": true,
     "tested": 20,
     "reachable_by_region": {
-      "HK": 11,
-      "TW": 2,
+      "HK": 12,
+      "TW": 12,
       "JP": 12,
-      "KR": 12,
+      "KR": 11,
       "SG": 12,
       "US": 12
     },
@@ -64,27 +64,24 @@
       "US": 12
     },
     "colo_mismatches": {
-      "HK->SIN": 1,
-      "TW->KIX": 4,
-      "TW->SJC": 2,
-      "TW->LAX": 4
+      "KR->LAX": 1
     },
     "auth_mode": "anonymous-fallback",
     "failures": {
-      "152.114.2.51": "no regional HTTPS trace with a matching Cloudflare colo",
-      "172.65.213.96": "no regional HTTPS trace with a matching Cloudflare colo",
-      "69.195.181.8": "no regional HTTPS trace with a matching Cloudflare colo",
-      "104.29.251.148": "no regional HTTPS trace with a matching Cloudflare colo",
-      "2a0a:6c87:b6f9:1a90:f1b4:101:9d72:b56d": "no regional HTTPS trace with a matching Cloudflare colo",
-      "2401:9860:baa4:e3be:abe5:2f8:e06:7e98": "no regional HTTPS trace with a matching Cloudflare colo",
-      "2a0a:6c84:d6b4:eb41:e69d:147e:1260:e075": "no regional HTTPS trace with a matching Cloudflare colo",
-      "2a0a:6c81:b8c2:d85c:7a38:7144:be29:389b": "no regional HTTPS trace with a matching Cloudflare colo",
-      "2a09:bac5:6580:b52:dc77:9a4:2227:6023": "no regional HTTPS trace with a matching Cloudflare colo",
-      "2a0a:6c86:93f:3f6f:c16f:2162:400b:834b": "no regional HTTPS trace with a matching Cloudflare colo",
-      "2a0a:6c87:e258:ac36:49ac:b6f7:eb10:c6d6": "no regional HTTPS trace with a matching Cloudflare colo",
-      "2a09:bac6:f099:310f:289f:9762:8cb4:9eba": "no regional HTTPS trace with a matching Cloudflare colo",
-      "2a09:bac6:c4c7:34fe:44ff:1640:9be3:7026": "no regional HTTPS trace with a matching Cloudflare colo",
-      "2a09:bac1:d5f7:8597:729c:d8a2:5310:7091": "no regional HTTPS trace with a matching Cloudflare colo"
+      "141.101.118.101": "no regional HTTPS trace with a matching Cloudflare colo",
+      "193.202.112.232": "no regional HTTPS trace with a matching Cloudflare colo",
+      "104.28.254.62": "no regional HTTPS trace with a matching Cloudflare colo",
+      "172.71.239.249": "no regional HTTPS trace with a matching Cloudflare colo",
+      "2a09:bac5:9f62:703b:9b63:66b:fa8b:e3e6": "no regional HTTPS trace with a matching Cloudflare colo",
+      "2405:b500:b3b0:99cd:9f4e:1698:796:a3bb": "no regional HTTPS trace with a matching Cloudflare colo",
+      "2401:9860:7798:4e99:eb4c:76a5:80a9:1a70": "no regional HTTPS trace with a matching Cloudflare colo",
+      "2a0a:6c80:51e5:12af:1d87:29a9:4705:14ee": "no regional HTTPS trace with a matching Cloudflare colo",
+      "2a0a:6c81:5cde:2549:603d:340f:a9b9:6138": "no regional HTTPS trace with a matching Cloudflare colo",
+      "2a0a:6c80:8dcf:979c:5e55:2b65:33ac:b706": "no regional HTTPS trace with a matching Cloudflare colo",
+      "2a0a:6c82:ca3:f67d:c741:daa6:136f:ba16": "no regional HTTPS trace with a matching Cloudflare colo",
+      "2a09:bac1:1381:ebf1:4dce:6568:5b6b:1412": "no regional HTTPS trace with a matching Cloudflare colo",
+      "2a09:bac1:3896:c4ec:350e:152:4c12:a267": "no regional HTTPS trace with a matching Cloudflare colo",
+      "2606:54c0:ca1a:678b:f395:313:3bb7:d5b0": "no regional HTTPS trace with a matching Cloudflare colo"
     },
     "rate_limit_remaining": 250,
     "reserved_for_main_scan": 0,
@@ -100,11 +97,53 @@
     "verified_by_family": {
       "4": 6,
       "6": 0
+    },
+    "family_diagnostics": {
+      "4": {
+        "results": 120,
+        "http_200": 72,
+        "http_other": 48,
+        "with_colo": 72,
+        "matching_colo": 72,
+        "status_codes": {
+          "200": 72,
+          "0": 48
+        },
+        "probe_regions": {
+          "HK": 20,
+          "TW": 20,
+          "JP": 20,
+          "KR": 20,
+          "SG": 20,
+          "US": 20
+        },
+        "errors": {}
+      },
+      "6": {
+        "results": 120,
+        "http_200": 0,
+        "http_other": 120,
+        "with_colo": 0,
+        "matching_colo": 0,
+        "status_codes": {
+          "0": 72,
+          "403": 48
+        },
+        "probe_regions": {
+          "HK": 20,
+          "TW": 20,
+          "JP": 20,
+          "KR": 20,
+          "SG": 20,
+          "US": 20
+        },
+        "errors": {}
+      }
     }
   },
   "regional_probe_cache": {
-    "entries": 32,
-    "with_region_success": 10,
+    "entries": 20,
+    "with_region_success": 6,
     "retention_days": 14
   },
   "region_method": "Globalping probes in HK/TW/JP/KR/SG/US must receive HTTP 200 from Cloudflare trace; a candidate is listed only when its actual Cloudflare colo maps back to the probe region.",
@@ -121,33 +160,33 @@
   ],
   "region_counts": {
     "HK": {
-      "total": 10,
-      "ipv4": 10,
+      "total": 6,
+      "ipv4": 6,
       "ipv6": 0
     },
     "TW": {
-      "total": 3,
-      "ipv4": 3,
+      "total": 6,
+      "ipv4": 6,
       "ipv6": 0
     },
     "JP": {
-      "total": 10,
-      "ipv4": 10,
+      "total": 6,
+      "ipv4": 6,
       "ipv6": 0
     },
     "KR": {
-      "total": 10,
-      "ipv4": 10,
+      "total": 6,
+      "ipv4": 6,
       "ipv6": 0
     },
     "SG": {
-      "total": 10,
-      "ipv4": 10,
+      "total": 6,
+      "ipv4": 6,
       "ipv6": 0
     },
     "US": {
-      "total": 10,
-      "ipv4": 10,
+      "total": 6,
+      "ipv4": 6,
       "ipv6": 0
     }
   },
@@ -173,7 +212,7 @@
       "ipv6": 0
     },
     "US": {
-      "ipv4": 121,
+      "ipv4": 411,
       "ipv6": 0
     }
   }
