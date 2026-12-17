@@ -199,9 +199,12 @@ def select_regional_candidates(candidates,local_alive,limit,tried_state,now=None
     for row in fresh:
         groups[row["version"]].append(row)
     selected=[]
-    # Prioritise IPv6 discovery while retaining a substantial IPv4 sample.
-    # The GitHub runner has no IPv6 route; regional probes may still reach it.
-    v6_target=min((limit*2+2)//3,len(groups[6]))
+    # Prefer IPv6, but never let a small budget of >=2 starve IPv4 when
+    # both address families have fresh candidates.
+    if limit >= 2 and groups[4] and groups[6]:
+        v6_target=min(max(1,(limit*2)//3),limit-1,len(groups[6]))
+    else:
+        v6_target=min((limit*2+2)//3,len(groups[6]))
     targets={6:v6_target,4:min(limit-v6_target,len(groups[4]))}
     remaining=limit-sum(targets.values())
     if remaining:
@@ -264,29 +267,49 @@ def update_regional_cache(cache,tested_ips,regional,candidates_by_ip,geo,candida
     return cache
 
 
+def _globalping_error_diagnostic(exc):
+    """Return safe error metadata without exposing request headers or credentials."""
+    if isinstance(exc, HTTPError):
+        return {"type":"HTTPError","http_status":int(exc.code)}
+    reason=getattr(exc,"reason",None)
+    if reason is not None:
+        return {"type":type(exc).__name__,"reason_type":type(reason).__name__}
+    return {"type":type(exc).__name__}
+
+
 def globalping_regional_scan(candidates,local_alive,tried_state,token):
+    active_token=normalize_globalping_token(token)
     metadata={"enabled":False,"tested":0,"reachable_by_region":{r:0 for r in REGIONS},
               "http_reachable_by_probe_region":{r:0 for r in REGIONS},
               "colo_mismatches":{},
-              "auth_mode":"token" if token else "anonymous","failures":{}}
-    active_token=normalize_globalping_token(token)
+              "auth_mode":"token" if active_token else "anonymous",
+              "token_present":bool(active_token),"token_quota_check":"not_attempted",
+              "failures":{}}
     try:
         remaining=globalping_remaining(active_token)
+        metadata["token_quota_check"]="success" if active_token else "anonymous_only"
     except Exception as exc:
+        diagnostic=_globalping_error_diagnostic(exc)
+        metadata["token_quota_check"]="failed"
+        metadata["token_quota_error"]=diagnostic
         if active_token:
             try:
                 anonymous_remaining=globalping_remaining("")
+                metadata["anonymous_fallback_quota_check"]="success"
                 if anonymous_remaining>=(len(REGION_COUNTRIES)*PROBES_PER_REGION):
                     active_token=""; remaining=anonymous_remaining
                     metadata["auth_mode"]="anonymous-fallback"
                 else:
                     metadata["reason"]="token quota lookup failed and anonymous quota is insufficient"
+                    metadata["anonymous_rate_limit_remaining"]=anonymous_remaining
                     return {},metadata,[]
             except Exception as anonymous_exc:
-                metadata["reason"]="token quota lookup failed: "+str(exc)+"; anonymous fallback failed: "+str(anonymous_exc)
+                metadata["anonymous_fallback_quota_check"]="failed"
+                metadata["anonymous_fallback_error"]=_globalping_error_diagnostic(anonymous_exc)
+                metadata["reason"]="token quota lookup and anonymous fallback failed"
                 return {},metadata,[]
         else:
-            metadata["reason"]="quota lookup failed: "+type(exc).__name__+": "+str(exc)
+            metadata["reason"]="anonymous quota lookup failed"
             return {},metadata,[]
     reserve=GLOBALPING_RESERVE
     budget=min(20,max(0,(remaining-reserve)//(len(REGION_COUNTRIES)*PROBES_PER_REGION)))
@@ -298,8 +321,9 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token):
                 reserve=GLOBALPING_RESERVE
                 budget=min(20,max(0,(remaining-reserve)//(len(REGION_COUNTRIES)*PROBES_PER_REGION)))
                 metadata["auth_mode"]="anonymous-fallback"
-        except Exception:
-            pass
+        except Exception as exc:
+            metadata["anonymous_fallback_quota_check"]="failed"
+            metadata["anonymous_fallback_error"]=_globalping_error_diagnostic(exc)
     metadata.update({"rate_limit_remaining":remaining,"reserved_for_main_scan":reserve,
                      "candidate_budget":budget,"probes_per_candidate":(len(REGION_COUNTRIES)*PROBES_PER_REGION)})
     if budget<=0:
