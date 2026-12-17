@@ -668,3 +668,69 @@ def test_local_ipv6_probe_selection_round_robins_across_user_benchmark_prefixes(
         prefix = ":".join(item["ip"].split(":")[:4])
         counts[prefix] = counts.get(prefix, 0) + 1
     assert max(counts.values()) <= 2
+
+
+
+def test_carrier_probe_allocation_balances_fresh_ips_across_mobile_and_unicom():
+    from src.china_probe import _next_carrier_to_probe
+
+    run_counts = {}
+    selected = []
+    for index in range(6):
+        carrier = _next_carrier_to_probe(
+            f"2606:4700:abcd::{index + 1}", [], [], run_counts
+        )
+        selected.append(carrier)
+        run_counts[carrier] = run_counts.get(carrier, 0) + 1
+
+    assert selected == ["CU", "CM", "CU", "CM", "CU", "CM"]
+
+
+def test_carrier_probe_allocation_switches_after_failed_attempt():
+    from src.china_probe import _next_carrier_to_probe
+
+    attempts = [
+        {"ip": "2606:4700:abcd::1", "isp": "CU", "status": "timeout",
+         "at": "2026-12-17T00:00:00+00:00"},
+    ]
+    assert _next_carrier_to_probe(
+        "2606:4700:abcd::1", [], attempts, {}
+    ) == "CM"
+
+
+def test_carrier_probe_allocation_finishes_partial_successful_carrier_before_switching():
+    from src.china_probe import _next_carrier_to_probe
+
+    records = [
+        {"ip": "2606:4700:abcd::1", "isp": "CU", "ok": True,
+         "rtt_ms": 80, "probe_key": "cu-probe-1", "at": "2026-12-17T00:00:00+00:00"},
+    ]
+    attempts = [
+        {"ip": "2606:4700:abcd::1", "isp": "CU", "status": "completed",
+         "at": "2026-12-17T00:00:00+00:00"},
+    ]
+    assert _next_carrier_to_probe(
+        "2606:4700:abcd::1", records, attempts, {"CU": 8, "CM": 2}
+    ) == "CU"
+
+
+def test_carrier_probe_allocation_uses_telecom_only_after_mobile_unicom_gate():
+    from src.china_probe import _next_carrier_to_probe
+
+    records = []
+    attempts = []
+    for isp in ("CU", "CM"):
+        for index in range(2):
+            records.append({
+                "ip": "2606:4700:abcd::1", "isp": isp, "ok": True,
+                "rtt_ms": 70 + index, "probe_key": f"{isp}-{index}",
+                "at": f"2026-12-17T00:0{index}:00+00:00",
+            })
+            attempts.append({
+                "ip": "2606:4700:abcd::1", "isp": isp, "status": "completed",
+                "at": f"2026-12-17T00:0{index}:00+00:00",
+            })
+
+    assert _next_carrier_to_probe(
+        "2606:4700:abcd::1", records, attempts, {"CU": 1, "CM": 1}
+    ) == "CT"

@@ -264,14 +264,26 @@ def _carrier_status(samples: list[dict]) -> dict:
     }
 
 
-def _next_carrier_to_probe(ip: str, records: list[dict]) -> str:
-    """Choose one carrier measurement, filling the CU+CM gate before CT bonus.
+def _next_carrier_to_probe(
+    ip: str,
+    records: list[dict],
+    attempts: list[dict] | None = None,
+    run_counts: dict[str, int] | None = None,
+) -> str:
+    """Balance CU/CM attempts per IP and across the current scan.
 
-    Each IP consumes one Globalping credit per run. Distinct successful probe
-    evidence is accumulated over runs; the qualification threshold is unchanged.
+    The old selector always returned CU for every fresh IP and retried CU after
+    failures because it considered successful evidence only. This starved CM.
+    Scheduling uses both successful evidence and persisted attempt history;
+    qualification still uses only distinct successful probe evidence.
     """
     rows = [row for row in records if str(row.get("ip") or "") == ip]
-    counts: dict[str, int] = {}
+    attempt_rows = [
+        row for row in (attempts or [])
+        if str(row.get("ip") or "") == ip
+    ]
+    successes: dict[str, int] = {}
+    attempt_counts: dict[str, int] = {}
     for isp in ("CU", "CM", "CT"):
         latest_by_probe: dict[str, dict] = {}
         for row in sorted(rows, key=lambda x: str(x.get("at") or ""), reverse=True):
@@ -279,16 +291,43 @@ def _next_carrier_to_probe(ip: str, records: list[dict]) -> str:
                 continue
             key = str(row.get("probe_key") or "legacy-single-probe")
             latest_by_probe.setdefault(key, row)
-        counts[isp] = sum(
+        successes[isp] = sum(
             1 for row in latest_by_probe.values()
             if row.get("ok") and row.get("rtt_ms") is not None
         )
-    for isp in ("CU", "CM"):
-        if counts[isp] < MIN_PROBES_PER_ISP:
-            return isp
-    if counts["CT"] < MIN_PROBES_PER_ISP:
+        persisted_attempts = sum(
+            1 for row in attempt_rows if str(row.get("isp") or "") == isp
+        )
+        # Backfill scheduling history for older records created before the
+        # explicit attempt ledger was introduced.
+        attempt_counts[isp] = persisted_attempts or sum(
+            1 for row in rows if str(row.get("isp") or "") == isp
+        )
+
+    run_counts = run_counts or {}
+    required = ("CU", "CM")
+    incomplete = [isp for isp in required if successes[isp] < MIN_PROBES_PER_ISP]
+    if incomplete:
+        return min(
+            incomplete,
+            key=lambda isp: (
+                -successes[isp],
+                attempt_counts[isp],
+                int(run_counts.get(isp, 0)),
+                required.index(isp),
+            ),
+        )
+    if successes["CT"] < MIN_PROBES_PER_ISP:
         return "CT"
-    return min(("CU", "CM"), key=lambda isp: (counts[isp], ("CU", "CM").index(isp)))
+    return min(
+        required,
+        key=lambda isp: (
+            -successes[isp],
+            attempt_counts[isp],
+            int(run_counts.get(isp, 0)),
+            required.index(isp),
+        ),
+    )
 
 
 def is_mobile_unicom_qualified(carrier_qualified: dict[str, bool] | None) -> bool:
@@ -525,6 +564,13 @@ def probe_and_rank(
     # previous test, so overseas ranking cannot permanently hide China-friendly IPs.
     window = pool
     if budget and window:
+        attempts = [
+            row for row in history.get("attempts", [])
+            if isinstance(row, dict)
+            and isinstance(row.get("at"), str)
+            and _parse_time(row["at"]) is not None
+            and _parse_time(row["at"]) >= cutoff
+        ]
         last_tested = {}
         for row in records:
             ip = str(row.get("ip") or "")
@@ -584,16 +630,25 @@ def probe_and_rank(
         selected_carriers: dict[str, int] = {}
         for target in targets:
             ip = str(target["ip"])
+            carrier = _next_carrier_to_probe(ip, records, attempts, selected_carriers)
+            attempt_entry = {
+                "ip": ip, "isp": carrier,
+                "at": now.isoformat(timespec="seconds"),
+                "status": "started",
+            }
+            attempts.append(attempt_entry)
+            selected_carriers[carrier] = selected_carriers.get(carrier, 0) + 1
             try:
-                carrier = _next_carrier_to_probe(ip, records)
                 location = ISP_LOCATION_BY_CARRIER[carrier]
                 created = _create_measurement(ip, [location])
                 measurement_id = created.get("id")
                 if not measurement_id:
+                    attempt_entry["status"] = "create_failed"
                     print(f"China probe create failed for {ip} ({carrier}): {created}")
                     continue
                 measured = _wait_measurement(str(measurement_id))
                 if not measured:
+                    attempt_entry["status"] = "timeout"
                     print(f"China probe timed out for {ip} ({carrier})")
                     continue
                 parsed_count = 0
@@ -604,13 +659,15 @@ def probe_and_rank(
                             "ip": ip, **parsed, "at": now.isoformat(timespec="seconds")
                         })
                         parsed_count += 1
-                selected_carriers[carrier] = selected_carriers.get(carrier, 0) + 1
+                attempt_entry["status"] = "completed" if parsed_count else "empty_result"
                 print(f"China probe {ip}: requested={carrier}; parsed={parsed_count}")
             except (OSError, ValueError, TypeError, HTTPError, URLError) as exc:
-                print(f"China probe failed for {ip}: {type(exc).__name__}: {exc}")
+                attempt_entry["status"] = "request_failed"
+                print(f"China probe failed for {ip} ({carrier}): {type(exc).__name__}: {exc}")
                 if isinstance(exc, HTTPError) and exc.code == 429:
                     break
         records = (fresh + records)[:6000]
+        history["attempts"] = attempts[-6000:]
         history["cursor"] = cursor + len(targets)
         selected_focus_count = sum(1 for item in targets if item.get("priority_focus_region"))
         print(f"China probe carrier allocation: {json.dumps(selected_carriers, sort_keys=True)}")
