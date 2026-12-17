@@ -334,7 +334,7 @@ def collect_ipv6_candidates(
     ))
     result = result[:MAX_IPV6_CANDIDATES]
     metadata = {
-        "sources": ["HostMonit", "WeTest", "CFnew", "4ce", "Termux", "BestCFip", "IPDB", "CMLiu", "previously_qualified"],
+        "sources": ["local-benchmark-prefix-sample", "HostMonit", "WeTest", "CFnew", "4ce", "Termux", "BestCFip", "IPDB", "CMLiu", "previously_qualified"],
         "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "source_counts": source_counts, "source_errors": errors,
         "official_prefix_validation": CLOUDFLARE_IPV6_RANGES_URL,
