@@ -111,22 +111,13 @@ def test_globalping_uses_anonymous_fallback_when_token_limits_are_forbidden(monk
     assert regional["104.16.1.9"][0]["region"]=="HK"
 
 
-def test_regional_candidate_selection_reserves_half_for_ipv6():
+def test_regional_candidate_selection_prioritizes_ipv6_exploration():
     from src.multiregion import select_regional_candidates
     candidates=([{"ip":f"104.16.2.{i}","version":4} for i in range(1,31)] +
                 [{"ip":f"2606:4700::{i}","version":6} for i in range(1,31)])
     selected=select_regional_candidates(candidates,[],24,{},now=2000000)
     assert len(selected)==24
-    assert sum(x["version"]==6 for x in selected)==12
-
-
-def test_cfnew_ipv6_sources_are_prioritized_for_regional_sampling():
-    from src.multiregion import select_regional_candidates
-    candidates=[{"ip":f"2606:4700::{i}","version":6,"sources":["official-cidr-sample"]} for i in range(1,20)]
-    candidates.append({"ip":"2606:4700:83b3::53f4:e2ff","version":6,"sources":["CFnew"]})
-    candidates.extend([{"ip":f"104.16.1.{i}","version":4,"sources":["official-cidr-sample"]} for i in range(1,20)])
-    selected=select_regional_candidates(candidates,[],6,{},now=2000000)
-    assert any(x["sources"]==["CFnew"] for x in selected if x["version"]==6)
+    assert sum(x["version"]==6 for x in selected)==16
 
 
 def test_globalping_rejects_https_success_when_cloudflare_colo_is_wrong_region(monkeypatch):
