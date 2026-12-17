@@ -312,6 +312,43 @@ def _probe_target_sort_key(item: dict, last_tested: dict, oldest: datetime) -> t
     )
 
 
+def _spread_local_benchmark_targets(local: list[dict], key, quota: int) -> list[dict]:
+    """Interleave local benchmark candidates across distinct /64 or /24 neighborhoods.
+
+    Candidate lists are otherwise IP-sorted, which can spend the entire local
+    probe share on the numerically first prefix. Round-robin prefix queues so
+    every user-measured neighborhood gets an opportunity before a prefix gets
+    a second probe.
+    """
+    quota = max(0, int(quota))
+    if quota <= 0 or not local:
+        return []
+    groups: dict[str, list[dict]] = {}
+    for item in local:
+        try:
+            address = ipaddress.ip_address(str(item.get("ip") or ""))
+        except ValueError:
+            continue
+        prefix_len = 64 if address.version == 6 else 24
+        network = str(ipaddress.ip_network(f"{address}/{prefix_len}", strict=False))
+        groups.setdefault(network, []).append(item)
+    queues = []
+    for network, items in groups.items():
+        queue = sorted(items, key=key)
+        queues.append((min(key(item) for item in queue), network, queue))
+    queues.sort(key=lambda row: (row[0], row[1]))
+    selected: list[dict] = []
+    while len(selected) < quota:
+        progressed = False
+        for _, _, queue in queues:
+            if queue and len(selected) < quota:
+                selected.append(queue.pop(0))
+                progressed = True
+        if not progressed:
+            break
+    return selected
+
+
 def select_probe_targets(
     candidates: list[dict], last_tested: dict, oldest: datetime, budget: int,
     region_cursor: int = 0,
@@ -347,7 +384,7 @@ def select_probe_targets(
         max(0, remaining_after_seeds - nonlocal_floor),
         (remaining_after_seeds * 80 + 99) // 100,
     )
-    selected_local = local[:local_quota]
+    selected_local = _spread_local_benchmark_targets(local, key, local_quota)
     used_local = used_seed | {str(item.get("ip")) for item in selected_local}
     remaining = [item for item in candidates if str(item.get("ip")) not in used_local]
     remaining_budget = budget - len(selected_seeds) - len(selected_local)
