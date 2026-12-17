@@ -140,7 +140,6 @@ def test_globalping_uses_anonymous_fallback_when_token_limits_are_forbidden(monk
     candidate={"ip":"104.16.1.9","version":4,"port":443,"sources":["official-cidr-sample"]}
     regional,meta,tested=scanner.globalping_regional_scan([candidate],[],{},"bad-token")
     assert meta["auth_mode"]=="anonymous-fallback"
-    assert meta["reserved_for_main_scan"]==216
     assert meta["candidate_budget"]==8
     assert meta["reserved_for_main_scan"]==0
     assert meta["anonymous_rate_limit_remaining"]==250
