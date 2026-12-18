@@ -790,8 +790,7 @@ def test_mobile_probe_locations_rotate_across_known_mobile_asns():
     from src.china_probe import ISP_LOCATIONS_BY_CARRIER, _location_for_attempt
 
     locations = ISP_LOCATIONS_BY_CARRIER["CM"]
-    assert len(locations) >= 5
-    assert locations[0]["asn"] == 9808
+    assert [location["asn"] for location in locations] == [9808, 24445]
     attempts = []
     selected = []
     for _ in range(len(locations) + 1):
@@ -812,4 +811,4 @@ def test_mobile_probe_rotation_is_per_ip_and_per_carrier():
         {"ip": "2001:db8::1", "isp": "CU", "status": "completed"},
     ]
     assert _location_for_attempt("CM", "2001:db8::1", attempts)["asn"] != 9808
-    assert _location_for_attempt("CM", "2001:db8::2", attempts)["asn"] == 24400
+    assert _location_for_attempt("CM", "2001:db8::2", attempts)["asn"] == 24445
