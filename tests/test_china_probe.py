@@ -942,8 +942,12 @@ def test_hkg_probe_selection_excludes_mainland_disproved_hints_and_keeps_learned
          "source_colos": ["HKG"], "hkg_source_hint_disproved_by_mainland": True}
         for index in range(1, 3)
     ]
+    broad = [
+        {"ip": f"2606:4700:99::{index}"}
+        for index in range(1, 3)
+    ]
     selected = select_probe_targets(
-        local + generic_hkg + disproved_hkg + learned_hkg, {},
+        local + generic_hkg + disproved_hkg + learned_hkg + broad, {},
         datetime.min.replace(tzinfo=timezone.utc), 22,
     )
     selected_ips = {item["ip"] for item in selected}
