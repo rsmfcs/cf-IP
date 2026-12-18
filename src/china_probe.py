@@ -42,6 +42,28 @@ ISP_LOCATION_BY_CARRIER = {
     "CU": ISP_LOCATIONS[1],
     "CM": ISP_LOCATIONS[2],
 }
+# China Mobile has multiple independently routed ASNs. Rotate across the
+# already-classified CM ASNs instead of repeatedly hitting only 9808; Globalping
+# may have uneven probe availability, so an empty/failed result naturally moves
+# the next attempt to another ASN without weakening the qualification gate.
+ISP_LOCATIONS_BY_CARRIER = {
+    "CT": [ISP_LOCATION_BY_CARRIER["CT"]],
+    "CU": [ISP_LOCATION_BY_CARRIER["CU"]],
+    "CM": [
+        {"country": "CN", "asn": asn, "tags": ["eyeball-network"], "limit": 1}
+        for asn, carrier in ISPS.items() if carrier == "CM"
+    ],
+}
+
+
+def _location_for_attempt(carrier: str, ip: str, attempts: list[dict] | None = None) -> dict:
+    """Rotate a candidate's carrier attempts across known ASNs for that ISP."""
+    locations = ISP_LOCATIONS_BY_CARRIER.get(carrier) or [ISP_LOCATION_BY_CARRIER[carrier]]
+    prior = sum(
+        1 for row in (attempts or [])
+        if str(row.get("ip") or "") == ip and str(row.get("isp") or "") == carrier
+    )
+    return locations[prior % len(locations)]
 GLOBALPING_SAFETY_RESERVE_CREDITS = 1  # Leave one credit unused.
 # IPv4 runs first. Reserve at most two IPv6 measurements so low shared quota
 # cannot starve IPv4; carrier evidence accumulates across runs.
@@ -676,10 +698,11 @@ def probe_and_rank(
                 "at": now.isoformat(timespec="seconds"),
                 "status": "started",
             }
+            location = _location_for_attempt(carrier, ip, attempts)
+            attempt_entry["requested_asn"] = int(location["asn"])
             attempts.append(attempt_entry)
             selected_carriers[carrier] = selected_carriers.get(carrier, 0) + 1
             try:
-                location = ISP_LOCATION_BY_CARRIER[carrier]
                 created = _create_measurement(ip, [location])
                 measurement_id = created.get("id")
                 if not measurement_id:

@@ -1969,7 +1969,7 @@ def main() -> None:
                     for reason in ("focus_region", "regional_history", "history_refresh", "general_exploration")
                 },
             },
-            "note": "IPv6 uses up to 16 Globalping measurements per run when quota permits; 80% of IPv6 candidate addresses are sampled from the user's local benchmark /64 neighborhoods. Probe selection rotates across local benchmarks and HK/TW/JP/KR/SG/US source-colo hints; hints affect scheduling only and never bypass mainland CU+CM verification.",
+            "note": "IPv6 uses up to 24 Globalping measurements per run when quota permits; 80% of IPv6 candidate addresses are sampled from the user's local benchmark /64 neighborhoods. Probe selection rotates across local benchmarks and HK/TW/JP/KR/SG/US source-colo hints; hints affect scheduling only and never bypass mainland CU+CM verification.",
         }
 
     write_json(OUTPUT / "summary.json", summary)

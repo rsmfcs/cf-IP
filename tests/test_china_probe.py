@@ -783,3 +783,33 @@ def test_probe_selection_finishes_partially_verified_ips_before_fresh_exploratio
 
     assert len(selected) == 4
     assert [item["china_probe_success_progress"] for item in selected] == [3, 2, 1, 0]
+
+
+
+def test_mobile_probe_locations_rotate_across_known_mobile_asns():
+    from src.china_probe import ISP_LOCATIONS_BY_CARRIER, _location_for_attempt
+
+    locations = ISP_LOCATIONS_BY_CARRIER["CM"]
+    assert len(locations) >= 5
+    assert locations[0]["asn"] == 9808
+    attempts = []
+    selected = []
+    for _ in range(len(locations) + 1):
+        location = _location_for_attempt("CM", "2001:db8::1", attempts)
+        selected.append(location["asn"])
+        attempts.append({"ip": "2001:db8::1", "isp": "CM", "status": "empty_result"})
+    assert selected[:-1] == [location["asn"] for location in locations]
+    assert selected[-1] == locations[0]["asn"]
+
+
+def test_mobile_probe_rotation_is_per_ip_and_per_carrier():
+    from src.china_probe import _location_for_attempt
+
+    attempts = [
+        {"ip": "2001:db8::1", "isp": "CM", "status": "empty_result"},
+        {"ip": "2001:db8::1", "isp": "CM", "status": "completed"},
+        {"ip": "2001:db8::2", "isp": "CM", "status": "completed"},
+        {"ip": "2001:db8::1", "isp": "CU", "status": "completed"},
+    ]
+    assert _location_for_attempt("CM", "2001:db8::1", attempts)["asn"] != 9808
+    assert _location_for_attempt("CM", "2001:db8::2", attempts)["asn"] == 24400
