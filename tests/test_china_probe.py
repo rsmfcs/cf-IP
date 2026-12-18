@@ -210,6 +210,32 @@ def test_exact_seeds_receive_a_dedicated_domestic_probe_share():
     assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 2
 
 
+def test_partial_local_ipv6_evidence_is_completed_before_unprobed_addresses():
+    from datetime import datetime, timezone, timedelta
+    from src.china_probe import select_probe_targets
+
+    now = datetime(2026, 12, 18, tzinfo=timezone.utc)
+    partial = {
+        "ip": "2606:4700:1::1",
+        "priority_local_benchmark": True,
+        "china_probe_progress": 3,
+    }
+    untouched = {
+        "ip": "2606:4700:1::2",
+        "priority_local_benchmark": True,
+        "china_probe_progress": 0,
+    }
+    # Even if the partial candidate was tested more recently, it should be
+    # selected first so the next measurements can finish CU+CM qualification.
+    selected = select_probe_targets(
+        [untouched, partial],
+        {"2606:4700:1::1": now - timedelta(hours=1)},
+        now - timedelta(days=1),
+        2,
+    )
+    assert selected[0]["ip"] == "2606:4700:1::1"
+
+
 def test_probe_target_selection_explores_general_pool_each_run():
     from datetime import datetime, timezone, timedelta
     from src.china_probe import select_probe_targets
