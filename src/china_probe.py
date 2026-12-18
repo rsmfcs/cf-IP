@@ -528,8 +528,18 @@ def select_probe_targets(
     # normal independent mainland CU+CM evidence.
     selected_focus: list[dict] = []
     hk_focus = sorted(
-        (item for item in focus if _source_colo_hints(item) & {"HKG"}),
-        key=key,
+        (
+            item for item in focus
+            if _source_colo_hints(item) & {"HKG"}
+            and not item.get("hkg_source_hint_disproved_by_mainland")
+        ),
+        # Learned HKG-positive BGP-prefix samples must outrank generic/stale
+        # HKG source hints. Mainland-disproved hints are never allowed to
+        # consume the scarce Hong Kong focus slots.
+        key=lambda item: (
+            0 if item.get("priority_hkg_prefix_sample") else 1,
+            key(item),
+        ),
     )
     hk_quota = min(len(hk_focus), focus_quota)
     selected_focus.extend(hk_focus[:hk_quota])
