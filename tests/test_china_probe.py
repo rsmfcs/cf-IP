@@ -863,4 +863,4 @@ def test_hkg_ipv6_candidates_get_half_of_focus_probe_slots_before_region_rotatio
         region_cursor=3,
     )
     assert len(selected) == 6
-    assert sum("HKG" in (item.get("source_colos") or []) for item in selected) >= 2
+    assert sum("HKG" in (item.get("source_colos") or []) for item in selected) == 3
