@@ -286,7 +286,7 @@ def globalping_wait(measurement_id,token,timeout_seconds=35):
             return result
     return None
 
-def select_regional_candidates(candidates,local_alive,limit,tried_state,now=None):
+def select_regional_candidates(candidates,local_alive,limit,tried_state,now=None,reserved_by_family=None):
     now=now or time.time()
     fresh=[]
     for row in candidates:
@@ -299,20 +299,26 @@ def select_regional_candidates(candidates,local_alive,limit,tried_state,now=None
     for row in fresh:
         groups[row["version"]].append(row)
     selected=[]
-    # Prefer IPv6, but never let a small budget of >=2 starve IPv4 when
-    # both address families have fresh candidates.
-    if limit >= 2 and groups[4] and groups[6]:
-        v6_target=min(max(1,(limit*2)//3),limit-1,len(groups[6]))
+    reserved={4:0,6:0}
+    for version,value in (reserved_by_family or {}).items():
+        if int(version) in reserved:
+            reserved[int(version)]=max(0,int(value))
+    total_limit=limit+sum(reserved.values())
+    # Keep the original family split based on the full batch, including
+    # already-reserved HKG IPv6 candidates selected by the caller.
+    if total_limit >= 2 and (groups[4] or reserved[4]) and (groups[6] or reserved[6]):
+        v6_target=min(max(1,(total_limit*2)//3),total_limit-1,len(groups[6])+reserved[6])
     else:
-        v6_target=min((limit*2+2)//3,len(groups[6]))
-    targets={6:v6_target,4:min(limit-v6_target,len(groups[4]))}
-    remaining=limit-sum(targets.values())
+        v6_target=min((total_limit*2+2)//3,len(groups[6])+reserved[6])
+    targets={6:v6_target,4:min(total_limit-v6_target,len(groups[4])+reserved[4])}
+    remaining=total_limit-sum(targets.values())
     if remaining:
         for version in (4,6):
             extra=min(remaining,len(groups[version])-targets[version])
             targets[version]+=extra; remaining-=extra
             if not remaining: break
     for version in (4,6):
+        targets[version]=max(0,targets[version]-reserved[version])
         pool=groups[version]
         # Locally benchmark-informed neighborhoods are scarce evidence. Give
         # them first refusal within each family, while keeping random BGP
@@ -417,7 +423,9 @@ def select_regional_candidate_pairs(candidates,local_alive,limit,tried_state,reg
     # silently reassigned to another region when the HK cooldown is active.
     general=[row for row in eligible
              if row["ip"] not in selected_hkg_ips and HKG_PREFIX_SOURCE not in row.get("sources",[])]
-    selected_general=select_regional_candidates(general,local_alive,max(0,limit-len(selected_hkg)),{},now=now)
+    selected_general=select_regional_candidates(
+        general,local_alive,max(0,limit-len(selected_hkg)),{},now=now,
+        reserved_by_family={6:len(selected_hkg)})
     selected=selected_hkg+selected_general
     attempts={region:0 for region in REGIONS}
     for key,stamp in (tried_state or {}).items():
