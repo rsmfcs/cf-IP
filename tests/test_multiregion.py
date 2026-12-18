@@ -295,6 +295,7 @@ def test_local_benchmark_candidates_are_kept_in_regional_cache():
     from src.multiregion import is_bgp_discovery_candidate
     assert is_bgp_discovery_candidate({"sources":["bgp-as13335"]})
     assert is_bgp_discovery_candidate({"sources":["local-benchmark-prefix-sample"]})
+    assert is_bgp_discovery_candidate({"sources":["hkg-positive-prefix-sample"]})
     assert not is_bgp_discovery_candidate({"sources":["external-catalog"]})
 
 
@@ -357,3 +358,125 @@ def test_hkg_weighted_share_is_bounded_per_batch_despite_historical_region_attem
               for region in REGIONS}
     assert len(selected) == 20
     assert counts == {"HK": 10, "TW": 2, "JP": 2, "KR": 2, "SG": 2, "US": 2}
+
+
+def test_hkg_prefix_learning_requires_two_distinct_hk_hkg_probes_and_live_bgp():
+    import ipaddress
+    from src.multiregion import confirmed_hkg_ipv6_prefixes, sample_hkg_positive_prefixes
+
+    good = {
+        "candidate": {"ip": "2606:4700:57::1", "version": 6,
+                      "bgp_prefix": "2606:4700:57::/48"},
+        "regional_probes": [
+            {"region": "HK", "colo": "HKG", "status_code": 200,
+             "probe_asn": 43969, "probe_network": "Prinode"},
+            {"region": "HK", "colo": "HKG", "status_code": 200,
+             "probe_asn": 9009, "probe_network": "M247"},
+        ],
+    }
+    one_probe = {
+        "candidate": {"ip": "2606:4700:58::1", "version": 6,
+                      "bgp_prefix": "2606:4700:58::/48"},
+        "regional_probes": [
+            {"region": "HK", "colo": "HKG", "status_code": 200,
+             "probe_asn": 43969, "probe_network": "Prinode"},
+        ],
+    }
+    wrong_colo = {
+        "candidate": {"ip": "2606:4700:59::1", "version": 6,
+                      "bgp_prefix": "2606:4700:59::/48"},
+        "regional_probes": [
+            {"region": "HK", "colo": "LAX", "status_code": 200,
+             "probe_asn": 43969, "probe_network": "Prinode"},
+            {"region": "HK", "colo": "LAX", "status_code": 200,
+             "probe_asn": 9009, "probe_network": "M247"},
+        ],
+    }
+    not_announced = {
+        "candidate": {"ip": "2606:4701:57::1", "version": 6,
+                      "bgp_prefix": "2606:4701:57::/48"},
+        "regional_probes": good["regional_probes"],
+    }
+    cache = {"good": good, "one": one_probe, "wrong": wrong_colo,
+             "not-announced": not_announced}
+    prefixes, evidence = confirmed_hkg_ipv6_prefixes(
+        cache, [ipaddress.ip_network("2606:4700::/32")]
+    )
+    assert [str(prefix) for prefix in prefixes] == ["2606:4700:57::/48"]
+    assert evidence["2606:4700:57::/48"] == 2
+
+    sampled, metadata = sample_hkg_positive_prefixes(
+        [ipaddress.ip_network("2606:4700::/32")], cache, 6, seed=7
+    )
+    assert len(sampled) == 6
+    assert len({row["ip"] for row in sampled}) == 6
+    assert all(ipaddress.ip_address(row["ip"]) in ipaddress.ip_network("2606:4700:57::/48")
+               for row in sampled)
+    assert all(row["source"] == "hkg-positive-prefix-sample" for row in sampled)
+    assert metadata["confirmed_prefixes"] == 1
+
+
+def test_hkg_positive_prefix_candidates_get_dedicated_hk_probe_slots():
+    from src.multiregion import select_regional_candidate_pairs
+
+    candidates = [
+        {"ip": f"2606:4700:{index:x}::1", "version": 6,
+         "bgp_prefix": f"2606:4700:{index:x}::/48",
+         "sources": ["hkg-positive-prefix-sample"]}
+        for index in range(1, 9)
+    ] + [
+        {"ip": f"2606:4700:{index:x}::2", "version": 6,
+         "bgp_prefix": f"2606:4700:{index:x}::/48",
+         "sources": ["bgp-as13335"]}
+        for index in range(9, 17)
+    ]
+    selected = select_regional_candidate_pairs(
+        candidates, [], 12, {}, regional_cache={}, now=2_000_000
+    )
+    targeted = [row for row in selected
+                if "hkg-positive-prefix-sample" in row["sources"]]
+    assert len(targeted) == 4
+    assert all(row["target_region"] == "HK" for row in targeted)
+    assert len(selected) == 12
+
+
+def test_hkg_positive_prefix_candidates_are_not_sent_to_other_regions_during_hk_cooldown():
+    from src.multiregion import select_regional_candidate_pairs
+
+    now = 2_000_000
+    ip = "2606:4700:57::1234"
+    candidate = {"ip": ip, "version": 6, "bgp_prefix": "2606:4700:57::/48",
+                 "sources": ["hkg-positive-prefix-sample"]}
+    selected = select_regional_candidate_pairs(
+        [candidate], [], 1, {f"{ip}|HK": now}, regional_cache={}, now=now+1
+    )
+    assert selected == []
+
+
+def test_hkg_targeted_ipv6_slots_preserve_overall_ipv4_ipv6_family_ratio():
+    from src.multiregion import select_regional_candidate_pairs
+
+    candidates = [
+        {"ip": f"2606:4700:{index:x}::1", "version": 6,
+         "bgp_prefix": f"2606:4700:{index:x}::/48",
+         "sources": ["hkg-positive-prefix-sample"]}
+        for index in range(1, 9)
+    ] + [
+        {"ip": f"2606:4700:{index:x}::2", "version": 6,
+         "bgp_prefix": f"2606:4700:{index:x}::/48", "sources": ["bgp-as13335"]}
+        for index in range(9, 17)
+    ] + [
+        {"ip": f"104.{index}.1.1", "version": 4,
+         "bgp_prefix": f"104.{index}.0.0/16", "sources": ["bgp-as13335"]}
+        for index in range(16, 24)
+    ]
+    selected = select_regional_candidate_pairs(
+        candidates, [], 12, {}, regional_cache={}, now=2_000_000
+    )
+    assert len(selected) == 12
+    assert sum(row["version"] == 6 for row in selected) == 8
+    assert sum(row["version"] == 4 for row in selected) == 4
+    targeted = [row for row in selected
+                if "hkg-positive-prefix-sample" in row["sources"]]
+    assert len(targeted) == 4
+    assert all(row["target_region"] == "HK" for row in targeted)

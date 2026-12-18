@@ -18,7 +18,10 @@ REGION_DISCOVERY_WEIGHTS={"HK":5,"TW":1,"JP":1,"KR":1,"SG":1,"US":1}
 SNI="www.cloudflare.com"; TRACE="/cdn-cgi/trace"; PORT=443
 UA="CF-IP-MultiRegion-Discovery/1.0"
 BGP_PREFIX_META={}
-POOL_SOURCE_MODEL="bgp-as13335-v4-local-benchmark-learning"
+POOL_SOURCE_MODEL="bgp-as13335-v4-local-benchmark-hkg-prefix-learning-v2"
+HKG_PREFIX_SAMPLE_SHARE=0.20
+HKG_PREFIX_MIN_DISTINCT_PROBES=2
+HKG_PREFIX_SOURCE="hkg-positive-prefix-sample"
 
 def fetch(url, timeout=20):
     req=Request(url,headers={"User-Agent":UA})
@@ -80,6 +83,88 @@ def merge(rows,ranges):
             if not current or ipaddress.ip_network(prefix).prefixlen>ipaddress.ip_network(current).prefixlen:
                 item["bgp_prefix"]=prefix
     return list(merged.values())
+
+def confirmed_hkg_ipv6_prefixes(regional_cache,announced_v6):
+    """Return BGP-covered IPv6 prefixes with two independent HK probes returning HKG."""
+    routes=[network for network in (announced_v6 or []) if network.version==6]
+    evidence={}
+    for item in (regional_cache or {}).values():
+        if not isinstance(item,dict):
+            continue
+        candidate=item.get("candidate") or {}
+        if candidate.get("version")!=6:
+            continue
+        try:
+            prefix=ipaddress.ip_network(str(candidate.get("bgp_prefix","")),strict=False)
+            address=ipaddress.ip_address(str(candidate.get("ip","")))
+        except ValueError:
+            continue
+        if prefix.version!=6 or address not in prefix or not any(prefix.subnet_of(route) for route in routes):
+            continue
+        independent=set()
+        for record in item.get("regional_probes",[]):
+            try:
+                status_code=int(record.get("status_code") or 0)
+            except (TypeError,ValueError):
+                status_code=0
+            if (record.get("region")!="HK" or record.get("colo")!="HKG"
+                    or status_code!=200):
+                continue
+            asn=record.get("probe_asn")
+            network=record.get("probe_network")
+            if asn is not None and network:
+                independent.add((str(asn),str(network)))
+        if len(independent)>=HKG_PREFIX_MIN_DISTINCT_PROBES:
+            key=str(prefix)
+            evidence[key]=max(evidence.get(key,0),len(independent))
+    return sorted((ipaddress.ip_network(value) for value in evidence),
+                  key=lambda network:(network.prefixlen,int(network.network_address))), evidence
+
+
+def sample_hkg_positive_prefixes(announced_v6,regional_cache,count,seed=0):
+    """Generate fresh IPv6 addresses inside prefixes independently observed at HKG."""
+    if count<=0:
+        return [],{"confirmed_prefixes":0,"sampled_candidates":0,"prefixes":[]}
+    prefixes,evidence=confirmed_hkg_ipv6_prefixes(regional_cache,announced_v6)
+    if not prefixes:
+        return [],{"confirmed_prefixes":0,"sampled_candidates":0,"prefixes":[]}
+    rng=random.Random(seed)
+    rng.shuffle(prefixes)
+    known_ips=set()
+    for item in (regional_cache or {}).values():
+        candidate=item.get("candidate") if isinstance(item,dict) else None
+        if isinstance(candidate,dict) and candidate.get("ip"):
+            known_ips.add(str(candidate["ip"]))
+    sampled=[]
+    used=set(known_ips)
+    # Give every confirmed prefix one chance before taking second samples.
+    for network in prefixes:
+        if len(sampled)>=count:
+            break
+        if network.num_addresses<=2:
+            continue
+        for _ in range(12):
+            address=str(network.network_address+rng.randrange(1,network.num_addresses-1))
+            if address not in used and ipaddress.ip_address(address).is_global:
+                used.add(address)
+                sampled.append({"ip":address,"source":HKG_PREFIX_SOURCE,"bgp_prefix":str(network)})
+                break
+    attempts=0
+    while len(sampled)<count and attempts<count*30:
+        attempts+=1
+        network=rng.choice(prefixes)
+        if network.num_addresses<=2:
+            continue
+        address=str(network.network_address+rng.randrange(1,network.num_addresses-1))
+        if address in used or not ipaddress.ip_address(address).is_global:
+            continue
+        used.add(address)
+        sampled.append({"ip":address,"source":HKG_PREFIX_SOURCE,"bgp_prefix":str(network)})
+    return sampled,{"confirmed_prefixes":len(prefixes),"sampled_candidates":len(sampled),
+                    "minimum_distinct_hk_probes":HKG_PREFIX_MIN_DISTINCT_PROBES,
+                    "prefixes":[str(network) for network in prefixes],
+                    "evidence_probe_counts":{key:evidence[key] for key in sorted(evidence)}}
+
 
 def probe(row,timeout=3.5):
     result=dict(row); family=socket.AF_INET6 if row["version"]==6 else socket.AF_INET
@@ -205,7 +290,7 @@ def globalping_wait(measurement_id,token,timeout_seconds=35):
             return result
     return None
 
-def select_regional_candidates(candidates,local_alive,limit,tried_state,now=None):
+def select_regional_candidates(candidates,local_alive,limit,tried_state,now=None,reserved_by_family=None):
     now=now or time.time()
     fresh=[]
     for row in candidates:
@@ -218,20 +303,28 @@ def select_regional_candidates(candidates,local_alive,limit,tried_state,now=None
     for row in fresh:
         groups[row["version"]].append(row)
     selected=[]
-    # Prefer IPv6, but never let a small budget of >=2 starve IPv4 when
-    # both address families have fresh candidates.
-    if limit >= 2 and groups[4] and groups[6]:
-        v6_target=min(max(1,(limit*2)//3),limit-1,len(groups[6]))
+    reserved={4:0,6:0}
+    for version,value in (reserved_by_family or {}).items():
+        if int(version) in reserved:
+            reserved[int(version)]=max(0,int(value))
+    total_limit=limit+sum(reserved.values())
+    # Keep the original family split based on the full batch, including
+    # already-reserved HKG IPv6 candidates selected by the caller.
+    if total_limit >= 2 and (groups[4] or reserved[4]) and (groups[6] or reserved[6]):
+        v6_target=min(max(1,(total_limit*2)//3),total_limit-1,len(groups[6])+reserved[6])
     else:
-        v6_target=min((limit*2+2)//3,len(groups[6]))
-    targets={6:v6_target,4:min(limit-v6_target,len(groups[4]))}
-    remaining=limit-sum(targets.values())
+        v6_target=min((total_limit*2+2)//3,len(groups[6])+reserved[6])
+    targets={6:v6_target,4:min(total_limit-v6_target,len(groups[4])+reserved[4])}
+    remaining=total_limit-sum(targets.values())
     if remaining:
         for version in (4,6):
-            extra=min(remaining,len(groups[version])-targets[version])
+            already_selected=max(0,targets[version]-reserved[version])
+            available=max(0,len(groups[version])-already_selected)
+            extra=min(remaining,available)
             targets[version]+=extra; remaining-=extra
             if not remaining: break
     for version in (4,6):
+        targets[version]=max(0,targets[version]-reserved[version])
         pool=groups[version]
         # Locally benchmark-informed neighborhoods are scarce evidence. Give
         # them first refusal within each family, while keeping random BGP
@@ -300,7 +393,7 @@ def select_regional_candidates(candidates,local_alive,limit,tried_state,now=None
 def is_bgp_discovery_candidate(row):
     """True for locally sampled addresses whose containing prefix was BGP-validated."""
     sources=set((row or {}).get("sources",[]))
-    return bool(sources & {"bgp-as13335","local-benchmark-prefix-sample"})
+    return bool(sources & {"bgp-as13335","local-benchmark-prefix-sample",HKG_PREFIX_SOURCE})
 
 
 def select_regional_candidate_pairs(candidates,local_alive,limit,tried_state,regional_cache=None,now=None):
@@ -327,7 +420,19 @@ def select_regional_candidate_pairs(candidates,local_alive,limit,tried_state,reg
             item=dict(row)
             item["_eligible_regions"]=list(regions)
             eligible.append(item)
-    selected=select_regional_candidates(eligible,local_alive,limit,{},now=now)
+    hkg_hints=[row for row in eligible
+               if HKG_PREFIX_SOURCE in row.get("sources",[]) and "HK" in row.get("_eligible_regions",[])]
+    hkg_target=min(len(hkg_hints),min(8,max(1,((limit*2)//3)//2))) if limit>0 and hkg_hints else 0
+    selected_hkg=select_regional_candidates(hkg_hints,local_alive,hkg_target,{},now=now) if hkg_target else []
+    selected_hkg_ips={row["ip"] for row in selected_hkg}
+    # HKG-derived samples are tested from Hong Kong only. They are never
+    # silently reassigned to another region when the HK cooldown is active.
+    general=[row for row in eligible
+             if row["ip"] not in selected_hkg_ips and HKG_PREFIX_SOURCE not in row.get("sources",[])]
+    selected_general=select_regional_candidates(
+        general,local_alive,max(0,limit-len(selected_hkg)),{},now=now,
+        reserved_by_family={6:len(selected_hkg)})
+    selected=selected_hkg+selected_general
     attempts={region:0 for region in REGIONS}
     for key,stamp in (tried_state or {}).items():
         if "|" not in str(key): continue
@@ -343,12 +448,17 @@ def select_regional_candidate_pairs(candidates,local_alive,limit,tried_state,reg
     assigned=[]
     for row in selected:
         options=row.get("_eligible_regions",list(REGIONS))
-        region=min(options,key=lambda value:(
-            batch_attempts[value]/REGION_DISCOVERY_WEIGHTS.get(value,1),
-            attempts[value]/REGION_DISCOVERY_WEIGHTS.get(value,1),
-            successes[value]/REGION_DISCOVERY_WEIGHTS.get(value,1),
-            REGIONS.index(value),
-        ))
+        if HKG_PREFIX_SOURCE in row.get("sources",[]):
+            if "HK" not in options:
+                continue
+            region="HK"
+        else:
+            region=min(options,key=lambda value:(
+                batch_attempts[value]/REGION_DISCOVERY_WEIGHTS.get(value,1),
+                attempts[value]/REGION_DISCOVERY_WEIGHTS.get(value,1),
+                successes[value]/REGION_DISCOVERY_WEIGHTS.get(value,1),
+                REGIONS.index(value),
+            ))
         batch_attempts[region]+=1
         attempts[region]+=1
         item={key:value for key,value in row.items() if key!="_eligible_regions"}
@@ -606,6 +716,10 @@ def globalping_regional_scan(candidates,local_alive,tried_state,token,regional_c
                      "selected_by_region":{r:sum(x["target_region"]==r for x in selected) for r in REGIONS},
                      "selected_benchmark_hint_count":sum(
                          "local-benchmark-prefix-sample" in x.get("sources",[]) for x in selected),
+                     "selected_hkg_positive_prefix_count":sum(
+                         HKG_PREFIX_SOURCE in x.get("sources",[]) for x in selected),
+                     "selected_hkg_positive_prefix_ips":[
+                         x["ip"] for x in selected if HKG_PREFIX_SOURCE in x.get("sources",[])],
                      "verified_ips":sum(bool(v) for v in regional.values()),
                      "verified_by_family":verified_by_family,
                      "family_diagnostics":family_stats,
@@ -751,6 +865,19 @@ def run():
         BGP_PREFIX_META["prefix_health_filter"]={"excluded_restricted_prefixes":len(excluded_restricted_prefixes)}
         benchmark_meta={}
         benchmark_sample_count={}
+        hkg_prefix_learning={"confirmed_prefixes":0,"sampled_candidates":0,"prefixes":[]}
+        # Load the prior validated regional cache before candidate generation.
+        # Only two independent HK probes returning HKG can teach a prefix.
+        learning_cache_path=OUT/"regional-probe-cache.json"
+        try:
+            learning_cache=json.loads(learning_cache_path.read_text(encoding="utf-8"))
+            if not isinstance(learning_cache,dict): learning_cache={}
+            learning_cache={ip:item for ip,item in learning_cache.items()
+                            if isinstance(item,dict) and item.get("probe_version")==PROBE_VERSION
+                            and isinstance(item.get("candidate"),dict)
+                            and is_bgp_discovery_candidate(item["candidate"])}
+        except (OSError,ValueError):
+            learning_cache={}
         for version in (4,6):
             # Reserve 15% of each address-family budget for locally observed
             # high-quality neighborhoods; the remaining 85% stays broad BGP
@@ -765,7 +892,13 @@ def run():
                 matched=max((n for n in ranges[version] if address in n),key=lambda n:n.prefixlen)
                 rows.append({"ip":ip,"source":"local-benchmark-prefix-sample",
                              "benchmark_sample":True,"bgp_prefix":str(matched)})
-            remaining=max(0,count-len(benchmark_ips))
+            hkg_ips=[]
+            if version==6:
+                hkg_limit=max(0,int(count*HKG_PREFIX_SAMPLE_SHARE))
+                hkg_ips,hkg_prefix_learning=sample_hkg_positive_prefixes(
+                    ranges[6],learning_cache,hkg_limit,family_seed+20000)
+                rows.extend(hkg_ips)
+            remaining=max(0,count-len(benchmark_ips)-len(hkg_ips))
             for ip in sample_ranges(ranges[version],remaining,family_seed+10000):
                 address=ipaddress.ip_address(ip)
                 matched=max((n for n in ranges[version] if address in n),key=lambda n:n.prefixlen)
@@ -776,6 +909,11 @@ def run():
             "prefix_coverage":benchmark_meta,
             "sampled_candidates_by_family":benchmark_sample_count,
             "qualification":"sampling hint only; all candidates still require local and regional verification",
+        }
+        BGP_PREFIX_META["hkg_prefix_learning"]={
+            "strategy":"20-percent-of-ipv6-pool-sampled-inside-bgp-covered-prefixes-with-two-independent-hk-hkg-probes",
+            **hkg_prefix_learning,
+            "qualification":"prefix evidence prioritizes discovery only; every new IP is re-probed from HK and must independently pass China CU+CM qualification before subscription",
         }
         for item in candidates:
             for source in item["sources"]: source_counts[source]=source_counts.get(source,0)+1
