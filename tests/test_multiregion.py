@@ -317,3 +317,20 @@ def test_regional_exploration_limits_unverified_hints_and_keeps_broad_bgp():
     assert len(selected)==6
     assert {"104.16.1.1","104.16.2.1","104.16.3.1"}.issubset(selected_ips)
     assert {"104.17.1.1","104.18.1.1","104.19.1.1"}.issubset(selected_ips)
+
+
+def test_regional_candidate_assignment_gives_hong_kong_half_of_discovery_slots():
+    from src.multiregion import REGIONS, select_regional_candidate_pairs
+
+    candidates = [
+        {"ip": f"2606:4700:{index:x}::1", "version": 6,
+         "bgp_prefix": f"2606:4700:{index:x}::/48", "sources": ["bgp-as13335"]}
+        for index in range(1, 11)
+    ]
+    selected = select_regional_candidate_pairs(
+        candidates, [], 10, {}, regional_cache={}, now=2_000_000
+    )
+    counts = {region: sum(row["target_region"] == region for row in selected)
+              for region in REGIONS}
+    assert len(selected) == 10
+    assert counts == {"HK": 5, "TW": 1, "JP": 1, "KR": 1, "SG": 1, "US": 1}
