@@ -667,6 +667,10 @@ def probe_and_rank(
         for target in targets:
             ip = str(target["ip"])
             carrier = _next_carrier_to_probe(ip, records, attempts, selected_carriers)
+            # Publish the actual scheduled ISP, including cross-candidate run
+            # balancing. The earlier per-candidate preview omitted both the
+            # persisted attempt ledger and current-run counts.
+            target["china_probe_carrier_selected_this_run"] = carrier
             attempt_entry = {
                 "ip": ip, "isp": carrier,
                 "at": now.isoformat(timespec="seconds"),
