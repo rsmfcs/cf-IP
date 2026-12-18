@@ -257,3 +257,33 @@ def test_multiregion_hkg_ipv6_candidates_reject_stale_discovery(tmp_path):
     )
     assert candidates == []
     assert metadata["status"] == "stale"
+
+
+
+def test_multiregion_hkg_bridge_preserves_positive_prefix_provenance(tmp_path, monkeypatch):
+    (tmp_path / "summary.json").write_text(json.dumps({
+        "generated_at": "2026-12-18T00:00:00+00:00"
+    }), encoding="utf-8")
+    (tmp_path / "regional-details.json").write_text(json.dumps({
+        "HK": [{
+            "ip": "2606:4700:49::1", "version": 6, "colo": "HKG",
+            "colo_region": "HK", "status_code": 200, "probe_count": 2,
+            "sources": ["hkg-positive-prefix-sample"],
+            "bgp_prefix": "2606:4700:49::/48",
+        }]
+    }), encoding="utf-8")
+    monkeypatch.setattr(ipv6_sources, "MULTIREGION_OUTPUT_DIR", tmp_path)
+
+    def fake_fetch(url, timeout=20.0):
+        if url == ipv6_sources.CLOUDFLARE_IPV6_RANGES_URL:
+            return "2606:4700::/32"
+        raise OSError("optional source unavailable")
+
+    monkeypatch.setattr(ipv6_sources, "_fetch_text", fake_fetch)
+    candidates, _ = ipv6_sources.collect_ipv6_candidates([])
+    candidate = next(row for row in candidates if row["ip"] == "2606:4700:49::1")
+
+    assert "independent-multiregion-hkg" in candidate["source"]
+    assert "hkg-positive-prefix-sample" in candidate["source"]
+    assert "HKG" in candidate["source_colos"]
+    assert "2606:4700:49::/48" in candidate["regional_bgp_prefixes"]
