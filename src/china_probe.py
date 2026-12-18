@@ -489,7 +489,17 @@ def select_probe_targets(
     remaining_budget = budget - len(selected_seeds) - len(selected_local)
 
     focus = sorted(
-        (item for item in remaining if item.get("priority_focus_region")),
+        (
+            item for item in remaining
+            if item.get("priority_focus_region")
+            # A candidate whose only regional evidence was HKG must not
+            # fall back into the generic focus queue after mainland probes
+            # disproved that HKG hint. Keep it in the broad pool instead.
+            and not (
+                item.get("hkg_source_hint_disproved_by_mainland")
+                and not (_source_colo_hints(item) - {"HKG"})
+            )
+        ),
         key=key,
     )
     # Keep one slot for broad exploration when possible; use the rest of the
