@@ -334,3 +334,26 @@ def test_regional_candidate_assignment_gives_hong_kong_half_of_discovery_slots()
               for region in REGIONS}
     assert len(selected) == 10
     assert counts == {"HK": 5, "TW": 1, "JP": 1, "KR": 1, "SG": 1, "US": 1}
+
+
+def test_hkg_weighted_share_is_bounded_per_batch_despite_historical_region_attempts():
+    from src.multiregion import REGIONS, select_regional_candidate_pairs
+
+    candidates = [
+        {"ip": f"2606:4700:{index:x}::1", "version": 6,
+         "bgp_prefix": f"2606:4700:{index:x}::/48", "sources": ["bgp-as13335"]}
+        for index in range(1, 21)
+    ]
+    # Simulate other regions having accumulated more historical attempts.
+    history = {
+        f"2001:db8:{index:x}::1|{region}": 2_000_000
+        for index in range(1, 6)
+        for region in REGIONS if region != "HK"
+    }
+    selected = select_regional_candidate_pairs(
+        candidates, [], 20, history, regional_cache={}, now=2_000_001
+    )
+    counts = {region: sum(row["target_region"] == region for row in selected)
+              for region in REGIONS}
+    assert len(selected) == 20
+    assert counts == {"HK": 10, "TW": 2, "JP": 2, "KR": 2, "SG": 2, "US": 2}
