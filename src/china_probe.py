@@ -42,16 +42,18 @@ ISP_LOCATION_BY_CARRIER = {
     "CU": ISP_LOCATIONS[1],
     "CM": ISP_LOCATIONS[2],
 }
-# China Mobile has multiple independently routed ASNs. Rotate across the
-# already-classified CM ASNs instead of repeatedly hitting only 9808; Globalping
-# may have uneven probe availability, so an empty/failed result naturally moves
-# the next attempt to another ASN without weakening the qualification gate.
+# Only rotate through China Mobile ASNs that have produced real Globalping
+# probe results in this project. Other ASNs in ISPS remain valid classification
+# hints for returned probes, but are not assumed to have Globalping probe
+# coverage. AS24400 returned HTTP 422 in production and is excluded until
+# independently validated. This avoids spending quota on unserviceable targets.
+VALIDATED_CM_PROBE_ASNS = (9808, 24445)
 ISP_LOCATIONS_BY_CARRIER = {
     "CT": [ISP_LOCATION_BY_CARRIER["CT"]],
     "CU": [ISP_LOCATION_BY_CARRIER["CU"]],
     "CM": [
         {"country": "CN", "asn": asn, "tags": ["eyeball-network"], "limit": 1}
-        for asn, carrier in ISPS.items() if carrier == "CM"
+        for asn in VALIDATED_CM_PROBE_ASNS
     ],
 }
 
