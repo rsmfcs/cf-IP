@@ -306,23 +306,33 @@ def _next_carrier_to_probe(
 
     run_counts = run_counts or {}
     required = ("CU", "CM")
-    incomplete = [isp for isp in required if successes[isp] < MIN_PROBES_PER_ISP]
+    carrier_status = {
+        isp: _carrier_status([row for row in rows if str(row.get("isp") or "") == isp])
+        for isp in ("CU", "CM", "CT")
+    }
+    # A carrier is complete only when it has two distinct successful probes
+    # AND its median RTT passes the subscription threshold. Counting successes
+    # alone previously allowed CT bonus probes to consume credits while CU/CM
+    # still failed the latency gate.
+    incomplete = [isp for isp in required if not carrier_status[isp]["qualified"]]
     if incomplete:
+        # Balance evidence across the two required ISPs. Finish the carrier
+        # with less evidence first; never keep piling CU successes onto an IP
+        # that has no CM evidence (or vice versa).
         return min(
             incomplete,
             key=lambda isp: (
-                -successes[isp],
+                successes[isp],
                 attempt_counts[isp],
                 int(run_counts.get(isp, 0)),
                 required.index(isp),
             ),
         )
-    if successes["CT"] < MIN_PROBES_PER_ISP:
+    if not carrier_status["CT"]["qualified"]:
         return "CT"
     return min(
         required,
         key=lambda isp: (
-            -successes[isp],
             attempt_counts[isp],
             int(run_counts.get(isp, 0)),
             required.index(isp),
@@ -616,8 +626,17 @@ def probe_and_rank(
                 isp: _carrier_status([row for row in ip_records if str(row.get("isp") or "") == isp])
                 for isp in REQUIRED_SUBSCRIPTION_CARRIERS
             }
-            progress = sum(status["success_probe_count"] for status in carrier_status.values())
+            # Cap each carrier at the two successes required by the gate.
+            # Extra historical probes must not outrank an address that is
+            # closer to completing both required carriers.
+            progress = sum(
+                min(status["success_probe_count"], MIN_PROBES_PER_ISP)
+                for status in carrier_status.values()
+            )
             candidate["china_probe_success_progress"] = progress
+            candidate["china_probe_remaining_successes"] = (
+                2 * MIN_PROBES_PER_ISP - progress
+            )
             candidate["priority_continue_verification"] = (
                 progress > 0
                 and not all(status["qualified"] for status in carrier_status.values())
@@ -648,6 +667,10 @@ def probe_and_rank(
         for target in targets:
             ip = str(target["ip"])
             carrier = _next_carrier_to_probe(ip, records, attempts, selected_carriers)
+            # Publish the actual scheduled ISP, including cross-candidate run
+            # balancing. The earlier per-candidate preview omitted both the
+            # persisted attempt ledger and current-run counts.
+            target["china_probe_carrier_selected_this_run"] = carrier
             attempt_entry = {
                 "ip": ip, "isp": carrier,
                 "at": now.isoformat(timespec="seconds"),
