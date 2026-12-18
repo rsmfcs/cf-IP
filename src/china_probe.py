@@ -475,7 +475,7 @@ def select_probe_targets(
     )
     # Keep one slot for broad exploration when possible; use the rest of the
     # regional share for focus candidates, with HKG first below.
-    focus_quota = min(len(focus), min(4, max(1, remaining_budget - 1))) if remaining_budget else 0
+    focus_quota = min(len(focus), min(4, max(1, (remaining_budget + 1) // 2))) if remaining_budget else 0
     remaining_budget -= focus_quota
     priority = sorted(
         (
