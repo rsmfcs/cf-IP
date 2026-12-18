@@ -401,7 +401,10 @@ def _probe_target_sort_key(item: dict, last_tested: dict, oldest: datetime) -> t
         -int(item.get("china_probe_success_progress") or 0),
         0 if item.get("priority_local_benchmark") else 1,
         0 if item.get("priority_history") else 1,
-        0 if item.get("priority_focus_region") else 1,
+        0 if item.get("priority_focus_region") and not (
+            item.get("hkg_source_hint_disproved_by_mainland")
+            and not (_source_colo_hints(item) - {"HKG"})
+        ) else 1,
         0 if item.get("priority_edge_region") else 1,
         0 if item.get("priority_hkg_prefix_sample") else 1,
         last_tested.get(ip, oldest),
@@ -597,7 +600,14 @@ def select_probe_targets(
         used = {str(item.get("ip")) for item in selected}
         remainder = sorted(
             (item for item in candidates if str(item.get("ip")) not in used),
-            key=lambda item: (1 if item.get("priority_local_benchmark") else 0, key(item)),
+            key=lambda item: (
+                1 if item.get("priority_local_benchmark") else 0,
+                1 if (
+                    item.get("hkg_source_hint_disproved_by_mainland")
+                    and not (_source_colo_hints(item) - {"HKG"})
+                ) else 0,
+                key(item),
+            ),
         )
         selected.extend(remainder[:budget - len(selected)])
     selected.sort(key=key)
