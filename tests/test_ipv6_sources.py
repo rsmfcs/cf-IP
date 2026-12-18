@@ -238,7 +238,7 @@ def test_collect_ipv6_candidates_imports_recent_independent_hkg_edges(monkeypatc
     assert "2606:4700:3038::2" in by_ip
     assert "2606:4700:3038::3" not in by_ip
     assert "2606:4700:3038::4" not in by_ip
-    assert by_ip["2606:4700:49::1"]["source_colo"] == "HKG"
+    assert "HKG" in by_ip["2606:4700:49::1"]["source_colos"]
     assert "independent-multiregion-hkg" in by_ip["2606:4700:49::1"]["source"]
     assert metadata["hong_kong_multiregion"]["status"] == "ok"
     assert metadata["hong_kong_hkg_candidates_retained"] == 2
