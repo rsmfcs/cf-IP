@@ -498,12 +498,28 @@ def select_probe_targets(
     priority_quota = (remaining_budget + 1) // 2
     general_quota = remaining_budget - priority_quota
 
+    # Hong Kong is the primary regional target for this project. When HKG
+    # candidates are available, reserve roughly half of the limited focus
+    # discovery slots for them before rotating the remaining Asia/US regions.
+    # This changes scheduling only; every selected address still needs the
+    # normal independent mainland CU+CM evidence.
     selected_focus: list[dict] = []
-    remaining_focus = list(focus)
+    hk_focus = sorted(
+        (item for item in focus if _source_colo_hints(item) & {"HKG"}),
+        key=key,
+    )
+    hk_quota = min(len(hk_focus), (focus_quota + 1) // 2)
+    selected_focus.extend(hk_focus[:hk_quota])
+    selected_focus_ids = {str(item.get("ip")) for item in selected_focus}
+    remaining_focus = [
+        item for item in focus if str(item.get("ip")) not in selected_focus_ids
+    ]
     groups = FOCUS_REGION_GROUPS
     offset = int(region_cursor) % len(groups)
     rotated_groups = groups[offset:] + groups[:offset]
-    for _, region_colos in rotated_groups:
+    for region, region_colos in rotated_groups:
+        if region == "hk":
+            continue
         if len(selected_focus) >= focus_quota:
             break
         match = next(
