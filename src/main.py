@@ -1982,8 +1982,9 @@ def main() -> None:
                 "selection_reasons": {
                     reason: sum(1 for item in ipv6_ranked if item.get("china_probe_selection_reason") == reason)
                     for reason in (
-                        "exact_seed", "local_benchmark", "focus_region",
-                        "regional_history", "history_refresh", "general_exploration",
+                        "exact_seed", "local_benchmark", "hkg_prefix_sample",
+                        "focus_region", "regional_history", "history_refresh",
+                        "general_exploration",
                     )
                 },
             },
