@@ -734,3 +734,24 @@ def test_carrier_probe_allocation_uses_telecom_only_after_mobile_unicom_gate():
     assert _next_carrier_to_probe(
         "2606:4700:abcd::1", records, attempts, {"CU": 1, "CM": 1}
     ) == "CT"
+
+
+def test_probe_selection_finishes_partially_verified_ips_before_fresh_exploration():
+    from datetime import datetime, timezone
+    from src.china_probe import select_probe_targets
+
+    candidates = [
+        {
+            "ip": f"2606:4700:abcd::{index}",
+            "priority_local_benchmark": True,
+            "priority_continue_verification": index <= 3,
+            "china_probe_success_progress": 4 - index if index <= 3 else 0,
+        }
+        for index in range(1, 9)
+    ]
+    selected = select_probe_targets(
+        candidates, {}, datetime.min.replace(tzinfo=timezone.utc), 4
+    )
+
+    assert len(selected) == 4
+    assert [item["china_probe_success_progress"] for item in selected] == [3, 2, 1, 0]
