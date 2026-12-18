@@ -265,20 +265,25 @@ def _save_history(path: Path, history: dict) -> None:
 
 
 def _carrier_status(samples: list[dict]) -> dict:
-    """Require at least two distinct mainland probes and a median TCP RTT <= 300 ms."""
+    """Require two distinct successful mainland probes and median TCP RTT <= 300 ms.
+
+    Keep the newest observation for every distinct probe, then evaluate *all*
+    currently successful probes. Limiting the calculation to the newest two
+    distinct probes made a later failed probe hide an older valid success and
+    incorrectly revoke an otherwise qualified address.
+    """
     latest_by_probe = {}
     for sample in sorted(samples, key=lambda x: str(x.get("at") or ""), reverse=True):
         key = str(sample.get("probe_key") or "legacy-single-probe")
         latest_by_probe.setdefault(key, sample)
-    selected = list(latest_by_probe.values())[:MIN_PROBES_PER_ISP]
     successful = [
-        float(x["rtt_ms"]) for x in selected
+        float(x["rtt_ms"]) for x in latest_by_probe.values()
         if x.get("ok") and x.get("rtt_ms") is not None
     ]
     median_rtt = round(statistics.median(successful), 2) if successful else None
     return {
         "rtt_ms": median_rtt,
-        "probe_count": len(selected),
+        "probe_count": len(latest_by_probe),
         "success_probe_count": len(successful),
         "qualified": (
             len(successful) >= MIN_PROBES_PER_ISP
