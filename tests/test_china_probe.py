@@ -119,15 +119,22 @@ def test_probe_budget_uses_one_carrier_measurement_per_ip_per_run():
     assert GLOBALPING_CREDITS_PER_IP == 1
 
 
-def test_next_carrier_probe_completes_mobile_unicom_before_telecom_bonus():
+def test_next_carrier_probe_balances_mobile_and_unicom_before_telecom_bonus():
     from src.china_probe import _next_carrier_to_probe
 
+    # Fresh candidates alternate required carriers across a run.
     assert _next_carrier_to_probe("198.51.100.1", []) == "CU"
+    assert _next_carrier_to_probe(
+        "198.51.100.2", [], run_counts={"CU": 1}
+    ) == "CM"
+
     rows = [
         {"ip": "198.51.100.1", "isp": "CU", "ok": True, "rtt_ms": 80,
          "probe_key": "cu-a", "at": "2026-12-17T00:00:00+00:00"}
     ]
-    assert _next_carrier_to_probe("198.51.100.1", rows) == "CU"
+    # A candidate with CU evidence but no CM evidence must start CM, rather
+    # than repeatedly spending credits on CU.
+    assert _next_carrier_to_probe("198.51.100.1", rows) == "CM"
     rows.extend([
         {"ip": "198.51.100.1", "isp": "CU", "ok": True, "rtt_ms": 90,
          "probe_key": "cu-b", "at": "2026-12-17T01:00:00+00:00"},
@@ -139,7 +146,26 @@ def test_next_carrier_probe_completes_mobile_unicom_before_telecom_bonus():
         {"ip": "198.51.100.1", "isp": "CM", "ok": True, "rtt_ms": 110,
          "probe_key": "cm-b", "at": "2026-12-17T03:00:00+00:00"}
     )
+    # CT is eligible only after both required carriers pass the full gate.
     assert _next_carrier_to_probe("198.51.100.1", rows) == "CT"
+
+
+def test_next_carrier_never_spends_telecom_bonus_when_required_carrier_fails_latency():
+    from src.china_probe import _next_carrier_to_probe
+
+    rows = [
+        {"ip": "198.51.100.3", "isp": "CU", "ok": True, "rtt_ms": 420,
+         "probe_key": "cu-a", "at": "2026-12-17T00:00:00+00:00"},
+        {"ip": "198.51.100.3", "isp": "CU", "ok": True, "rtt_ms": 430,
+         "probe_key": "cu-b", "at": "2026-12-17T01:00:00+00:00"},
+        {"ip": "198.51.100.3", "isp": "CM", "ok": True, "rtt_ms": 80,
+         "probe_key": "cm-a", "at": "2026-12-17T02:00:00+00:00"},
+        {"ip": "198.51.100.3", "isp": "CM", "ok": True, "rtt_ms": 90,
+         "probe_key": "cm-b", "at": "2026-12-17T03:00:00+00:00"},
+    ]
+    # CU has two successes but fails <=300ms; it is still mandatory and CT
+    # must not be selected as a bonus probe.
+    assert _next_carrier_to_probe("198.51.100.3", rows) == "CU"
 
 
 def test_subscription_gate_requires_mobile_and_unicom_but_not_telecom():
