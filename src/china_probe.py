@@ -337,10 +337,17 @@ def is_mobile_unicom_qualified(carrier_qualified: dict[str, bool] | None) -> boo
 
 
 def _probe_target_sort_key(item: dict, last_tested: dict, oldest: datetime) -> tuple:
-    """Prefer the least recently tested address; use seeds/ranges only as tie-breakers."""
+    """Finish promising partial carrier evidence before spreading probes to untouched IPs."""
     ip = str(item.get("ip") or "")
+    progress = max(0, min(4, int(item.get("china_probe_progress") or 0)))
+    # A partially verified IP needs fewer additional measurements to reach the
+    # unchanged CU+CM gate. Fully qualified and untouched IPs are both lower
+    # priority than partial candidates; the latter remain the discovery pool.
+    partial_rank = 0 if 0 < progress < 4 else 1
     return (
         0 if item.get("priority_local_benchmark") else 1,
+        partial_rank,
+        -progress,
         0 if item.get("priority_history") else 1,
         0 if item.get("priority_focus_region") else 1,
         0 if item.get("priority_edge_region") else 1,
@@ -589,8 +596,27 @@ def probe_and_rank(
             str(row.get("ip")) for row in records
             if row.get("ok") and str(row.get("colo") or "").upper() in target_colos
         }
+        # Count distinct successful CU/CM probes for each IP. The previous
+        # selector rotated toward the least-recently-tested address, which
+        # continually opened new candidates but rarely completed partial
+        # evidence to the four-success dual-carrier gate.
+        progress_by_ip: dict[str, dict[str, set[str]]] = {}
+        for row in records:
+            if row.get("isp") not in REQUIRED_SUBSCRIPTION_CARRIERS:
+                continue
+            if not row.get("ok") or row.get("rtt_ms") is None:
+                continue
+            ip = str(row.get("ip") or "")
+            isp = str(row.get("isp"))
+            probe_key = str(row.get("probe_key") or "legacy-single-probe")
+            progress_by_ip.setdefault(ip, {}).setdefault(isp, set()).add(probe_key)
         for candidate in window:
             ip = str(candidate.get("ip"))
+            carrier_progress = progress_by_ip.get(ip, {})
+            candidate["china_probe_progress"] = sum(
+                min(MIN_PROBES_PER_ISP, len(carrier_progress.get(isp, set())))
+                for isp in REQUIRED_SUBSCRIPTION_CARRIERS
+            )
             source_hints = _source_colo_hints(candidate)
             candidate["priority_edge_region"] = (
                 ip in regional_history_ips or bool(source_hints & target_colos)
