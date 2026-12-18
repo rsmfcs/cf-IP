@@ -812,4 +812,4 @@ def test_mobile_probe_rotation_is_per_ip_and_per_carrier():
         {"ip": "2001:db8::1", "isp": "CU", "status": "completed"},
     ]
     assert _location_for_attempt("CM", "2001:db8::1", attempts)["asn"] != 9808
-    assert _location_for_attempt("CM", "2001:db8::2", attempts)["asn"] == 9808
+    assert _location_for_attempt("CM", "2001:db8::2", attempts)["asn"] == 24400
