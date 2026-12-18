@@ -403,6 +403,7 @@ def _probe_target_sort_key(item: dict, last_tested: dict, oldest: datetime) -> t
         0 if item.get("priority_history") else 1,
         0 if item.get("priority_focus_region") else 1,
         0 if item.get("priority_edge_region") else 1,
+        0 if item.get("priority_hkg_prefix_sample") else 1,
         last_tested.get(ip, oldest),
         0 if item.get("priority_seed") else 1,
         0 if item.get("priority_ipv4") else 1,
@@ -729,6 +730,7 @@ def probe_and_rank(
             candidate["china_probe_selection_reason"] = (
                 "exact_seed" if candidate.get("priority_seed") and candidate["china_probe_selected_this_run"]
                 else "local_benchmark" if candidate.get("priority_local_benchmark") and candidate["china_probe_selected_this_run"]
+                else "hkg_prefix_sample" if candidate.get("priority_hkg_prefix_sample") and candidate["china_probe_selected_this_run"]
                 else "focus_region" if candidate.get("priority_focus_region") and candidate["china_probe_selected_this_run"]
                 else "regional_history" if candidate.get("priority_edge_region") and candidate["china_probe_selected_this_run"]
                 else "history_refresh" if candidate.get("priority_history") and candidate["china_probe_selected_this_run"]
