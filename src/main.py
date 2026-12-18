@@ -1936,6 +1936,8 @@ def main() -> None:
             "status": "ok" if ipv6_qualified else "no_domestic_qualified_ip",
             "sources": ipv6_metadata.get("sources", []),
             "source_counts": ipv6_metadata.get("source_counts", {}),
+            "hong_kong_multiregion": ipv6_metadata.get("hong_kong_multiregion", {}),
+            "hong_kong_hkg_candidates_retained": ipv6_metadata.get("hong_kong_hkg_candidates_retained", 0),
             "source_errors": ipv6_metadata.get("source_errors", {}),
             "previously_qualified_count": sum(
                 1 for item in ipv6_candidates
@@ -1972,7 +1974,7 @@ def main() -> None:
                     )
                 },
             },
-            "note": "IPv6 uses up to 24 Globalping measurements per run when quota permits; 80% of IPv6 candidate addresses are sampled from the user's local benchmark /64 neighborhoods. Probe selection rotates across local benchmarks and HK/TW/JP/KR/SG/US source-colo hints; hints affect scheduling only and never bypass mainland CU+CM verification.",
+            "note": "IPv6 uses up to 24 Globalping measurements per run when quota permits; 80% of IPv6 candidate addresses are sampled from the user's local benchmark /64 neighborhoods. Recent independently discovered HKG IPv6 edges are merged into the primary candidate pool and receive priority in the regional probe share; all regional hints affect scheduling only and never bypass mainland CU+CM verification.",
         }
 
     write_json(OUTPUT / "summary.json", summary)

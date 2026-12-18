@@ -10,6 +10,7 @@ import json
 import re
 from html.parser import HTMLParser
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 from src.benchmark_learning import BENCHMARK_PREFIXES, sample_benchmark_prefixes
@@ -34,6 +35,8 @@ MAX_IPV6_CANDIDATES = 500
 CMLIU_MOBILE_IPV6_URL = "https://addressesapi.090227.xyz/cmcc-ipv6"
 CLOUDFLARE_IPV6_RANGES_URL = "https://www.cloudflare.com/ips-v6"
 USER_AGENT = "Cloudflare-IP-Auto/3.9"
+MULTIREGION_OUTPUT_DIR = Path(__file__).resolve().parents[1] / "output" / "multiregion"
+MULTIREGION_MAX_AGE_HOURS = 36
 
 
 def _fetch_text(url: str, timeout: float = 20.0) -> str:
@@ -240,6 +243,76 @@ def parse_bestcfip_ipv6(text: str) -> list[dict[str, str]]:
     return items
 
 
+def load_multiregion_hk_ipv6_candidates(
+    output_dir: Path | None = None,
+    *,
+    now: datetime | None = None,
+    max_age_hours: int = MULTIREGION_MAX_AGE_HOURS,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Bridge independently observed HKG IPv6 edges into the China-verification pool.
+
+    The regional engine has already confirmed HTTP 200 and colo=HKG from Hong
+    Kong probes. That is discovery evidence only: the primary pipeline still
+    applies its own official-prefix check and mainland CU+CM qualification.
+    """
+    directory = output_dir or MULTIREGION_OUTPUT_DIR
+    metadata: dict[str, Any] = {
+        "source": "independent-multiregion-hkg",
+        "status": "unavailable",
+        "candidate_count": 0,
+        "max_age_hours": int(max_age_hours),
+    }
+    try:
+        summary = json.loads((directory / "summary.json").read_text(encoding="utf-8"))
+        details = json.loads((directory / "regional-details.json").read_text(encoding="utf-8"))
+        generated_at = datetime.fromisoformat(str(summary.get("generated_at") or "").replace("Z", "+00:00"))
+        if generated_at.tzinfo is None:
+            generated_at = generated_at.replace(tzinfo=timezone.utc)
+        current = now or datetime.now(timezone.utc)
+        age_hours = (current - generated_at).total_seconds() / 3600
+        metadata["generated_at"] = generated_at.isoformat(timespec="seconds")
+        metadata["age_hours"] = round(age_hours, 2)
+        if age_hours < -1 or age_hours > max_age_hours:
+            metadata["status"] = "stale"
+            return [], metadata
+        rows = details.get("HK", []) if isinstance(details, dict) else []
+        candidates: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for row in rows if isinstance(rows, list) else []:
+            if not isinstance(row, dict):
+                continue
+            if int(row.get("version") or 0) != 6:
+                continue
+            if str(row.get("colo") or "").upper() != "HKG":
+                continue
+            if str(row.get("colo_region") or "").upper() != "HK":
+                continue
+            if int(row.get("status_code") or 0) != 200:
+                continue
+            ip = _valid_global_v6(str(row.get("ip") or ""))
+            if not ip or ip in seen:
+                continue
+            seen.add(ip)
+            candidates.append({
+                "ip": ip,
+                "source": "independent-multiregion-hkg",
+                "source_carrier": "",
+                "source_colo": "HKG",
+                "regional_probe_count": int(row.get("probe_count") or 0),
+                "regional_latency_ms": row.get("latency_ms"),
+            })
+        metadata.update({
+            "status": "ok",
+            "candidate_count": len(candidates),
+            "evidence": "Globalping probe in Hong Kong received HTTP 200 and Cloudflare colo=HKG",
+            "qualification": "discovery-only; primary mainland CU+CM probes remain mandatory",
+        })
+        return candidates, metadata
+    except (OSError, ValueError, TypeError, AttributeError) as exc:
+        metadata["error"] = f"{type(exc).__name__}: {exc}"
+        return [], metadata
+
+
 def collect_ipv6_candidates(
     hostmonit_items: list[dict[str, Any]],
     previous_qualified_items: list[dict[str, Any]] | None = None,
@@ -275,6 +348,9 @@ def collect_ipv6_candidates(
             candidates.extend(fetcher())
         except Exception as exc:
             errors[source] = f"{type(exc).__name__}: {exc}"
+
+    regional_hk_items, regional_hk_metadata = load_multiregion_hk_ipv6_candidates()
+    candidates.extend(regional_hk_items)
 
     for item in previous_qualified_items or []:
         if not isinstance(item, dict):
@@ -329,14 +405,17 @@ def collect_ipv6_candidates(
     result = list(merged.values())
     result.sort(key=lambda row: (
         0 if "local-benchmark-prefix-sample" in row["source"] else
-        1 if "previously_qualified" in row["source"] else 2,
+        1 if "previously_qualified" in row["source"] else
+        2 if "independent-multiregion-hkg" in row["source"] else 3,
         row["ip"],
     ))
     result = result[:MAX_IPV6_CANDIDATES]
     metadata = {
-        "sources": ["local-benchmark-prefix-sample", "HostMonit", "WeTest", "CFnew", "4ce", "Termux", "BestCFip", "IPDB", "CMLiu", "previously_qualified"],
+        "sources": ["local-benchmark-prefix-sample", "independent-multiregion-hkg", "HostMonit", "WeTest", "CFnew", "4ce", "Termux", "BestCFip", "IPDB", "CMLiu", "previously_qualified"],
         "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "source_counts": source_counts, "source_errors": errors,
+        "hong_kong_multiregion": regional_hk_metadata,
+        "hong_kong_hkg_candidates_retained": sum(1 for row in result if "independent-multiregion-hkg" in row["source"]),
         "official_prefix_validation": CLOUDFLARE_IPV6_RANGES_URL,
         "candidate_count": len(result), "candidate_limit": MAX_IPV6_CANDIDATES,
         "local_benchmark_prefixes_configured": len(BENCHMARK_PREFIXES[6]),

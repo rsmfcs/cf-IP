@@ -55,7 +55,7 @@
 ## 检测与数据说明
 
 - IPv4：从 Cloudflare 官方 IPv4 网段采样；`104.16.0.0/13`、`104.24.0.0/14`、`172.64.0.0/13` 三个优先网段每段抽样 300 个，其余网段继续常规抽样，全部受 `max_candidates_per_family` 总候选上限约束。通过 TCP/TLS/HTTP 初筛后，每个优先网段最多保留 30 个候选进入稳定性复测，并保留通过初筛的 8 个精确种子地址；`custom_ipv4` 中 8 个 CFData-WEB 地址仍须通过全部筛选。精确种子在国内探测队列中获得独立优先名额，本地测速前缀获得下一优先级，剩余名额用于地区候选和广泛探索。下载测速只参与评分，不替代国内线路验证。Globalping 每个 IP 每轮只选择一家运营商的 1 个探针（1 credit），按联通、移动优先补齐证据，随后补充电信；不同探针的证据跨轮累计。正式合格门槛不变：联通、移动各至少 2 个不同大陆探针成功，TCP RTT 中位数不超过 300 ms，电信仍是额外加分项。该调度将单个候选每轮的测量成本从 3 credits 降至 1 credit，使低余额时能验证更多不同候选，但单个 IP 需要跨多轮逐步补齐运营商证据。IPv4 优先使用额度，最多为 IPv6 预留 2 个单探针测量名额及 1 credit 安全余量；额度不足或额度查询失败时不绕过验证门槛，只使用 7 天内有效的历史探测记录。
-- IPv6：以用户本地测速提供的 13 个 `/64` 邻域作为主候选池，占 500 个候选上限的 80%（最多采样 400 个地址）；本地候选和已通过 CU+CM 的历史地址会越过 GeoIP 单国家 Top-N 截断，避免因 GeoIP 将 Anycast 地址误标到同一国家而丢失。HostMonit、WeTest、4ce、联通 Termux、BestCFip、CMLiu 等外部来源仅作补充，仍须通过 Cloudflare 官方 IPv6 CIDR 清单校验。IPv6 国内探测预算在 Globalping 额度充足时最多每轮 24 次，优先验证本地网段候选；移动、联通仍各要求至少 2 个不同大陆探针成功且所有有效独立探测点的 TCP RTT 中位数不超过 300 ms；每个探测点仅采用最近一次观测，新增失败探测不会抹除其他探测点仍有效的成功证据。历史资格和来源运营商标签均不绕过准入规则。
+- IPv6：以用户本地测速提供的 13 个 `/64` 邻域作为主候选池，占 500 个候选上限的 80%（最多采样 400 个地址）；本地候选和已通过 CU+CM 的历史地址会越过 GeoIP 单国家 Top-N 截断。香港优先：主扫描会合并独立多地区引擎最近 36 小时内从香港探针实测 HTTP 200 且返回 `colo=HKG` 的 IPv6 地址，并在有限的地区探测名额中优先分配约一半给 HKG 候选。该来源只用于候选发现和排队，不代表中国大陆可用；每个地址仍须重新通过主扫描的中国移动、联通双网准入。HostMonit、WeTest、4ce、联通 Termux、BestCFip、CMLiu 等其他来源仅作补充，所有候选仍须通过 Cloudflare 官方 IPv6 CIDR 清单校验。IPv6 国内探测预算在 Globalping 额度充足时最多每轮 24 次；移动、联通仍各要求至少 2 个不同大陆探针成功且所有有效独立探测点的 TCP RTT 中位数不超过 300 ms；每个探测点仅采用最近一次观测，新增失败探测不会抹除其他探测点仍有效的成功证据。历史资格和来源运营商标签均不绕过准入规则。
 - GeoIP 仅用于订阅中的地区文字标注，不代表每位用户实际连接到的 Cloudflare 边缘机房。
 - Globalping 每轮探针分配受公共额度、Token 额度和探针在线情况影响；不满足验证门槛时宁可不发布。
 
@@ -124,7 +124,7 @@ Cloudflare Anycast 的路由会随时间和地区变化。测试结果是本轮�
 
 - `output/multiregion/hk.txt`、`tw.txt`、`jp.txt`、`kr.txt`、`sg.txt`、`us.txt`：通过 Globalping HTTP 200 与 Cloudflare colo 双重核验的 IP:port 列表。
 - `*-ipv4-candidates.txt`、`*-ipv6-candidates.txt`：按地址族分开的 HTTP 验证结果。
-- `regional-details.json`：候选 IP、BGP 前缀、探针国家、探针 ASN/网络、Cloudflare colo 和延迟明细。
+- `regional-details.json`：候选 IP、BGP 前缀、探针国家、探针 ASN/网络、Cloudflare colo 和延迟明细；其中香港 HKG IPv6 实测结果会作为新鲜候选回流到主 IPv6 验证队列。
 - `candidate-pool.json`：本地从 BGP 前缀生成的原始候选池。
 - `prefix-stats.json`、`prefix-health.json`：前缀级成功率、限制错误和自动排除状态。
 - `ripe-atlas-ipv6-tls.json`、`hk-ipv6-tls-only.txt` 等：可选 RIPE Atlas IPv6 TLS 证书验证结果，与 HTTP 200 列表严格分开。

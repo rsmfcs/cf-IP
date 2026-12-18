@@ -1,5 +1,7 @@
 import sys
 import ipaddress
+import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -199,3 +201,59 @@ def test_parse_plain_ipv6_preserves_asia_pacific_colo_hints():
     assert by_ip["2606:4700:3036::2"]["source_colo"] == "HKG"
     assert by_ip["2606:4700:3036::3"]["source_colo"] == "SIN"
     assert "source_colo" not in by_ip["2606:4700:3036::4"]
+
+
+def test_collect_ipv6_candidates_imports_recent_independent_hkg_edges(monkeypatch, tmp_path):
+    now = datetime.now(timezone.utc)
+    (tmp_path / "summary.json").write_text(json.dumps({
+        "generated_at": now.isoformat()
+    }), encoding="utf-8")
+    (tmp_path / "regional-details.json").write_text(json.dumps({
+        "HK": [
+            {"ip": "2606:4700:49::1", "version": 6, "colo": "HKG",
+             "colo_region": "HK", "status_code": 200, "probe_count": 2,
+             "latency_ms": 16},
+            {"ip": "2606:4700:3038::2", "version": 6, "colo": "HKG",
+             "colo_region": "HK", "status_code": 200, "probe_count": 1},
+            {"ip": "2606:4700:3038::3", "version": 6, "colo": "LAX",
+             "colo_region": "HK", "status_code": 200},
+            {"ip": "2606:4700:3038::4", "version": 6, "colo": "HKG",
+             "colo_region": "HK", "status_code": 403},
+            {"ip": "172.64.145.1", "version": 4, "colo": "HKG",
+             "colo_region": "HK", "status_code": 200},
+        ]
+    }), encoding="utf-8")
+    monkeypatch.setattr(ipv6_sources, "MULTIREGION_OUTPUT_DIR", tmp_path)
+
+    def fake_fetch(url, timeout=20.0):
+        if url == ipv6_sources.CLOUDFLARE_IPV6_RANGES_URL:
+            return "2606:4700::/32"
+        raise OSError("optional source unavailable")
+
+    monkeypatch.setattr(ipv6_sources, "_fetch_text", fake_fetch)
+    candidates, metadata = ipv6_sources.collect_ipv6_candidates([])
+    by_ip = {row["ip"]: row for row in candidates}
+
+    assert "2606:4700:49::1" in by_ip
+    assert "2606:4700:3038::2" in by_ip
+    assert "2606:4700:3038::3" not in by_ip
+    assert "2606:4700:3038::4" not in by_ip
+    assert "HKG" in by_ip["2606:4700:49::1"]["source_colos"]
+    assert "independent-multiregion-hkg" in by_ip["2606:4700:49::1"]["source"]
+    assert metadata["hong_kong_multiregion"]["status"] == "ok"
+    assert metadata["hong_kong_hkg_candidates_retained"] == 2
+
+
+def test_multiregion_hkg_ipv6_candidates_reject_stale_discovery(tmp_path):
+    (tmp_path / "summary.json").write_text(json.dumps({
+        "generated_at": "2026-12-15T00:00:00+00:00"
+    }), encoding="utf-8")
+    (tmp_path / "regional-details.json").write_text(json.dumps({
+        "HK": [{"ip": "2606:4700:49::1", "version": 6, "colo": "HKG",
+                "colo_region": "HK", "status_code": 200}]
+    }), encoding="utf-8")
+    candidates, metadata = ipv6_sources.load_multiregion_hk_ipv6_candidates(
+        tmp_path, now=datetime(2026, 12, 18, 0, 0, tzinfo=timezone.utc)
+    )
+    assert candidates == []
+    assert metadata["status"] == "stale"

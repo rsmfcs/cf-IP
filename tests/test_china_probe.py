@@ -840,3 +840,27 @@ def test_mobile_probe_rotation_is_per_ip_and_per_carrier():
     ]
     assert _location_for_attempt("CM", "2001:db8::1", attempts)["asn"] == 9808
     assert _location_for_attempt("CM", "2001:db8::2", attempts)["asn"] == 24445
+
+
+def test_hkg_ipv6_candidates_get_half_of_focus_probe_slots_before_region_rotation():
+    from datetime import datetime, timezone
+    from src.china_probe import select_probe_targets
+
+    candidates = [
+        {"ip": f"2606:4700:49::{index}", "source_colos": ["HKG"],
+         "priority_focus_region": True}
+        for index in range(1, 5)
+    ] + [
+        {"ip": "2606:4700:3036::1", "source_colos": ["NRT"],
+         "priority_focus_region": True},
+        {"ip": "2606:4700:3036::2", "source_colos": ["SIN"],
+         "priority_focus_region": True},
+        {"ip": "2606:4700:3036::3", "source_colos": ["TPE"],
+         "priority_focus_region": True},
+    ]
+    selected = select_probe_targets(
+        candidates, {}, datetime.min.replace(tzinfo=timezone.utc), 6,
+        region_cursor=3,
+    )
+    assert len(selected) == 6
+    assert sum("HKG" in (item.get("source_colos") or []) for item in selected) >= 2
