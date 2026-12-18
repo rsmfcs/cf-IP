@@ -842,7 +842,7 @@ def test_mobile_probe_rotation_is_per_ip_and_per_carrier():
     assert _location_for_attempt("CM", "2001:db8::2", attempts)["asn"] == 24445
 
 
-def test_hkg_ipv6_candidates_get_half_of_focus_probe_slots_before_region_rotation():
+def test_hkg_ipv6_candidates_get_all_focus_probe_slots_before_region_rotation():
     from datetime import datetime, timezone
     from src.china_probe import select_probe_targets
 
@@ -863,4 +863,4 @@ def test_hkg_ipv6_candidates_get_half_of_focus_probe_slots_before_region_rotatio
         region_cursor=3,
     )
     assert len(selected) == 6
-    assert sum("HKG" in (item.get("source_colos") or []) for item in selected) >= 2
+    assert sum("HKG" in (item.get("source_colos") or []) for item in selected) >= 3
