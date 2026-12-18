@@ -103,8 +103,12 @@ def confirmed_hkg_ipv6_prefixes(regional_cache,announced_v6):
             continue
         independent=set()
         for record in item.get("regional_probes",[]):
+            try:
+                status_code=int(record.get("status_code") or 0)
+            except (TypeError,ValueError):
+                status_code=0
             if (record.get("region")!="HK" or record.get("colo")!="HKG"
-                    or int(record.get("status_code") or 0)!=200):
+                    or status_code!=200):
                 continue
             asn=record.get("probe_asn")
             network=record.get("probe_network")
