@@ -1966,7 +1966,10 @@ def main() -> None:
                 "regional_hint_candidates": sum(1 for item in ipv6_ranked if item.get("priority_focus_region")),
                 "selection_reasons": {
                     reason: sum(1 for item in ipv6_ranked if item.get("china_probe_selection_reason") == reason)
-                    for reason in ("focus_region", "regional_history", "history_refresh", "general_exploration")
+                    for reason in (
+                        "exact_seed", "local_benchmark", "focus_region",
+                        "regional_history", "history_refresh", "general_exploration",
+                    )
                 },
             },
             "note": "IPv6 uses up to 24 Globalping measurements per run when quota permits; 80% of IPv6 candidate addresses are sampled from the user's local benchmark /64 neighborhoods. Probe selection rotates across local benchmarks and HK/TW/JP/KR/SG/US source-colo hints; hints affect scheduling only and never bypass mainland CU+CM verification.",

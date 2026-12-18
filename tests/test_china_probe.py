@@ -87,6 +87,34 @@ def test_carrier_status_deduplicates_same_probe_location():
     ]
     assert _carrier_status(repeated)["qualified"] is False
 
+def test_carrier_status_keeps_older_success_when_new_probe_fails():
+    from src.china_probe import _carrier_status
+
+    samples = [
+        {"probe_key": "probe-a", "ok": True, "rtt_ms": 80, "at": "2026-12-18T00:00:00+00:00"},
+        {"probe_key": "probe-b", "ok": True, "rtt_ms": 120, "at": "2026-12-18T01:00:00+00:00"},
+        {"probe_key": "probe-c", "ok": False, "rtt_ms": None, "at": "2026-12-18T02:00:00+00:00"},
+    ]
+    status = _carrier_status(samples)
+    assert status["probe_count"] == 3
+    assert status["success_probe_count"] == 2
+    assert status["rtt_ms"] == 100.0
+    assert status["qualified"] is True
+
+
+def test_carrier_status_uses_all_latest_successful_distinct_probes_for_median():
+    from src.china_probe import _carrier_status
+
+    samples = [
+        {"probe_key": "probe-a", "ok": True, "rtt_ms": 80, "at": "2026-12-18T00:00:00+00:00"},
+        {"probe_key": "probe-b", "ok": True, "rtt_ms": 100, "at": "2026-12-18T01:00:00+00:00"},
+        {"probe_key": "probe-c", "ok": True, "rtt_ms": 500, "at": "2026-12-18T02:00:00+00:00"},
+    ]
+    status = _carrier_status(samples)
+    assert status["success_probe_count"] == 3
+    assert status["rtt_ms"] == 100.0
+    assert status["qualified"] is True
+
 
 
 def test_create_measurement_uses_ipv6_literal_target(monkeypatch):
