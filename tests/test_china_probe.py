@@ -469,8 +469,8 @@ def test_six_ipv6_measurements_prioritize_three_focus_and_preserve_other_categor
     )
 
     assert len(selected) == 6
-    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 3
-    assert sum(bool(item.get("priority_history")) for item in selected) == 2
+    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 4
+    assert sum(bool(item.get("priority_history")) for item in selected) == 1
     assert sum(not item.get("priority_focus_region") and not item.get("priority_history")
                for item in selected) == 1
 
@@ -675,8 +675,8 @@ def test_local_benchmark_share_scales_up_with_a_larger_probe_budget():
         datetime.min.replace(tzinfo=timezone.utc), 24
     )
     assert len(selected) == 24
-    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 20
-    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 2
+    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 18
+    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 4
     assert sum(not item.get("priority_local_benchmark") and not item.get("priority_focus_region")
                for item in selected) == 2
 
@@ -863,4 +863,4 @@ def test_hkg_ipv6_candidates_get_all_focus_probe_slots_before_region_rotation():
         region_cursor=3,
     )
     assert len(selected) == 6
-    assert sum("HKG" in (item.get("source_colos") or []) for item in selected) >= 3
+    assert sum("HKG" in (item.get("source_colos") or []) for item in selected) >= 4
