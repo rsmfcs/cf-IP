@@ -864,3 +864,22 @@ def test_hkg_ipv6_candidates_get_all_focus_probe_slots_before_region_rotation():
     )
     assert len(selected) == 6
     assert sum("HKG" in (item.get("source_colos") or []) for item in selected) >= 4
+
+
+def test_hkg_source_hint_is_demoted_only_after_two_distinct_non_hkg_mainland_probes():
+    from src.china_probe import _hkg_hint_disproved_by_mainland_probes
+
+    ip = "2606:4700:49::1"
+    records = [
+        {"ip": ip, "probe_key": "cm|probe-a", "colo": "LAX", "ok": True},
+        # A repeat from the same probe is not independent evidence.
+        {"ip": ip, "probe_key": "cm|probe-a", "colo": "SJC", "ok": True},
+    ]
+    assert not _hkg_hint_disproved_by_mainland_probes(ip, records)
+
+    records.append({"ip": ip, "probe_key": "cu|probe-b", "colo": "LAX", "ok": True})
+    assert _hkg_hint_disproved_by_mainland_probes(ip, records)
+
+    # Any genuine mainland HKG observation keeps the HKG hint alive.
+    records.append({"ip": ip, "probe_key": "cm|probe-c", "colo": "HKG", "ok": True})
+    assert not _hkg_hint_disproved_by_mainland_probes(ip, records)

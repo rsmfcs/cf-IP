@@ -133,6 +133,24 @@ def _source_colo_hints(item: dict) -> set[str]:
     return hints
 
 
+def _hkg_hint_disproved_by_mainland_probes(ip: str, records: list[dict]) -> bool:
+    """Demote an HKG source hint only after two distinct mainland probes see other POPs."""
+    non_hkg_probe_keys: set[str] = set()
+    hkg_probe_keys: set[str] = set()
+    for row in records:
+        if str(row.get("ip") or "") != str(ip) or not row.get("ok"):
+            continue
+        colo = str(row.get("colo") or "").strip().upper()
+        if not colo:
+            continue
+        probe_key = str(row.get("probe_key") or "legacy-single-probe")
+        if colo == "HKG":
+            hkg_probe_keys.add(probe_key)
+        else:
+            non_hkg_probe_keys.add(probe_key)
+    return len(non_hkg_probe_keys) >= 2 and not hkg_probe_keys
+
+
 def _edge_region_from_colos(colo_counts: dict[str, int]) -> str:
     """Return the dominant corroborated region for the legacy single-label field."""
     counts = {str(code).upper(): int(count) for code, count in colo_counts.items()}
@@ -653,11 +671,17 @@ def probe_and_rank(
         for candidate in window:
             ip = str(candidate.get("ip"))
             source_hints = _source_colo_hints(candidate)
+            hkg_hint_disproved = (
+                "HKG" in source_hints
+                and _hkg_hint_disproved_by_mainland_probes(ip, records)
+            )
+            effective_source_hints = source_hints - ({"HKG"} if hkg_hint_disproved else set())
+            candidate["hkg_source_hint_disproved_by_mainland"] = hkg_hint_disproved
             candidate["priority_edge_region"] = (
-                ip in regional_history_ips or bool(source_hints & target_colos)
+                ip in regional_history_ips or bool(effective_source_hints & target_colos)
             )
             candidate["priority_focus_region"] = (
-                ip in focus_history_ips or bool(source_hints & FOCUS_COLO_CODES)
+                ip in focus_history_ips or bool(effective_source_hints & FOCUS_COLO_CODES)
             )
             sources = candidate.get("source") or []
             if isinstance(sources, str):
@@ -689,6 +713,7 @@ def probe_and_rank(
             candidate["priority_continue_verification"] = (
                 progress > 0
                 and not all(status["qualified"] for status in carrier_status.values())
+                and not hkg_hint_disproved
             )
         region_cursor = int(history.get("region_cursor") or 0)
         targets = select_probe_targets(
