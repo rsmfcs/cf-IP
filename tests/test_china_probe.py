@@ -469,7 +469,7 @@ def test_six_ipv6_measurements_prioritize_three_focus_and_preserve_other_categor
     )
 
     assert len(selected) == 6
-    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 4
+    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 3
     assert sum(bool(item.get("priority_history")) for item in selected) == 2
     assert sum(not item.get("priority_focus_region") and not item.get("priority_history")
                for item in selected) == 1
