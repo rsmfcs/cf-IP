@@ -293,11 +293,16 @@ def load_multiregion_hk_ipv6_candidates(
             if not ip or ip in seen:
                 continue
             seen.add(ip)
+            regional_sources = row.get("sources") or []
+            if isinstance(regional_sources, str):
+                regional_sources = [regional_sources]
             candidates.append({
                 "ip": ip,
                 "source": "independent-multiregion-hkg",
                 "source_carrier": "",
                 "source_colo": "HKG",
+                "regional_sources": [str(value) for value in regional_sources if value],
+                "bgp_prefix": str(row.get("bgp_prefix") or ""),
                 "regional_probe_count": int(row.get("probe_count") or 0),
                 "regional_latency_ms": row.get("latency_ms"),
             })
@@ -394,12 +399,24 @@ def collect_ipv6_candidates(
         source = str(item.get("source") or "unknown")
         carrier = str(item.get("source_carrier") or "")
         colo = str(item.get("source_colo") or "")
+        regional_sources = item.get("regional_sources") or []
+        if isinstance(regional_sources, str):
+            regional_sources = [regional_sources]
         if source not in row["source"]:
             row["source"].append(source)
+        for regional_source in regional_sources:
+            value = str(regional_source)
+            if value and value not in row["source"]:
+                row["source"].append(value)
         if carrier and carrier not in row["source_carriers"]:
             row["source_carriers"].append(carrier)
         if colo and colo not in row["source_colos"]:
             row["source_colos"].append(colo)
+        prefix = str(item.get("bgp_prefix") or "")
+        if prefix:
+            row["regional_bgp_prefixes"] = list(dict.fromkeys([
+                *(row.get("regional_bgp_prefixes") or []), prefix
+            ]))
         source_counts[source] = source_counts.get(source, 0) + 1
 
     result = list(merged.values())
