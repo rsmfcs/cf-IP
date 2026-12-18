@@ -1,7 +1,7 @@
 {
   "project": "Cloudflare-IP-Auto",
   "version": "4.0",
-  "generated_at": "2026-12-18T04:01:36+00:00",
+  "generated_at": "2026-12-18T04:15:32+00:00",
   "schedule": "primary: 17 3,7,11,15,19,23 * * * UTC; watchdog: */15 * * * * UTC (dispatch scan only when summary age >= 4h15m; skips when a scan is already queued or running)",
   "ip_family": "IPv4 + IPv6 domestic carrier verification",
   "ports": [
@@ -14,23 +14,23 @@
       "egress_check": {
         "available": true,
         "target": "1.1.1.1:443",
-        "connect_ms": 1.99
+        "connect_ms": 6.65
       },
       "network_count": 23,
       "candidate_count": 2048,
       "candidate_sources": {
         "cloudflare_official_ranges": {
           "candidate_count": 2048,
-          "http_pass_count": 1499,
-          "selected_for_retest": 943,
-          "stability_passed": 943,
+          "http_pass_count": 1498,
+          "selected_for_retest": 947,
+          "stability_passed": 947,
           "china_cu_cm_qualified": 257
         },
         "local_benchmark_prefixes": {
-          "candidate_count": 1051,
-          "http_pass_count": 1050,
-          "selected_for_retest": 615,
-          "stability_passed": 615,
+          "candidate_count": 1052,
+          "http_pass_count": 1051,
+          "selected_for_retest": 623,
+          "stability_passed": 623,
           "china_cu_cm_qualified": 28
         },
         "custom_ipv4": {
@@ -55,17 +55,17 @@
           "china_cu_cm_qualified": 2
         },
         "previously_qualified_recovery": {
-          "candidate_count": 256,
-          "http_pass_count": 256,
-          "selected_for_retest": 256,
-          "stability_passed": 256,
-          "china_cu_cm_qualified": 256
+          "candidate_count": 257,
+          "http_pass_count": 257,
+          "selected_for_retest": 257,
+          "stability_passed": 257,
+          "china_cu_cm_qualified": 257
         }
       },
       "wetest_source": {
         "source": "WeTest",
         "url": "https://www.wetest.vip/page/cloudflare/address_v4.html",
-        "fetched_at": "2026-12-18T04:01:36+00:00",
+        "fetched_at": "2026-12-18T04:15:32+00:00",
         "rows_parsed": 15,
         "cloudflare_accepted": 15,
         "rejected_non_cloudflare": 0,
@@ -76,7 +76,7 @@
       "cfnew_ipv4_source": {
         "source": "CFnew",
         "url": "https://raw.githubusercontent.com/byJoey/cfnew-panel/preferred-data/preferred-catalog.json",
-        "fetched_at": "2026-12-18T04:01:37+00:00",
+        "fetched_at": "2026-12-18T04:15:32+00:00",
         "rows_parsed": 15,
         "cloudflare_accepted": 15,
         "rejected_non_cloudflare": 0,
@@ -90,17 +90,17 @@
         "quality_status": "source_candidate_unverified",
         "note": "CFnew rows are unverified Cloudflare candidate seeds. Non-Cloudflare addresses are rejected, source colo labels are scheduling hints only, and every candidate must pass this project's TCP/TLS/HTTP, stability and mainland carrier gates."
       },
-      "preliminary_pass_count": 1499,
-      "tcp_tls_http_pass_count": 1499,
-      "usable_count": 943,
+      "preliminary_pass_count": 1498,
+      "tcp_tls_http_pass_count": 1498,
+      "usable_count": 947,
       "speed_tested_count": 50,
       "china_verified_count": 257,
       "china_qualified_count": 257,
-      "china_three_carrier_qualified_count": 226,
+      "china_three_carrier_qualified_count": 227,
       "china_carrier_counts": {
-        "CT": 228,
+        "CT": 229,
         "CU": 257,
-        "CM": 264
+        "CM": 266
       },
       "china_probe_isps": [
         "CT",
@@ -109,8 +109,8 @@
       ],
       "priority_ipv4": {
         "104.16.0.0/13": {
-          "selected_for_retest": 361,
-          "stability_passed": 361,
+          "selected_for_retest": 366,
+          "stability_passed": 366,
           "china_cu_cm_qualified": 70
         },
         "104.24.0.0/14": {
@@ -119,16 +119,16 @@
           "china_cu_cm_qualified": 8
         },
         "172.64.0.0/13": {
-          "selected_for_retest": 161,
-          "stability_passed": 161,
+          "selected_for_retest": 160,
+          "stability_passed": 160,
           "china_cu_cm_qualified": 32
         }
       },
       "local_benchmark_prefixes": {
         "configured": 15,
-        "candidate_count": 1051,
-        "selected_for_retest": 615,
-        "stability_passed": 615,
+        "candidate_count": 1052,
+        "selected_for_retest": 623,
+        "stability_passed": 623,
         "china_cu_cm_qualified": 28,
         "china_probe_selected_this_run": 14,
         "china_probe_selected_and_qualified": 13,
@@ -160,7 +160,7 @@
       "region_exploration_candidates": 120,
       "region_exploration_selected": 120,
       "region_counts": {
-        "US": 643,
+        "US": 647,
         "CA": 255,
         "CR": 39,
         "GB": 2,
@@ -168,16 +168,17 @@
         "PL": 2
       },
       "colo_counts": {
-        "IAD": 939,
-        "EWR": 3,
-        "ORD": 1
+        "MSP": 912,
+        "DFW": 15,
+        "ORD": 18,
+        "CMH": 2
       },
       "china_probe_edge_region_counts": {
-        "中国香港-HKG": 64,
+        "中国香港-HKG": 65,
         "新加坡-SIN": 16,
         "美国-LAX": 164,
         "美国-SJC": 15,
-        "美国-SEA": 2,
+        "美国-SEA": 3,
         "美国-DEN": 4
       },
       "china_probe_edge_region_qualified_counts": {
@@ -213,51 +214,51 @@
       "source_counts": {
         "WeTest": 15,
         "CFnew": 15,
-        "4ce": 10,
+        "4ce": 9,
         "Termux": 8,
         "BestCFip": 35,
         "IPDB": 10,
         "CMLiu": 6,
-        "independent-multiregion-hkg": 5,
-        "previously_qualified": 78,
+        "independent-multiregion-hkg": 10,
+        "previously_qualified": 81,
         "local-benchmark-prefix-sample": 400
       },
       "hong_kong_multiregion": {
         "source": "independent-multiregion-hkg",
         "status": "ok",
-        "candidate_count": 5,
+        "candidate_count": 10,
         "max_age_hours": 36,
-        "generated_at": "2026-12-17T23:54:41+00:00",
-        "age_hours": 4.16,
+        "generated_at": "2026-12-18T04:12:35+00:00",
+        "age_hours": 0.09,
         "evidence": "Globalping probe in Hong Kong received HTTP 200 and Cloudflare colo=HKG",
         "qualification": "discovery-only; primary mainland CU+CM probes remain mandatory"
       },
-      "hong_kong_hkg_candidates_retained": 5,
+      "hong_kong_hkg_candidates_retained": 10,
       "source_errors": {},
-      "previously_qualified_count": 78,
+      "previously_qualified_count": 81,
       "candidate_count": 500,
       "country_top_n": 50,
       "country_candidate_counts": {
-        "CA": 126,
+        "CA": 124,
         "CR": 26,
-        "FR": 235,
+        "FR": 237,
         "GB": 24,
         "IN": 63,
         "US": 26
       },
       "country_selected_counts": {
-        "CA": 126,
+        "CA": 124,
         "CR": 26,
-        "FR": 235,
+        "FR": 237,
         "GB": 24,
         "IN": 63,
         "US": 26
       },
-      "qualified_count": 81,
+      "qualified_count": 82,
       "carrier_qualified_counts": {
-        "CT": 62,
-        "CU": 89,
-        "CM": 86
+        "CT": 64,
+        "CU": 91,
+        "CM": 88
       },
       "domestic_gate": {
         "required_carriers": [
@@ -277,6 +278,16 @@
       ],
       "subscription_format": "[IPv6]:443",
       "three_carrier_qualified_count": 62,
+      "probe_policy": {
+        "measurement_cap": 24,
+        "local_benchmark_target_share_percent": 75,
+        "local_benchmark_minimum_prefix_coverage": 13,
+        "regional_focus_max_slots": 4,
+        "regional_focus_preferred_colos": [
+          "HKG"
+        ],
+        "broad_exploration_reserve_slots": 2
+      },
       "probe_selection": {
         "selected_this_run": 24,
         "focus_region_selected": 15,
@@ -290,7 +301,7 @@
           "general_exploration": 2
         }
       },
-      "note": "IPv6 uses up to 24 Globalping measurements per run when quota permits; 80% of IPv6 candidate addresses are sampled from the user's local benchmark /64 neighborhoods. Recent independently discovered HKG IPv6 edges are merged into the primary candidate pool and receive priority in the regional probe share; all regional hints affect scheduling only and never bypass mainland CU+CM verification."
+      "note": "IPv6 uses up to 24 Globalping measurements per run when quota permits; 80% of IPv6 candidate addresses are sampled from the user's local benchmark /64 neighborhoods. The domestic probe budget targets 75% local benchmark verification (preserving at least one probe per each of the 13 local /64s when budget allows), with up to four regional slots reserved for HKG first; all regional hints affect scheduling only and never bypass mainland CU+CM verification."
     }
   }
 }
