@@ -675,7 +675,9 @@ def test_local_benchmark_share_scales_up_with_a_larger_probe_budget():
         datetime.min.replace(tzinfo=timezone.utc), 24
     )
     assert len(selected) == 24
-    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 18
+    # With a 22-slot budget, the local-share cap is 75% of the 22
+    # available slots after the empty seed tier, rounded up to 17.
+    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 17
     assert sum(bool(item.get("priority_focus_region")) for item in selected) == 4
     assert sum(not item.get("priority_local_benchmark") and not item.get("priority_focus_region")
                for item in selected) == 2
