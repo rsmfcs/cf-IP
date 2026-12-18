@@ -462,7 +462,7 @@ def select_probe_targets(
     local_quota = min(
         len(local),
         max(0, remaining_after_seeds - nonlocal_floor),
-        (remaining_after_seeds * 75 + 99) // 100,
+        (remaining_after_seeds * 80 + 99) // 100,
     )
     selected_local = _spread_local_benchmark_targets(local, key, local_quota)
     used_local = used_seed | {str(item.get("ip")) for item in selected_local}
@@ -473,7 +473,9 @@ def select_probe_targets(
         (item for item in remaining if item.get("priority_focus_region")),
         key=key,
     )
-    focus_quota = min(len(focus), min(4, max(1, (remaining_budget + 1) // 2))) if remaining_budget else 0
+    # Keep one slot for broad exploration when possible; use the rest of the
+    # regional share for focus candidates, with HKG first below.
+    focus_quota = min(len(focus), min(4, max(1, remaining_budget - 1))) if remaining_budget else 0
     remaining_budget -= focus_quota
     priority = sorted(
         (
