@@ -314,7 +314,9 @@ def select_regional_candidates(candidates,local_alive,limit,tried_state,now=None
     remaining=total_limit-sum(targets.values())
     if remaining:
         for version in (4,6):
-            extra=min(remaining,len(groups[version])-targets[version])
+            already_selected=max(0,targets[version]-reserved[version])
+            available=max(0,len(groups[version])-already_selected)
+            extra=min(remaining,available)
             targets[version]+=extra; remaining-=extra
             if not remaining: break
     for version in (4,6):
