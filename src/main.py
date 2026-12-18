@@ -1875,6 +1875,11 @@ def main() -> None:
             candidate["priority_local_benchmark"] = (
                 "local-benchmark-prefix-sample" in sources
             )
+            # Exact provenance is needed to prioritize learned HKG-positive
+            # prefixes ahead of generic regional hints during mainland probing.
+            candidate["priority_hkg_prefix_sample"] = (
+                "hkg-positive-prefix-sample" in sources
+            )
         ipv6_metadata["hostmonit"] = hostmonit_metadata
         from .china_probe import FOCUS_COLO_CODES
         ipv6_metadata["source_colo_hint_counts"] = {
