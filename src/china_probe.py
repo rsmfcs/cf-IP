@@ -340,6 +340,8 @@ def _probe_target_sort_key(item: dict, last_tested: dict, oldest: datetime) -> t
     """Prefer the least recently tested address; use seeds/ranges only as tie-breakers."""
     ip = str(item.get("ip") or "")
     return (
+        0 if item.get("priority_continue_verification") else 1,
+        -int(item.get("china_probe_success_progress") or 0),
         0 if item.get("priority_local_benchmark") else 1,
         0 if item.get("priority_history") else 1,
         0 if item.get("priority_focus_region") else 1,
@@ -604,6 +606,21 @@ def probe_and_rank(
             candidate["priority_local_benchmark"] = (
                 candidate.get("priority_local_benchmark")
                 or "local-benchmark-prefix-sample" in sources
+            )
+            # Continue partially verified addresses before spending the entire
+            # budget on fresh IPs. Each carrier needs two distinct successful
+            # mainland probes; otherwise one-shot exploration never completes
+            # qualification for an individual address.
+            ip_records = [row for row in records if str(row.get("ip") or "") == ip]
+            carrier_status = {
+                isp: _carrier_status([row for row in ip_records if str(row.get("isp") or "") == isp])
+                for isp in REQUIRED_SUBSCRIPTION_CARRIERS
+            }
+            progress = sum(status["success_probe_count"] for status in carrier_status.values())
+            candidate["china_probe_success_progress"] = progress
+            candidate["priority_continue_verification"] = (
+                progress > 0
+                and not all(status["qualified"] for status in carrier_status.values())
             )
         region_cursor = int(history.get("region_cursor") or 0)
         targets = select_probe_targets(
