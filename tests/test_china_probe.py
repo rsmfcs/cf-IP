@@ -675,9 +675,9 @@ def test_local_benchmark_share_scales_up_with_a_larger_probe_budget():
         datetime.min.replace(tzinfo=timezone.utc), 24
     )
     assert len(selected) == 24
-    # With a 22-slot budget, the local-share cap is 75% of the 22
-    # available slots after the empty seed tier, rounded up to 17.
-    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 17
+    # At a 24-slot budget, the local quota is capped at 75% of the
+    # available slots after the two-slot non-local floor: 18 local targets.
+    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 18
     assert sum(bool(item.get("priority_focus_region")) for item in selected) == 4
     assert sum(not item.get("priority_local_benchmark") and not item.get("priority_focus_region")
                for item in selected) == 2
@@ -957,4 +957,5 @@ def test_hkg_probe_selection_excludes_mainland_disproved_hints_and_keeps_learned
     assert len(selected) == 22
     assert all(item["ip"] in selected_ips for item in learned_hkg)
     assert all(item["ip"] not in selected_ips for item in disproved_hkg)
-    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 18
+    # At a 22-slot budget, the 75% local-share cap rounds up to 17.
+    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 17
