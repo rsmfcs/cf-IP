@@ -883,3 +883,33 @@ def test_hkg_source_hint_is_demoted_only_after_two_distinct_non_hkg_mainland_pro
     # Any genuine mainland HKG observation keeps the HKG hint alive.
     records.append({"ip": ip, "probe_key": "cm|probe-c", "colo": "HKG", "ok": True})
     assert not _hkg_hint_disproved_by_mainland_probes(ip, records)
+
+
+
+def test_hkg_positive_prefix_samples_lead_generic_hkg_candidates_without_changing_local_share():
+    from datetime import datetime, timezone
+    from src.china_probe import select_probe_targets
+
+    local = [
+        {"ip": f"2606:4700:10::{index}", "priority_local_benchmark": True}
+        for index in range(1, 19)
+    ]
+    learned_hkg = [
+        {"ip": f"2606:4700:57::{index}", "priority_focus_region": True,
+         "priority_hkg_prefix_sample": True, "source_colos": ["HKG"], "score": 1}
+        for index in range(1, 7)
+    ]
+    generic_hkg = [
+        {"ip": f"2606:4700:90::{index}", "priority_focus_region": True,
+         "source_colos": ["HKG"], "score": 100}
+        for index in range(1, 7)
+    ]
+    selected = select_probe_targets(
+        local + generic_hkg + learned_hkg, {},
+        datetime.min.replace(tzinfo=timezone.utc), 24
+    )
+
+    assert len(selected) == 24
+    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 18
+    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 4
+    assert sum(bool(item.get("priority_hkg_prefix_sample")) for item in selected) == 4
