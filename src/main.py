@@ -1846,7 +1846,7 @@ def main() -> None:
         pass
 
     # IPv6 uses its reserved share of Globalping credits; the healthy-quota
-    # default allows up to sixteen IPv6 measurements after the IPv4 scan.
+    # default allows up to twenty-four IPv6 measurements after the IPv4 scan.
     from .ipv6_sources import collect_ipv6_candidates
 
     hostmonit_candidates: list[dict[str, Any]] = []
