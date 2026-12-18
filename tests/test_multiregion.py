@@ -295,6 +295,7 @@ def test_local_benchmark_candidates_are_kept_in_regional_cache():
     from src.multiregion import is_bgp_discovery_candidate
     assert is_bgp_discovery_candidate({"sources":["bgp-as13335"]})
     assert is_bgp_discovery_candidate({"sources":["local-benchmark-prefix-sample"]})
+    assert is_bgp_discovery_candidate({"sources":["hkg-positive-prefix-sample"]})
     assert not is_bgp_discovery_candidate({"sources":["external-catalog"]})
 
 
