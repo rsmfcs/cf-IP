@@ -724,7 +724,7 @@ def test_carrier_probe_allocation_switches_after_failed_attempt():
     ) == "CM"
 
 
-def test_carrier_probe_allocation_finishes_partial_successful_carrier_before_switching():
+def test_carrier_probe_allocation_balances_isp_evidence_even_if_run_was_skewed():
     from src.china_probe import _next_carrier_to_probe
 
     records = [
@@ -735,9 +735,11 @@ def test_carrier_probe_allocation_finishes_partial_successful_carrier_before_swi
         {"ip": "2606:4700:abcd::1", "isp": "CU", "status": "completed",
          "at": "2026-12-17T00:00:00+00:00"},
     ]
+    # Current-run allocation is already CU-heavy, and CM has no successful
+    # evidence; continue with CM to prevent repeating the previous skew.
     assert _next_carrier_to_probe(
         "2606:4700:abcd::1", records, attempts, {"CU": 8, "CM": 2}
-    ) == "CU"
+    ) == "CM"
 
 
 def test_carrier_probe_allocation_uses_telecom_only_after_mobile_unicom_gate():
