@@ -335,6 +335,7 @@ def select_regional_candidate_pairs(candidates,local_alive,limit,tried_state,reg
         if region in attempts and now-float(stamp or 0)<=cutoff:
             attempts[region]+=1
     successes={region:0 for region in REGIONS}
+    batch_attempts={region:0 for region in REGIONS}
     for item in (regional_cache or {}).values():
         for probe_record in item.get("regional_probes",[]) if isinstance(item,dict) else []:
             region=probe_record.get("region")
@@ -343,10 +344,12 @@ def select_regional_candidate_pairs(candidates,local_alive,limit,tried_state,reg
     for row in selected:
         options=row.get("_eligible_regions",list(REGIONS))
         region=min(options,key=lambda value:(
+            batch_attempts[value]/REGION_DISCOVERY_WEIGHTS.get(value,1),
             attempts[value]/REGION_DISCOVERY_WEIGHTS.get(value,1),
             successes[value]/REGION_DISCOVERY_WEIGHTS.get(value,1),
             REGIONS.index(value),
         ))
+        batch_attempts[region]+=1
         attempts[region]+=1
         item={key:value for key,value in row.items() if key!="_eligible_regions"}
         item["target_region"]=region
