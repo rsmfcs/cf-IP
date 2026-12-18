@@ -450,3 +450,32 @@ def test_hkg_positive_prefix_candidates_are_not_sent_to_other_regions_during_hk_
         [candidate], [], 1, {f"{ip}|HK": now}, regional_cache={}, now=now+1
     )
     assert selected == []
+
+
+def test_hkg_targeted_ipv6_slots_preserve_overall_ipv4_ipv6_family_ratio():
+    from src.multiregion import select_regional_candidate_pairs
+
+    candidates = [
+        {"ip": f"2606:4700:{index:x}::1", "version": 6,
+         "bgp_prefix": f"2606:4700:{index:x}::/48",
+         "sources": ["hkg-positive-prefix-sample"]}
+        for index in range(1, 9)
+    ] + [
+        {"ip": f"2606:4700:{index:x}::2", "version": 6,
+         "bgp_prefix": f"2606:4700:{index:x}::/48", "sources": ["bgp-as13335"]}
+        for index in range(9, 17)
+    ] + [
+        {"ip": f"104.{index}.1.1", "version": 4,
+         "bgp_prefix": f"104.{index}.0.0/16", "sources": ["bgp-as13335"]}
+        for index in range(16, 24)
+    ]
+    selected = select_regional_candidate_pairs(
+        candidates, [], 12, {}, regional_cache={}, now=2_000_000
+    )
+    assert len(selected) == 12
+    assert sum(row["version"] == 6 for row in selected) == 8
+    assert sum(row["version"] == 4 for row in selected) == 4
+    targeted = [row for row in selected
+                if "hkg-positive-prefix-sample" in row["sources"]]
+    assert len(targeted) == 4
+    assert all(row["target_region"] == "HK" for row in targeted)
