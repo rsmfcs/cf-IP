@@ -917,3 +917,38 @@ def test_hkg_positive_prefix_samples_lead_generic_hkg_candidates_without_changin
     assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 18
     assert sum(bool(item.get("priority_focus_region")) for item in selected) == 4
     assert sum(bool(item.get("priority_hkg_prefix_sample")) for item in selected) == 4
+
+
+def test_hkg_probe_selection_excludes_mainland_disproved_hints_and_keeps_learned_prefixes_first():
+    from datetime import datetime, timezone
+    from src.china_probe import select_probe_targets
+
+    local = [
+        {"ip": f"2606:4700:10::{index}", "priority_local_benchmark": True}
+        for index in range(1, 19)
+    ]
+    learned_hkg = [
+        {"ip": f"2606:4700:57::{index}", "priority_focus_region": True,
+         "priority_hkg_prefix_sample": True, "source_colos": ["HKG"]}
+        for index in range(1, 3)
+    ]
+    generic_hkg = [
+        {"ip": f"2606:4700:90::{index}", "priority_focus_region": True,
+         "source_colos": ["HKG"], "priority_history": True}
+        for index in range(1, 3)
+    ]
+    disproved_hkg = [
+        {"ip": f"2606:4700:49::{index}", "priority_focus_region": True,
+         "source_colos": ["HKG"], "hkg_source_hint_disproved_by_mainland": True}
+        for index in range(1, 3)
+    ]
+    selected = select_probe_targets(
+        local + generic_hkg + disproved_hkg + learned_hkg, {},
+        datetime.min.replace(tzinfo=timezone.utc), 24,
+    )
+    selected_ips = {item["ip"] for item in selected}
+
+    assert len(selected) == 24
+    assert all(item["ip"] in selected_ips for item in learned_hkg)
+    assert all(item["ip"] not in selected_ips for item in disproved_hkg)
+    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 18
