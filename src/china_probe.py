@@ -534,7 +534,7 @@ def probe_and_rank(
     ]
     # Do not call Globalping when the public quota is exhausted.
     budget_name = "CHINA_IPV6_PROBE_BUDGET" if ip_version == 6 else "CHINA_PROBE_BUDGET"
-    default_budget = 16 if ip_version == 6 else DEFAULT_BUDGET
+    default_budget = 24 if ip_version == 6 else DEFAULT_BUDGET
     configured_budget = max(0, min(30, int(os.getenv(budget_name, default_budget))))
     # Dynamically reserve only affordable IPv6 checks. A fixed 36-credit
     # reservation starved IPv4 entirely when the shared balance fell to 13.
