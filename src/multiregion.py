@@ -12,6 +12,9 @@ from src.benchmark_learning import sample_benchmark_prefixes, benchmark_prefix_m
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/"output"/"multiregion"
 REGIONS=("HK","TW","JP","KR","SG","US")
+# Hong Kong is the primary IPv6 target. A 5:1 weight gives HK about half
+# of regional candidate checks while retaining exploration in all other regions.
+REGION_DISCOVERY_WEIGHTS={"HK":5,"TW":1,"JP":1,"KR":1,"SG":1,"US":1}
 SNI="www.cloudflare.com"; TRACE="/cdn-cgi/trace"; PORT=443
 UA="CF-IP-MultiRegion-Discovery/1.0"
 BGP_PREFIX_META={}
@@ -339,7 +342,11 @@ def select_regional_candidate_pairs(candidates,local_alive,limit,tried_state,reg
     assigned=[]
     for row in selected:
         options=row.get("_eligible_regions",list(REGIONS))
-        region=min(options,key=lambda value:(attempts[value],successes[value],REGIONS.index(value)))
+        region=min(options,key=lambda value:(
+            attempts[value]/REGION_DISCOVERY_WEIGHTS.get(value,1),
+            successes[value]/REGION_DISCOVERY_WEIGHTS.get(value,1),
+            REGIONS.index(value),
+        ))
         attempts[region]+=1
         item={key:value for key,value in row.items() if key!="_eligible_regions"}
         item["target_region"]=region
