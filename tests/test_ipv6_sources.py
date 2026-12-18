@@ -204,9 +204,9 @@ def test_parse_plain_ipv6_preserves_asia_pacific_colo_hints():
 
 
 def test_collect_ipv6_candidates_imports_recent_independent_hkg_edges(monkeypatch, tmp_path):
-    now = datetime(2026, 12, 18, 4, 0, tzinfo=timezone.utc)
+    now = datetime.now(timezone.utc)
     (tmp_path / "summary.json").write_text(json.dumps({
-        "generated_at": "2026-12-18T03:00:00+00:00"
+        "generated_at": now.isoformat()
     }), encoding="utf-8")
     (tmp_path / "regional-details.json").write_text(json.dumps({
         "HK": [
