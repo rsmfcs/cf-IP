@@ -904,8 +904,12 @@ def test_hkg_positive_prefix_samples_lead_generic_hkg_candidates_without_changin
          "source_colos": ["HKG"], "score": 100}
         for index in range(1, 7)
     ]
+    broad = [
+        {"ip": f"2606:4700:ff::{index}", "score": 10}
+        for index in range(1, 9)
+    ]
     selected = select_probe_targets(
-        local + generic_hkg + learned_hkg, {},
+        local + generic_hkg + learned_hkg + broad, {},
         datetime.min.replace(tzinfo=timezone.utc), 24
     )
 
