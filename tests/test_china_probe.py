@@ -944,11 +944,11 @@ def test_hkg_probe_selection_excludes_mainland_disproved_hints_and_keeps_learned
     ]
     selected = select_probe_targets(
         local + generic_hkg + disproved_hkg + learned_hkg, {},
-        datetime.min.replace(tzinfo=timezone.utc), 24,
+        datetime.min.replace(tzinfo=timezone.utc), 22,
     )
     selected_ips = {item["ip"] for item in selected}
 
-    assert len(selected) == 24
+    assert len(selected) == 22
     assert all(item["ip"] in selected_ips for item in learned_hkg)
     assert all(item["ip"] not in selected_ips for item in disproved_hkg)
     assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 18
