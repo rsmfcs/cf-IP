@@ -461,6 +461,20 @@ def select_probe_targets(
         return []
     key = lambda item: _probe_target_sort_key(item, last_tested, oldest)
 
+    # When at least six independent HKG candidates are available, expand the
+    # Hong Kong validation lane. Keep two broad-discovery slots and preserve
+    # at least one local sample from each of the 13 measured IPv6 /64s.
+    eligible_hkg_count = sum(
+        1 for item in candidates
+        if item.get("priority_focus_region")
+        and not item.get("priority_seed")
+        and not item.get("priority_local_benchmark")
+        and (_source_colo_hints(item) & {"HKG"})
+        and not item.get("hkg_source_hint_disproved_by_mainland")
+    )
+    expanded_hkg_lane = budget >= 20 and eligible_hkg_count >= 6
+    regional_focus_limit = 6 if expanded_hkg_lane else 4
+
     # Exact user/source seeds get a dedicated share; locally measured prefix
     # neighborhoods get the next share. Evidence still requires independent
     # carrier probes and the normal qualification gate.
@@ -484,7 +498,12 @@ def select_probe_targets(
     local_quota = min(
         len(local),
         max(0, remaining_after_seeds - nonlocal_floor),
-        max(13, (remaining_after_seeds * 75 + 99) // 100),
+        max(
+            13,
+            (remaining_after_seeds * 2) // 3
+            if expanded_hkg_lane
+            else (remaining_after_seeds * 75 + 99) // 100,
+        ),
     )
     selected_local = _spread_local_benchmark_targets(local, key, local_quota)
     used_local = used_seed | {str(item.get("ip")) for item in selected_local}
@@ -509,7 +528,9 @@ def select_probe_targets(
     # regional share for focus candidates, with HKG first below.
     # Keep two slots for non-regional/history exploration when possible; use
     # up to four regional slots for HKG-first validation.
-    focus_quota = min(len(focus), min(4, max(1, remaining_budget - 2))) if remaining_budget else 0
+    focus_quota = min(
+        len(focus), min(regional_focus_limit, max(1, remaining_budget - 2))
+    ) if remaining_budget else 0
     remaining_budget -= focus_quota
     priority = sorted(
         (
