@@ -923,6 +923,50 @@ def test_hkg_positive_prefix_samples_lead_generic_hkg_candidates_in_expanded_lan
     assert sum(bool(item.get("priority_hkg_prefix_sample")) for item in selected) == 6
 
 
+
+def test_hkg_partial_verification_is_prioritized_over_fresh_learned_prefixes():
+    from datetime import datetime, timezone
+    from src.china_probe import select_probe_targets
+
+    partially_verified = [
+        {
+            "ip": f"2606:4700:49::{index}",
+            "priority_focus_region": True,
+            "source_colos": ["HKG"],
+            "priority_continue_verification": True,
+            "china_probe_success_progress": 1,
+        }
+        for index in range(1, 4)
+    ]
+    fresh_learned = [
+        {
+            "ip": f"2606:4700:57::{index}",
+            "priority_focus_region": True,
+            "priority_hkg_prefix_sample": True,
+            "source_colos": ["HKG"],
+            "china_probe_success_progress": 0,
+        }
+        for index in range(1, 7)
+    ]
+    broad = [{"ip": f"2606:4700:ff::{index}"} for index in range(1, 9)]
+
+    selected = select_probe_targets(
+        partially_verified + fresh_learned + broad, {},
+        datetime.min.replace(tzinfo=timezone.utc), 24,
+    )
+    selected_hkg = [
+        item for item in selected
+        if item.get("priority_focus_region") and "HKG" in (item.get("source_colos") or [])
+    ]
+
+    # The six HKG slots must first complete existing candidates, then admit
+    # fresh learned-prefix samples; new candidates must not starve verification.
+    assert len(selected_hkg) == 6
+    assert all(item in selected_hkg for item in partially_verified)
+    assert sum(bool(item.get("priority_continue_verification")) for item in selected_hkg) == 3
+    assert sum(bool(item.get("priority_hkg_prefix_sample")) for item in selected_hkg) == 3
+
+
 def test_hkg_probe_selection_excludes_mainland_disproved_hints_and_keeps_learned_prefixes_first():
     from datetime import datetime, timezone
     from src.china_probe import select_probe_targets
