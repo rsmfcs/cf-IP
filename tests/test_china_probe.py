@@ -888,7 +888,7 @@ def test_hkg_source_hint_is_demoted_only_after_two_distinct_non_hkg_mainland_pro
 
 
 
-def test_hkg_positive_prefix_samples_lead_generic_hkg_candidates_without_changing_local_share():
+def test_hkg_positive_prefix_samples_lead_generic_hkg_candidates_in_expanded_lane():
     from datetime import datetime, timezone
     from src.china_probe import select_probe_targets
 
@@ -916,9 +916,11 @@ def test_hkg_positive_prefix_samples_lead_generic_hkg_candidates_without_changin
     )
 
     assert len(selected) == 24
-    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 18
-    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 4
-    assert sum(bool(item.get("priority_hkg_prefix_sample")) for item in selected) == 4
+    # Six healthy HKG candidates activate the expanded lane: 16 local,
+    # six regional (HKG-first), and two broad exploration measurements.
+    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 16
+    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 6
+    assert sum(bool(item.get("priority_hkg_prefix_sample")) for item in selected) == 6
 
 
 def test_hkg_probe_selection_excludes_mainland_disproved_hints_and_keeps_learned_prefixes_first():
