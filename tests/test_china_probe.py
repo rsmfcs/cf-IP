@@ -959,3 +959,40 @@ def test_hkg_probe_selection_excludes_mainland_disproved_hints_and_keeps_learned
     assert all(item["ip"] not in selected_ips for item in disproved_hkg)
     # At a 22-slot budget, the 75% local-share cap rounds up to 17.
     assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 17
+
+
+def test_large_hkg_candidate_pool_expands_hong_kong_probe_share_without_losing_local_prefix_coverage():
+    from datetime import datetime, timezone
+    from src.china_probe import select_probe_targets
+
+    local = [
+        {"ip": f"2606:4700:{index:x}::1", "priority_local_benchmark": True}
+        for index in range(1, 31)
+    ]
+    hkg = [
+        {"ip": f"2606:4700:57::{index}", "priority_focus_region": True,
+         "priority_hkg_prefix_sample": True, "source_colos": ["HKG"]}
+        for index in range(1, 7)
+    ]
+    broad = [
+        {"ip": f"2606:4700:99::{index}"}
+        for index in range(1, 11)
+    ]
+
+    selected = select_probe_targets(
+        local + hkg + broad, {},
+        datetime.min.replace(tzinfo=timezone.utc), 24,
+    )
+    selected_ips = {item["ip"] for item in selected}
+
+    assert len(selected) == 24
+    assert all(item["ip"] in selected_ips for item in hkg)
+    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 16
+    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 6
+    assert sum(not item.get("priority_local_benchmark") and not item.get("priority_focus_region")
+               for item in selected) == 2
+    selected_local_prefixes = {
+        ":".join(item["ip"].split(":")[:3])
+        for item in selected if item.get("priority_local_benchmark")
+    }
+    assert len(selected_local_prefixes) >= 13
