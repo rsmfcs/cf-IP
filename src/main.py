@@ -1966,9 +1966,9 @@ def main() -> None:
             "three_carrier_qualified_count": sum(1 for item in ipv6_ranked if item.get("china_three_carrier_qualified")),
             "probe_policy": {
                 "measurement_cap": 24,
-                "local_benchmark_target_share_percent": 75,
+                "local_benchmark_target_share_percent": 67,
                 "local_benchmark_minimum_prefix_coverage": 13,
-                "regional_focus_max_slots": 4,
+                "regional_focus_max_slots": 6,
                 "regional_focus_preferred_colos": ["HKG"],
                 "broad_exploration_reserve_slots": 2,
             },
@@ -1988,7 +1988,7 @@ def main() -> None:
                     )
                 },
             },
-            "note": "IPv6 uses up to 24 Globalping measurements per run when quota permits; 80% of IPv6 candidate addresses are sampled from the user's local benchmark /64 neighborhoods. The domestic probe budget targets 75% local benchmark verification (preserving at least one probe per each of the 13 local /64s when budget allows), with up to four regional slots reserved for HKG first; all regional hints affect scheduling only and never bypass mainland CU+CM verification.",
+            "note": "IPv6 uses up to 24 Globalping measurements per run when quota permits. When at least six undisproved HKG candidates are available, the scheduler allocates up to six HKG-first regional probes, keeps two broad-exploration slots, and uses the remaining budget for local benchmark verification (at least one probe per each of the 13 local /64s when budget allows). With smaller HKG pools, the previous 75% local share and four-slot regional cap remain. All regional hints affect scheduling only and never bypass mainland CU+CM verification.",
         }
 
     write_json(OUTPUT / "summary.json", summary)
