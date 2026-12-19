@@ -567,10 +567,15 @@ def select_probe_targets(
             if _source_colo_hints(item) & {"HKG"}
             and not item.get("hkg_source_hint_disproved_by_mainland")
         ),
-        # Learned HKG-positive BGP-prefix samples must outrank generic/stale
-        # HKG source hints. Mainland-disproved hints are never allowed to
-        # consume the scarce Hong Kong focus slots.
+        # Finish partially verified HKG candidates before opening fresh
+        # addresses. Otherwise new learned-prefix samples can repeatedly take
+        # the six HKG slots while existing candidates never accumulate the
+        # second CU/CM probe required by the subscription gate. Among candidates
+        # at the same verification stage, learned HKG-positive prefixes remain
+        # ahead of generic/stale source hints.
         key=lambda item: (
+            0 if item.get("priority_continue_verification") else 1,
+            -int(item.get("china_probe_success_progress") or 0),
             0 if item.get("priority_hkg_prefix_sample") else 1,
             key(item),
         ),
