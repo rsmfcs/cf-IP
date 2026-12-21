@@ -473,7 +473,9 @@ def select_probe_targets(
         and not item.get("hkg_source_hint_disproved_by_mainland")
     )
     expanded_hkg_lane = budget >= 20 and eligible_hkg_count >= 6
-    regional_focus_limit = 6 if expanded_hkg_lane else 4
+    # Raise the HKG lane when the IPv6 probe budget is expanded; local /64
+    # coverage and two broad-exploration slots remain protected.
+    regional_focus_limit = 8 if expanded_hkg_lane else 4
 
     # Exact user/source seeds get a dedicated share; locally measured prefix
     # neighborhoods get the next share. Evidence still requires independent
@@ -527,7 +529,7 @@ def select_probe_targets(
     # Keep one slot for broad exploration when possible; use the rest of the
     # regional share for focus candidates, with HKG first below.
     # Keep two slots for non-regional/history exploration when possible; use
-    # up to four regional slots for HKG-first validation.
+    # up to eight regional slots for HKG-first validation in the expanded lane.
     focus_quota = min(
         len(focus), min(regional_focus_limit, max(1, remaining_budget - 2))
     ) if remaining_budget else 0
