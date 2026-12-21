@@ -262,7 +262,7 @@ def test_multiregion_hkg_ipv6_candidates_reject_stale_discovery(tmp_path):
 
 def test_multiregion_hkg_bridge_preserves_positive_prefix_provenance(tmp_path, monkeypatch):
     (tmp_path / "summary.json").write_text(json.dumps({
-        "generated_at": "2026-12-18T00:00:00+00:00"
+        "generated_at": datetime.now(timezone.utc).isoformat()
     }), encoding="utf-8")
     (tmp_path / "regional-details.json").write_text(json.dumps({
         "HK": [{
