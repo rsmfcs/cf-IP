@@ -625,7 +625,13 @@ def select_probe_targets(
     if len(selected) < budget:
         used = {str(item.get("ip")) for item in selected}
         remainder = sorted(
-            (item for item in candidates if str(item.get("ip")) not in used),
+            (item for item in candidates
+             if str(item.get("ip")) not in used
+             and not (
+                 item.get("priority_focus_region")
+                 and (_source_colo_hints(item) & {"HKG"})
+                 and not item.get("hkg_source_hint_disproved_by_mainland")
+             )),
             key=lambda item: (
                 # Do not silently bypass the regional quota during fallback.
                 # Unselected HKG candidates remain eligible on later runs, but
