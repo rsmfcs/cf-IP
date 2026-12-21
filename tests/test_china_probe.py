@@ -672,7 +672,7 @@ def test_local_benchmark_share_scales_up_with_a_larger_probe_budget():
     ]
     selected = select_probe_targets(
         local + focus + broad, {},
-        datetime.min.replace(tzinfo=timezone.utc), 24
+        datetime.min.replace(tzinfo=timezone.utc), 30
     )
     assert len(selected) == 24
     # At a 24-slot budget, the local quota is capped at 75% of the
@@ -916,11 +916,11 @@ def test_hkg_positive_prefix_samples_lead_generic_hkg_candidates_in_expanded_lan
     )
 
     assert len(selected) == 24
-    # Six healthy HKG candidates activate the expanded lane: 16 local,
-    # six regional (HKG-first), and two broad exploration measurements.
-    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 16
-    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 6
-    assert sum(bool(item.get("priority_hkg_prefix_sample")) for item in selected) == 6
+    # A 30-slot budget keeps local-prefix coverage, expands HKG-first
+    # validation to eight candidates, and retains broad exploration.
+    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 18
+    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 8
+    assert sum(bool(item.get("priority_hkg_prefix_sample")) for item in selected) == 8
 
 
 
