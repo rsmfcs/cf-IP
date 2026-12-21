@@ -627,6 +627,12 @@ def select_probe_targets(
         remainder = sorted(
             (item for item in candidates if str(item.get("ip")) not in used),
             key=lambda item: (
+                # Do not silently bypass the regional quota during fallback.
+                # Unselected HKG candidates remain eligible on later runs, but
+                # other focus regions and broad exploration fill this run first.
+                1 if item.get("priority_focus_region")
+                and (_source_colo_hints(item) & {"HKG"})
+                and not item.get("hkg_source_hint_disproved_by_mainland") else 0,
                 1 if item.get("priority_local_benchmark") else 0,
                 1 if (
                     item.get("hkg_source_hint_disproved_by_mainland")
