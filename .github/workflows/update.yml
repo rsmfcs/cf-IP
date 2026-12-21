@@ -21,6 +21,8 @@ on:
       - "requirements.txt"
   schedule:
     # Primary scan: every four hours, staggered from the EPG schedule.
+    # Keep this workflow path in push filters so a workflow-file recovery commit
+    # also verifies that the Actions runner and result publisher are operational.
     - cron: "17 3-23/4 * * *"
   workflow_dispatch:
     inputs:
