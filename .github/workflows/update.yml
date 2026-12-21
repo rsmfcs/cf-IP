@@ -20,6 +20,14 @@ on:
       - "config/**"
       - "output/multiregion/**"
       - "requirements.txt"
+  # A GITHUB_TOKEN push does not trigger another push workflow.
+  # Chain the main China-carrier verification scan after successful discovery.
+  workflow_run:
+    workflows: ["Independent Multi-Region Discovery"]
+    types:
+      - completed
+    branches:
+      - main
   schedule:
     # Primary scan: every four hours, staggered from the EPG schedule.
     # Keep this workflow path in push filters so a workflow-file recovery commit
@@ -46,6 +54,7 @@ concurrency:
 
 jobs:
   scan:
+    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event != 'pull_request') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
