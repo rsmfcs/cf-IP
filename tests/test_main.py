@@ -722,7 +722,9 @@ def test_ipv4_recovery_seed_expiry_tracks_last_domestic_evidence(tmp_path, monke
     main.save_ipv4_recovery_seeds([
         {
             "ip": "173.245.59.177",
-            "china_mobile_unicom_qualified": True,
+            "china_cm_qualified": True,
+            "china_mobile_unicom_qualified": False,
+            "china_carrier_qualified": {"CM": True, "CU": False},
             "china_evidence_age_hours": 2.0,
         }
     ], now)

@@ -1841,7 +1841,7 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
     }, ensure_ascii=False))
     ranked = apply_china_probes(ranked)
     save_ipv4_recovery_seeds(
-        [item for item in ranked if item.get("china_mobile_unicom_qualified", item.get("china_qualified"))],
+        [item for item in ranked if _carrier_is_qualified(item, "CM")],
     )
     china_verified = sum(1 for item in ranked if item.get("china_qualified"))
     china_carrier_counts = {
@@ -1856,6 +1856,7 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         priority_network_summary[str(network)] = {
             "selected_for_retest": sum(1 for ip in selected_ips if ipaddress.ip_address(ip) in network),
             "stability_passed": sum(1 for item in results if in_network(item)),
+            "china_cm_qualified": sum(1 for item in ranked if in_network(item) and _carrier_is_qualified(item, "CM")),
             "china_cu_cm_qualified": sum(
                 1 for item in ranked
                 if in_network(item) and item.get("china_mobile_unicom_qualified")
@@ -1865,6 +1866,7 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
     priority_seed_summary = {
         "selected_for_retest": sum(1 for ip in selected_ips if ip in seed_set),
         "stability_passed": sum(1 for item in results if str(item["ip"]) in seed_set),
+        "china_cm_qualified": sum(1 for item in ranked if str(item["ip"]) in seed_set and _carrier_is_qualified(item, "CM")),
         "china_cu_cm_qualified": sum(
             1 for item in ranked
             if str(item["ip"]) in seed_set and item.get("china_mobile_unicom_qualified")
@@ -1886,7 +1888,7 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         edge_region = str(item.get("china_edge_region") or "")
         if edge_region:
             china_edge_region_counts[edge_region] = china_edge_region_counts.get(edge_region, 0) + 1
-            if item.get("china_mobile_unicom_qualified"):
+            if _carrier_is_qualified(item, "CM"):
                 china_edge_region_qualified_counts[edge_region] = (
                     china_edge_region_qualified_counts.get(edge_region, 0) + 1
                 )
@@ -1905,6 +1907,7 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
                 "http_pass_count": len(ips.intersection(preliminary)),
                 "selected_for_retest": len(ips.intersection(selected_ip_set)),
                 "stability_passed": sum(1 for item in results if str(item["ip"]) in ips),
+                "china_cm_qualified": sum(1 for item in ranked if str(item["ip"]) in ips and _carrier_is_qualified(item, "CM")),
                 "china_cu_cm_qualified": sum(
                     1 for item in ranked
                     if str(item["ip"]) in ips and item.get("china_mobile_unicom_qualified")
@@ -1929,9 +1932,11 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
             "candidate_count": len(local_benchmark_ips),
             "selected_for_retest": sum(1 for ip in selected_ips if ip in local_benchmark_ips),
             "stability_passed": sum(1 for item in results if str(item["ip"]) in local_benchmark_ips),
+            "china_cm_qualified": sum(1 for item in ranked if str(item["ip"]) in local_benchmark_ips and _carrier_is_qualified(item, "CM")),
             "china_cu_cm_qualified": sum(1 for item in ranked if str(item["ip"]) in local_benchmark_ips and item.get("china_mobile_unicom_qualified")),
             "china_probe_selected_this_run": sum(1 for item in ranked if str(item["ip"]) in local_benchmark_ips and item.get("china_probe_selected_this_run")),
-            "china_probe_selected_and_qualified": sum(1 for item in ranked if str(item["ip"]) in local_benchmark_ips and item.get("china_probe_selected_this_run") and item.get("china_mobile_unicom_qualified")),
+            "china_probe_selected_and_cm_qualified": sum(1 for item in ranked if str(item["ip"]) in local_benchmark_ips and item.get("china_probe_selected_this_run") and _carrier_is_qualified(item, "CM")),
+
             "sampling_ratio": float(scan.get("benchmark_sample_ratio", 0.65)),
         },
         "priority_exact_seeds": priority_seed_summary,
