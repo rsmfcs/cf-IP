@@ -77,11 +77,26 @@ jobs:
             exit 0
           fi
 
+          # Refresh main before checking the marker: this workflow_run may
+          # have been queued while an earlier scan was still publishing.
+          git fetch origin main --quiet
+
+          # A concurrent formal scan takes precedence over this trigger.
+          # Exclude this run itself from the Actions API result.
+          ACTIVE_OTHER="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/update.yml/runs?per_page=30" --jq '[.workflow_runs[] | select((.status == "queued" or .status == "in_progress" or .status == "waiting" or .status == "requested") and (.id != (env.GITHUB_RUN_ID | tonumber)))] | length')"
+          if (( ACTIVE_OTHER > 0 )); then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "Another formal scan is already queued or running; skipping this duplicate trigger."
+            exit 0
+          fi
+
           # Deduplicate against the last *completed formal scan*, not the
           # summary file's commit time (which can change independently).
+          # Read the latest remote marker rather than the triggering event SHA.
           LAST_SCAN=""
-          if [[ -f output/scan-state.json ]]; then
-            LAST_SCAN="$(python -c 'import json,datetime,sys; d=json.load(open(sys.argv[1], encoding="utf-8")); print(int(datetime.datetime.fromisoformat(d["completed_at"].replace("Z","+00:00")).timestamp()))' output/scan-state.json 2>/dev/null || true)"
+          if git cat-file -e origin/main:output/scan-state.json 2>/dev/null; then
+            git show origin/main:output/scan-state.json > /tmp/scan-state.json
+            LAST_SCAN="$(python -c 'import json,datetime,sys; d=json.load(open(sys.argv[1], encoding="utf-8")); print(int(datetime.datetime.fromisoformat(d["completed_at"].replace("Z","+00:00")).timestamp()))' /tmp/scan-state.json 2>/dev/null || true)"
           fi
           NOW="$(date +%s)"
           if [[ "$LAST_SCAN" =~ ^[0-9]+$ ]] && (( NOW - LAST_SCAN >= 0 && NOW - LAST_SCAN < 1800 )); then
@@ -89,7 +104,7 @@ jobs:
             echo "A formal scan completed within 30 minutes; skipping this duplicate trigger."
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
-            echo "No recent completed formal scan marker; running the scan."
+            echo "No recent completed formal scan marker or active scan; running the scan."
           fi
 
       - name: Set up Python
