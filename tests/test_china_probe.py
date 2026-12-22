@@ -526,6 +526,10 @@ def test_region_subscriptions_require_qualified_mainland_observed_edge(tmp_path,
                 "colo_counts": {"HKG": 4, "SJC": 1},
                 "carrier_colo_counts": {"CU": {"HKG": 2}, "CM": {"HKG": 2}},
             },
+            "china_probe": {
+                "colo_counts": {"HKG": 4, "SJC": 1},
+                "carrier_colo_counts": {"CU": {"HKG": 2}, "CM": {"HKG": 2}},
+            },
         },
         {
             "ip": "198.51.100.2", "port": 443, "china_edge_region": "美国-LAX",
