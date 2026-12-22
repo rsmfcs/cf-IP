@@ -1,7 +1,7 @@
 {
   "project": "Cloudflare-IP-Auto",
   "version": "4.0",
-  "generated_at": "2026-12-22T01:58:52+00:00",
+  "generated_at": "2026-12-22T02:03:48+00:00",
   "schedule": "primary: 17 3,7,11,15,19,23 * * * UTC; watchdog: */15 * * * * UTC (dispatch scan only when summary age >= 4h15m; skips when a scan is already queued or running)",
   "ip_family": "IPv4 + IPv6 domestic carrier verification",
   "ports": [
@@ -14,7 +14,7 @@
       "egress_check": {
         "available": true,
         "target": "1.1.1.1:443",
-        "connect_ms": 5.94
+        "connect_ms": 12.38
       },
       "network_count": 23,
       "candidate_count": 2047,
@@ -52,20 +52,20 @@
           "http_pass_count": 15,
           "selected_for_retest": 15,
           "stability_passed": 15,
-          "china_cu_cm_qualified": 4
+          "china_cu_cm_qualified": 3
         },
         "previously_qualified_recovery": {
           "candidate_count": 229,
           "http_pass_count": 229,
           "selected_for_retest": 229,
           "stability_passed": 229,
-          "china_cu_cm_qualified": 226
+          "china_cu_cm_qualified": 227
         }
       },
       "wetest_source": {
         "source": "WeTest",
         "url": "https://www.wetest.vip/page/cloudflare/address_v4.html",
-        "fetched_at": "2026-12-22T01:58:52+00:00",
+        "fetched_at": "2026-12-22T02:03:48+00:00",
         "rows_parsed": 15,
         "cloudflare_accepted": 15,
         "rejected_non_cloudflare": 0,
@@ -76,7 +76,7 @@
       "cfnew_ipv4_source": {
         "source": "CFnew",
         "url": "https://raw.githubusercontent.com/byJoey/cfnew-panel/preferred-data/preferred-catalog.json",
-        "fetched_at": "2026-12-22T01:58:53+00:00",
+        "fetched_at": "2026-12-22T02:03:48+00:00",
         "rows_parsed": 15,
         "cloudflare_accepted": 15,
         "rejected_non_cloudflare": 0,
@@ -97,9 +97,9 @@
       "speed_tested_count": 50,
       "china_verified_count": 228,
       "china_qualified_count": 228,
-      "china_three_carrier_qualified_count": 189,
+      "china_three_carrier_qualified_count": 190,
       "china_carrier_counts": {
-        "CT": 191,
+        "CT": 192,
         "CU": 229,
         "CM": 231
       },
@@ -112,7 +112,7 @@
         "104.16.0.0/13": {
           "selected_for_retest": 360,
           "stability_passed": 360,
-          "china_cu_cm_qualified": 74
+          "china_cu_cm_qualified": 73
         },
         "104.24.0.0/14": {
           "selected_for_retest": 108,
@@ -169,9 +169,9 @@
         "FR": 2
       },
       "colo_counts": {
-        "IAD": 915,
-        "ORD": 1,
-        "EWR": 4
+        "DFW": 911,
+        "LAX": 1,
+        "ATL": 8
       },
       "china_probe_edge_region_counts": {
         "中国香港-HKG": 57,
@@ -182,8 +182,8 @@
         "美国-SJC": 14
       },
       "china_probe_edge_region_qualified_counts": {
-        "中国香港-HKG": 55,
-        "美国-LAX": 136,
+        "中国香港-HKG": 54,
+        "美国-LAX": 137,
         "美国-SEA": 5,
         "美国-DEN": 4,
         "新加坡-SIN": 14,
@@ -217,7 +217,7 @@
         "4ce": 9,
         "Termux": 8,
         "BestCFip": 34,
-        "IPDB": 7,
+        "IPDB": 10,
         "CMLiu": 6,
         "independent-multiregion-hkg": 80,
         "previously_qualified": 96,
@@ -229,7 +229,7 @@
         "candidate_count": 80,
         "max_age_hours": 36,
         "generated_at": "2026-12-22T01:54:27+00:00",
-        "age_hours": 0.12,
+        "age_hours": 0.2,
         "evidence": "Globalping probe in Hong Kong received HTTP 200 and Cloudflare colo=HKG",
         "qualification": "discovery-only; primary mainland CU+CM probes remain mandatory"
       },
@@ -254,10 +254,10 @@
         "IN": 63,
         "US": 18
       },
-      "qualified_count": 98,
+      "qualified_count": 97,
       "carrier_qualified_counts": {
         "CT": 68,
-        "CU": 104,
+        "CU": 103,
         "CM": 99
       },
       "domestic_gate": {
