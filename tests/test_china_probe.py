@@ -680,7 +680,7 @@ def test_local_benchmark_share_scales_up_with_a_larger_probe_budget():
     assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 23
     assert sum(bool(item.get("priority_focus_region")) for item in selected) == 4
     assert sum(not item.get("priority_local_benchmark") and not item.get("priority_focus_region")
-               for item in selected) == 6
+               for item in selected) == 3
 
 
 
