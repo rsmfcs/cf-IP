@@ -67,22 +67,49 @@ ISP_LOCATIONS_BY_CARRIER = {
 }
 
 
-def _location_for_attempt(carrier: str, ip: str, attempts: list[dict] | None = None) -> dict:
-    """Choose probe ASNs without changing the established Mobile rotation.
+# A real Globalping probe was confirmed in Nanning on China Unicom AS4837.
+# Use it as the first targeted route observation for HKG-hinted candidates;
+# subsequent attempts return to the nationwide Unicom ASN rotation.
+HKG_CU_TARGETED_LOCATION = {
+    "country": "CN", "city": "Nanning", "asn": 4837,
+    "tags": ["eyeball-network"], "limit": 1,
+}
 
-    Unicom needs pool-wide rotation because each scan usually measures a
-    candidate only once; per-IP counting would restart every candidate at the
-    first ASN. Mobile retains its tested per-IP rotation behavior.
+
+def _location_for_attempt(
+    carrier: str, ip: str, attempts: list[dict] | None = None,
+    target_colo: str | None = None,
+) -> dict:
+    """Choose a carrier probe location, with one Nanning CU check for HKG candidates.
+
+    The targeted Nanning measurement is an additional route vantage, not a
+    qualification shortcut. Its returned probe ID and actual colo are still
+    evaluated by the same independent-probe and per-carrier gates.
     """
+    rows = attempts or []
+    if carrier == "CU" and str(target_colo or "").upper() == "HKG":
+        hkg_attempts = [
+            row for row in rows
+            if str(row.get("isp") or "") == "CU"
+            and str(row.get("target_colo") or "").upper() == "HKG"
+        ]
+        if not hkg_attempts:
+            return dict(HKG_CU_TARGETED_LOCATION)
+        locations = ISP_LOCATIONS_BY_CARRIER["CU"]
+        # Do not count the targeted Nanning attempt as a nationwide rotation.
+        nationwide_prior = sum(
+            1 for row in rows
+            if str(row.get("isp") or "") == "CU"
+            and str(row.get("requested_location") or "") != "CN/Nanning/AS4837"
+        )
+        return locations[nationwide_prior % len(locations)]
+
     locations = ISP_LOCATIONS_BY_CARRIER.get(carrier) or [ISP_LOCATION_BY_CARRIER[carrier]]
     if carrier == "CU":
-        prior = sum(
-            1 for row in (attempts or [])
-            if str(row.get("isp") or "") == carrier
-        )
+        prior = sum(1 for row in rows if str(row.get("isp") or "") == carrier)
     else:
         prior = sum(
-            1 for row in (attempts or [])
+            1 for row in rows
             if str(row.get("ip") or "") == ip
             and str(row.get("isp") or "") == carrier
         )
@@ -919,8 +946,19 @@ def probe_and_rank(
                 "at": now.isoformat(timespec="seconds"),
                 "status": "started",
             }
-            location = _location_for_attempt(carrier, ip, attempts)
+            target_colo = (
+                "HKG" if "HKG" in _source_colo_hints(target)
+                and not target.get("hkg_source_hint_disproved_by_mainland") else ""
+            )
+            attempt_entry["target_colo"] = target_colo
+            location = _location_for_attempt(
+                carrier, ip, attempts, target_colo=target_colo
+            )
             attempt_entry["requested_asn"] = int(location["asn"])
+            attempt_entry["requested_location"] = (
+                f"{location.get('country', 'CN')}/"
+                f"{location.get('city') or 'any-city'}/AS{location['asn']}"
+            )
             attempts.append(attempt_entry)
             selected_carriers[carrier] = selected_carriers.get(carrier, 0) + 1
             try:
@@ -947,6 +985,8 @@ def probe_and_rank(
                             "ip": ip, **parsed,
                             "measurement_id": str(measurement_id),
                             "measurement_result_index": result_index,
+                            "requested_location": attempt_entry["requested_location"],
+                            "target_colo": target_colo,
                             "at": now.isoformat(timespec="seconds")
                         })
                         parsed_count += 1
@@ -1017,14 +1057,20 @@ def probe_and_rank(
             probe_key = str(row.get("probe_key") or "legacy-single-probe")
             latest_by_probe.setdefault(probe_key, row)
         colo_counts: dict[str, int] = {}
+        carrier_colo_counts: dict[str, dict[str, int]] = {}
         for row in latest_by_probe.values():
             colo = str(row.get("colo") or "").strip().upper()
             if row.get("ok") and colo:
                 colo_counts[colo] = colo_counts.get(colo, 0) + 1
+                carrier = str(row.get("isp") or "")
+                if carrier:
+                    counts_for_carrier = carrier_colo_counts.setdefault(carrier, {})
+                    counts_for_carrier[colo] = counts_for_carrier.get(colo, 0) + 1
         edge_region = _edge_region_from_colos(colo_counts)
         item["china_edge_region"] = edge_region
         item["china_probe"] = {
             "colo_counts": colo_counts,
+            "carrier_colo_counts": carrier_colo_counts,
             "edge_region": edge_region,
             "tested_isps": tested_isps,
             "success_isps": success_isps,
