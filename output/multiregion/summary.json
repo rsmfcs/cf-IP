@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T08:12:00+00:00",
+  "generated_at": "2026-12-22T08:18:38+00:00",
   "scanner": "independent-multiregion-bgp-v1",
   "regional_probe_version": "https-trace-v4",
   "candidate_sources": [
@@ -111,12 +111,12 @@
     "enabled": true,
     "tested": 20,
     "reachable_by_region": {
-      "HK": 11,
-      "TW": 2,
+      "HK": 10,
+      "TW": 0,
       "JP": 2,
       "KR": 0,
       "SG": 2,
-      "US": 2
+      "US": 4
     },
     "http_reachable_by_probe_region": {
       "HK": 14,
@@ -127,37 +127,37 @@
       "US": 4
     },
     "colo_region_matches_by_probe_region": {
-      "HK": 11,
-      "TW": 2,
+      "HK": 10,
+      "TW": 0,
       "JP": 2,
       "KR": 0,
       "SG": 2,
-      "US": 2
+      "US": 4
     },
     "colo_mismatches": {
-      "HK->SIN": 1,
-      "US->CDG": 1,
-      "US->SIN": 1,
-      "TW->HKG": 2,
+      "HK->SIN": 2,
+      "TW->SJC": 2,
+      "TW->SIN": 1,
+      "TW->HKG": 1,
       "HK->BOM": 2
     },
     "auth_mode": "token",
     "token_present": true,
     "token_quota_check": "success",
     "failures": {
-      "104.23.167.224": "no regional HTTPS trace with a matching Cloudflare colo",
-      "172.71.123.238": "no regional HTTPS trace with a matching Cloudflare colo",
-      "162.158.160.25": "no regional HTTPS trace with a matching Cloudflare colo",
-      "2606:4700:8d7b:214d:fb07:ef63:bfa6:a4a4": "no regional HTTPS trace with a matching Cloudflare colo",
-      "2606:4700:57:a39b:fb3d:5d2e:2e05:cced": "no regional HTTPS trace with a matching Cloudflare colo",
-      "2606:4700:8cab:d51f:1536:9917:2db5:e306": "no regional HTTPS trace with a matching Cloudflare colo",
-      "2400:cb00:c383:dd15:51b0:dc69:40ad:b5b1": "no regional HTTPS trace with a matching Cloudflare colo",
-      "2400:cb00:f821:d209:5a9d:9ad7:cbef:3b25": "no regional HTTPS trace with a matching Cloudflare colo",
-      "2a06:98c0:1c54:5136:ce14:c579:8868:7430": "no regional HTTPS trace with a matching Cloudflare colo",
-      "2400:cb00:b9d8:a5d1:d895:8157:75f6:6bd7": "no regional HTTPS trace with a matching Cloudflare colo"
+      "104.28.31.237": "no regional HTTPS trace with a matching Cloudflare colo",
+      "172.67.216.226": "no regional HTTPS trace with a matching Cloudflare colo",
+      "94.118.42.128": "no regional HTTPS trace with a matching Cloudflare colo",
+      "2606:4700:90da:95e:1bed:e949:2621:8399": "no regional HTTPS trace with a matching Cloudflare colo",
+      "104.22.13.51": "no regional HTTPS trace with a matching Cloudflare colo",
+      "2606:4700:8ca7:c18e:7acf:dee:99df:1e82": "no regional HTTPS trace with a matching Cloudflare colo",
+      "2400:cb00:507:d031:acbf:1b56:3ac4:408c": "no regional HTTPS trace with a matching Cloudflare colo",
+      "2400:cb00:b762:5f81:a891:50e4:d4b2:9c64": "no regional HTTPS trace with a matching Cloudflare colo",
+      "2400:cb00:d9d9:bcef:9193:9f28:cf6:87a7": "no regional HTTPS trace with a matching Cloudflare colo",
+      "2400:cb00:a222:29dd:9060:d8db:53d7:18b5": "no regional HTTPS trace with a matching Cloudflare colo"
     },
-    "token_rate_limit_remaining": 403,
-    "rate_limit_remaining": 403,
+    "token_rate_limit_remaining": 317,
+    "rate_limit_remaining": 317,
     "reserved_for_main_scan": 48,
     "candidate_budget": 20,
     "probes_per_candidate": 2,
@@ -171,7 +171,7 @@
     },
     "selected_prefix_count_by_family": {
       "4": 7,
-      "6": 13
+      "6": 11
     },
     "selected_source_counts_by_family": {
       "4": {
@@ -187,51 +187,51 @@
     "selected_non_benchmark_count": 14,
     "selected_ips_by_family": {
       "4": [
-        "172.67.148.88",
-        "104.16.116.64",
-        "162.159.156.77",
-        "172.64.145.119",
-        "104.23.167.224",
-        "172.71.123.238",
-        "162.158.160.25"
+        "162.159.156.173",
+        "172.64.145.11",
+        "172.67.148.13",
+        "172.67.216.226",
+        "94.118.42.128",
+        "104.28.31.237",
+        "104.22.13.51"
       ],
       "6": [
-        "2606:4700:90db:14ef:4be5:e301:d91f:cc1",
-        "2606:4700:90d4:ca24:250c:2220:8da3:78b4",
-        "2606:4700:311a:c160:8be6:2f67:caa4:56c0",
-        "2606:4700:4c:db2d:ee8e:caa:33c6:a4be",
-        "2606:4700:310c:ac63:4742:7dbb:b98e:c26a",
-        "2606:4700:9764:b6a0:27d4:6dc3:597:e2ed",
-        "2606:4700:57:a39b:fb3d:5d2e:2e05:cced",
-        "2606:4700:8d7b:214d:fb07:ef63:bfa6:a4a4",
-        "2400:cb00:c383:dd15:51b0:dc69:40ad:b5b1",
-        "2400:cb00:f821:d209:5a9d:9ad7:cbef:3b25",
-        "2a06:98c0:1c54:5136:ce14:c579:8868:7430",
-        "2400:cb00:b9d8:a5d1:d895:8157:75f6:6bd7",
-        "2606:4700:8cab:d51f:1536:9917:2db5:e306"
+        "2606:4700:310c:57d5:b027:6ba5:aa97:c438",
+        "2606:4700:90db:489f:51:c609:f393:1a55",
+        "2606:4700:311a:90d7:9662:4a13:c072:c33b",
+        "2606:4700:3000:e65e:bd2e:44d2:a197:25a3",
+        "2606:4700:99e2:e35d:f619:a1d0:47fb:43b3",
+        "2606:4700:9765:2386:f6e9:7fd:6d29:3688",
+        "2606:4700:90da:95e:1bed:e949:2621:8399",
+        "2606:4700:310c:9706:f98f:9ce1:298a:8281",
+        "2400:cb00:507:d031:acbf:1b56:3ac4:408c",
+        "2400:cb00:b762:5f81:a891:50e4:d4b2:9c64",
+        "2400:cb00:d9d9:bcef:9193:9f28:cf6:87a7",
+        "2606:4700:8ca7:c18e:7acf:dee:99df:1e82",
+        "2400:cb00:a222:29dd:9060:d8db:53d7:18b5"
       ]
     },
     "selected_regions_by_ip": {
-      "2606:4700:90db:14ef:4be5:e301:d91f:cc1": "HK",
-      "2606:4700:90d4:ca24:250c:2220:8da3:78b4": "HK",
-      "2606:4700:311a:c160:8be6:2f67:caa4:56c0": "HK",
-      "2606:4700:4c:db2d:ee8e:caa:33c6:a4be": "HK",
-      "2606:4700:310c:ac63:4742:7dbb:b98e:c26a": "HK",
-      "2606:4700:9764:b6a0:27d4:6dc3:597:e2ed": "HK",
-      "172.67.148.88": "SG",
-      "104.16.116.64": "JP",
-      "162.159.156.77": "TW",
-      "172.64.145.119": "US",
-      "104.23.167.224": "KR",
-      "172.71.123.238": "SG",
-      "162.158.160.25": "JP",
-      "2606:4700:57:a39b:fb3d:5d2e:2e05:cced": "TW",
-      "2606:4700:8d7b:214d:fb07:ef63:bfa6:a4a4": "US",
-      "2400:cb00:c383:dd15:51b0:dc69:40ad:b5b1": "KR",
-      "2400:cb00:f821:d209:5a9d:9ad7:cbef:3b25": "HK",
-      "2a06:98c0:1c54:5136:ce14:c579:8868:7430": "HK",
-      "2400:cb00:b9d8:a5d1:d895:8157:75f6:6bd7": "HK",
-      "2606:4700:8cab:d51f:1536:9917:2db5:e306": "HK"
+      "2606:4700:310c:57d5:b027:6ba5:aa97:c438": "HK",
+      "2606:4700:90db:489f:51:c609:f393:1a55": "HK",
+      "2606:4700:311a:90d7:9662:4a13:c072:c33b": "HK",
+      "2606:4700:3000:e65e:bd2e:44d2:a197:25a3": "HK",
+      "2606:4700:99e2:e35d:f619:a1d0:47fb:43b3": "HK",
+      "2606:4700:9765:2386:f6e9:7fd:6d29:3688": "HK",
+      "162.159.156.173": "SG",
+      "172.64.145.11": "JP",
+      "172.67.148.13": "US",
+      "172.67.216.226": "TW",
+      "94.118.42.128": "KR",
+      "104.28.31.237": "SG",
+      "104.22.13.51": "JP",
+      "2606:4700:90da:95e:1bed:e949:2621:8399": "TW",
+      "2606:4700:310c:9706:f98f:9ce1:298a:8281": "US",
+      "2400:cb00:507:d031:acbf:1b56:3ac4:408c": "KR",
+      "2400:cb00:b762:5f81:a891:50e4:d4b2:9c64": "HK",
+      "2400:cb00:d9d9:bcef:9193:9f28:cf6:87a7": "HK",
+      "2606:4700:8ca7:c18e:7acf:dee:99df:1e82": "HK",
+      "2400:cb00:a222:29dd:9060:d8db:53d7:18b5": "HK"
     },
     "selected_by_region": {
       "HK": 10,
@@ -244,17 +244,17 @@
     "selected_benchmark_hint_count": 6,
     "selected_hkg_positive_prefix_count": 6,
     "selected_hkg_positive_prefix_ips": [
-      "2606:4700:90db:14ef:4be5:e301:d91f:cc1",
-      "2606:4700:90d4:ca24:250c:2220:8da3:78b4",
-      "2606:4700:311a:c160:8be6:2f67:caa4:56c0",
-      "2606:4700:4c:db2d:ee8e:caa:33c6:a4be",
-      "2606:4700:310c:ac63:4742:7dbb:b98e:c26a",
-      "2606:4700:9764:b6a0:27d4:6dc3:597:e2ed"
+      "2606:4700:310c:57d5:b027:6ba5:aa97:c438",
+      "2606:4700:90db:489f:51:c609:f393:1a55",
+      "2606:4700:311a:90d7:9662:4a13:c072:c33b",
+      "2606:4700:3000:e65e:bd2e:44d2:a197:25a3",
+      "2606:4700:99e2:e35d:f619:a1d0:47fb:43b3",
+      "2606:4700:9765:2386:f6e9:7fd:6d29:3688"
     ],
     "verified_ips": 10,
     "verified_by_family": {
-      "4": 4,
-      "6": 6
+      "4": 3,
+      "6": 7
     },
     "family_diagnostics": {
       "4": {
@@ -263,37 +263,40 @@
         "http_other": 6,
         "with_colo": 8,
         "http_200_with_colo": 8,
-        "colo_region_match": 8,
+        "colo_region_match": 6,
         "status_codes": {
           "200": 8,
-          "0": 6
+          "0": 4,
+          "403": 2
         },
         "probe_regions": {
           "SG": 4,
           "JP": 4,
-          "KR": 2,
+          "US": 2,
           "TW": 2,
-          "US": 2
+          "KR": 2
         },
         "errors": {},
-        "cloudflare_error_codes": {},
+        "cloudflare_error_codes": {
+          "1034": 2
+        },
         "samples_by_status": {
           "200": [
+            {
+              "country": "SG",
+              "probe_asn": 16509,
+              "probe_network": "Amazon.com",
+              "status_code": 200,
+              "error": "",
+              "body_excerpt": "fl=1426f19\nh=www.cloudflare.com\nip=13.251.178.29\nts=1797927484.000\nvisit_scheme=https\nuag=globalping probe (https://github.com/jsdelivr/globalping)\ncolo=SIN\nsliver=none\nhttp=http/1"
+            },
             {
               "country": "SG",
               "probe_asn": 59253,
               "probe_network": "LeaseWeb",
               "status_code": 200,
               "error": "",
-              "body_excerpt": "fl=963f44\nh=www.cloudflare.com\nip=172.96.190.76\nts=1797927087.000\nvisit_scheme=https\nuag=globalping probe (https://github.com/jsdelivr/globalping)\ncolo=SIN\nsliver=050-tier1\nhttp=ht"
-            },
-            {
-              "country": "SG",
-              "probe_asn": 16276,
-              "probe_network": "OVH",
-              "status_code": 200,
-              "error": "",
-              "body_excerpt": "fl=410f604\nh=www.cloudflare.com\nip=15.235.163.16\nts=1797927087.000\nvisit_scheme=https\nuag=globalping probe (https://github.com/jsdelivr/globalping)\ncolo=SIN\nsliver=050-tier1\nhttp=h"
+              "body_excerpt": "fl=410f421\nh=www.cloudflare.com\nip=194.127.193.81\nts=1797927484.000\nvisit_scheme=https\nuag=globalping probe (https://github.com/jsdelivr/globalping)\ncolo=SIN\nsliver=none\nhttp=http/"
             },
             {
               "country": "JP",
@@ -301,7 +304,7 @@
               "probe_network": "xTom",
               "status_code": 200,
               "error": "",
-              "body_excerpt": "fl=382f275\nh=www.cloudflare.com\nip=62.106.70.96\nts=1797927088.000\nvisit_scheme=https\nuag=globalping probe (https://github.com/jsdelivr/globalping)\ncolo=NRT\nsliver=050-tier1\nhttp=ht"
+              "body_excerpt": "fl=1412f21\nh=www.cloudflare.com\nip=141.98.196.141\nts=1797927485.000\nvisit_scheme=https\nuag=globalping probe (https://github.com/jsdelivr/globalping)\ncolo=NRT\nsliver=none\nhttp=http/"
             },
             {
               "country": "JP",
@@ -309,30 +312,14 @@
               "probe_network": "Oracle",
               "status_code": 200,
               "error": "",
-              "body_excerpt": "fl=1174f44\nh=www.cloudflare.com\nip=138.3.215.18\nts=1797927088.000\nvisit_scheme=https\nuag=globalping probe (https://github.com/jsdelivr/globalping)\ncolo=NRT\nsliver=010-tier1\nhttp=ht"
+              "body_excerpt": "fl=448f233\nh=www.cloudflare.com\nip=150.230.203.181\nts=1797927485.000\nvisit_scheme=https\nuag=globalping probe (https://github.com/jsdelivr/globalping)\ncolo=NRT\nsliver=005-tier1\nhttp"
             }
           ],
           "0": [
             {
-              "country": "KR",
-              "probe_asn": 31898,
-              "probe_network": "Oracle",
-              "status_code": 0,
-              "error": "",
-              "body_excerpt": ""
-            },
-            {
-              "country": "KR",
-              "probe_asn": 155029,
-              "probe_network": "HostHatch Korea",
-              "status_code": 0,
-              "error": "",
-              "body_excerpt": ""
-            },
-            {
               "country": "SG",
-              "probe_asn": 31898,
-              "probe_network": "Oracle",
+              "probe_asn": 16509,
+              "probe_network": "Amazon.com",
               "status_code": 0,
               "error": "",
               "body_excerpt": ""
@@ -344,6 +331,40 @@
               "status_code": 0,
               "error": "",
               "body_excerpt": ""
+            },
+            {
+              "country": "JP",
+              "probe_asn": 3258,
+              "probe_network": "xTom",
+              "status_code": 0,
+              "error": "",
+              "body_excerpt": ""
+            },
+            {
+              "country": "JP",
+              "probe_asn": 31898,
+              "probe_network": "Oracle",
+              "status_code": 0,
+              "error": "",
+              "body_excerpt": ""
+            }
+          ],
+          "403": [
+            {
+              "country": "KR",
+              "probe_asn": 31898,
+              "probe_network": "Oracle",
+              "status_code": 403,
+              "error": "",
+              "body_excerpt": "error code: 1034\n"
+            },
+            {
+              "country": "KR",
+              "probe_asn": 4766,
+              "probe_network": "Korea Telecom",
+              "status_code": 403,
+              "error": "",
+              "body_excerpt": "error code: 1034\n"
             }
           ]
         }
@@ -354,15 +375,15 @@
         "http_other": 8,
         "with_colo": 18,
         "http_200_with_colo": 18,
-        "colo_region_match": 11,
+        "colo_region_match": 12,
         "status_codes": {
           "200": 18,
           "0": 8
         },
         "probe_regions": {
           "HK": 20,
-          "US": 2,
           "TW": 2,
+          "US": 2,
           "KR": 2
         },
         "errors": {},
@@ -375,7 +396,7 @@
               "probe_network": "Prinode",
               "status_code": 200,
               "error": "",
-              "body_excerpt": "fl=1176f66\nh=www.cloudflare.com\nip=2406:ef80:1:b8e1::1\nts=1797927084.000\nvisit_scheme=https\nuag=globalping probe (https://github.com/jsdelivr/globalping)\ncolo=HKG\nsliver=050-tier1\n"
+              "body_excerpt": "fl=975f47\nh=www.cloudflare.com\nip=2406:ef80:1:b8e1::1\nts=1797927481.000\nvisit_scheme=https\nuag=globalping probe (https://github.com/jsdelivr/globalping)\ncolo=HKG\nsliver=050-tier1\nh"
             },
             {
               "country": "HK",
@@ -383,7 +404,7 @@
               "probe_network": "M247",
               "status_code": 200,
               "error": "",
-              "body_excerpt": "fl=1176f59\nh=www.cloudflare.com\nip=2a03:f80:852:809a::1\nts=1797927084.000\nvisit_scheme=https\nuag=globalping probe (https://github.com/jsdelivr/globalping)\ncolo=HKG\nsliver=none\nhttp"
+              "body_excerpt": "fl=583f67\nh=www.cloudflare.com\nip=2a03:f80:852:809a::1\nts=1797927481.000\nvisit_scheme=https\nuag=globalping probe (https://github.com/jsdelivr/globalping)\ncolo=HKG\nsliver=none\nhttp="
             },
             {
               "country": "HK",
@@ -391,7 +412,7 @@
               "probe_network": "Prinode",
               "status_code": 200,
               "error": "",
-              "body_excerpt": "fl=583f45\nh=www.cloudflare.com\nip=2406:ef80:1:2c85::1\nts=1797927080.000\nvisit_scheme=https\nuag=globalping probe (https://github.com/jsdelivr/globalping)\ncolo=HKG\nsliver=005-tier1\nh"
+              "body_excerpt": "fl=975f28\nh=www.cloudflare.com\nip=2406:ef80:1:1bfc::1\nts=1797927478.000\nvisit_scheme=https\nuag=globalping probe (https://github.com/jsdelivr/globalping)\ncolo=HKG\nsliver=none\nhttp=h"
             },
             {
               "country": "HK",
@@ -399,7 +420,7 @@
               "probe_network": "LUCIDACLOUD",
               "status_code": 200,
               "error": "",
-              "body_excerpt": "fl=976f95\nh=www.cloudflare.com\nip=2001:df1:7880:100::c3\nts=1797927080.000\nvisit_scheme=https\nuag=globalping probe (https://github.com/jsdelivr/globalping)\ncolo=HKG\nsliver=050-tier1"
+              "body_excerpt": "fl=976f105\nh=www.cloudflare.com\nip=2001:df1:7880:100::c3\nts=1797927478.000\nvisit_scheme=https\nuag=globalping probe (https://github.com/jsdelivr/globalping)\ncolo=HKG\nsliver=none\nhtt"
             }
           ],
           "0": [
@@ -440,29 +461,31 @@
       }
     },
     "prefix_diagnostics": {
+      "2606:4700:310c::/48": {
+        "candidate_ips": [
+          "2606:4700:310c:57d5:b027:6ba5:aa97:c438",
+          "2606:4700:310c:9706:f98f:9ce1:298a:8281"
+        ],
+        "error_1034_ips": [],
+        "results": 4,
+        "http_200": 4,
+        "error_1034_results": 0,
+        "verified_ips": 2
+      },
       "2606:4700:90d8::/46": {
         "candidate_ips": [
-          "2606:4700:90db:14ef:4be5:e301:d91f:cc1"
+          "2606:4700:90da:95e:1bed:e949:2621:8399",
+          "2606:4700:90db:489f:51:c609:f393:1a55"
         ],
         "error_1034_ips": [],
-        "results": 2,
-        "http_200": 2,
-        "error_1034_results": 0,
-        "verified_ips": 1
-      },
-      "2606:4700:90d4::/46": {
-        "candidate_ips": [
-          "2606:4700:90d4:ca24:250c:2220:8da3:78b4"
-        ],
-        "error_1034_ips": [],
-        "results": 2,
-        "http_200": 2,
+        "results": 4,
+        "http_200": 4,
         "error_1034_results": 0,
         "verified_ips": 1
       },
       "2606:4700:311a::/48": {
         "candidate_ips": [
-          "2606:4700:311a:c160:8be6:2f67:caa4:56c0"
+          "2606:4700:311a:90d7:9662:4a13:c072:c33b"
         ],
         "error_1034_ips": [],
         "results": 2,
@@ -470,9 +493,9 @@
         "error_1034_results": 0,
         "verified_ips": 1
       },
-      "2606:4700:4c::/48": {
+      "2606:4700:3000::/48": {
         "candidate_ips": [
-          "2606:4700:4c:db2d:ee8e:caa:33c6:a4be"
+          "2606:4700:3000:e65e:bd2e:44d2:a197:25a3"
         ],
         "error_1034_ips": [],
         "results": 2,
@@ -480,9 +503,9 @@
         "error_1034_results": 0,
         "verified_ips": 1
       },
-      "2606:4700:310c::/48": {
+      "2606:4700:99e2::/48": {
         "candidate_ips": [
-          "2606:4700:310c:ac63:4742:7dbb:b98e:c26a"
+          "2606:4700:99e2:e35d:f619:a1d0:47fb:43b3"
         ],
         "error_1034_ips": [],
         "results": 2,
@@ -492,27 +515,7 @@
       },
       "2606:4700:9764::/46": {
         "candidate_ips": [
-          "2606:4700:9764:b6a0:27d4:6dc3:597:e2ed"
-        ],
-        "error_1034_ips": [],
-        "results": 2,
-        "http_200": 2,
-        "error_1034_results": 0,
-        "verified_ips": 1
-      },
-      "172.67.144.0/20": {
-        "candidate_ips": [
-          "172.67.148.88"
-        ],
-        "error_1034_ips": [],
-        "results": 2,
-        "http_200": 2,
-        "error_1034_results": 0,
-        "verified_ips": 1
-      },
-      "104.16.112.0/20": {
-        "candidate_ips": [
-          "104.16.116.64"
+          "2606:4700:9765:2386:f6e9:7fd:6d29:3688"
         ],
         "error_1034_ips": [],
         "results": 2,
@@ -522,7 +525,7 @@
       },
       "162.159.128.0/19": {
         "candidate_ips": [
-          "162.159.156.77"
+          "162.159.156.173"
         ],
         "error_1034_ips": [],
         "results": 2,
@@ -532,7 +535,7 @@
       },
       "172.64.145.0/24": {
         "candidate_ips": [
-          "172.64.145.119"
+          "172.64.145.11"
         ],
         "error_1034_ips": [],
         "results": 2,
@@ -540,39 +543,19 @@
         "error_1034_results": 0,
         "verified_ips": 1
       },
-      "104.23.167.0/24": {
+      "172.67.144.0/20": {
         "candidate_ips": [
-          "104.23.167.224"
+          "172.67.148.13"
         ],
         "error_1034_ips": [],
         "results": 2,
-        "http_200": 0,
+        "http_200": 2,
         "error_1034_results": 0,
-        "verified_ips": 0
+        "verified_ips": 1
       },
-      "172.71.123.0/24": {
+      "172.67.208.0/20": {
         "candidate_ips": [
-          "172.71.123.238"
-        ],
-        "error_1034_ips": [],
-        "results": 2,
-        "http_200": 0,
-        "error_1034_results": 0,
-        "verified_ips": 0
-      },
-      "162.158.160.0/24": {
-        "candidate_ips": [
-          "162.158.160.25"
-        ],
-        "error_1034_ips": [],
-        "results": 2,
-        "http_200": 0,
-        "error_1034_results": 0,
-        "verified_ips": 0
-      },
-      "2606:4700:57::/48": {
-        "candidate_ips": [
-          "2606:4700:57:a39b:fb3d:5d2e:2e05:cced"
+          "172.67.216.226"
         ],
         "error_1034_ips": [],
         "results": 2,
@@ -580,9 +563,71 @@
         "error_1034_results": 0,
         "verified_ips": 0
       },
-      "2606:4700:8d7b::/48": {
+      "94.118.42.0/24": {
         "candidate_ips": [
-          "2606:4700:8d7b:214d:fb07:ef63:bfa6:a4a4"
+          "94.118.42.128"
+        ],
+        "error_1034_ips": [
+          "94.118.42.128"
+        ],
+        "results": 2,
+        "http_200": 0,
+        "error_1034_results": 2,
+        "verified_ips": 0
+      },
+      "104.28.31.0/24": {
+        "candidate_ips": [
+          "104.28.31.237"
+        ],
+        "error_1034_ips": [],
+        "results": 2,
+        "http_200": 0,
+        "error_1034_results": 0,
+        "verified_ips": 0
+      },
+      "104.22.13.0/24": {
+        "candidate_ips": [
+          "104.22.13.51"
+        ],
+        "error_1034_ips": [],
+        "results": 2,
+        "http_200": 0,
+        "error_1034_results": 0,
+        "verified_ips": 0
+      },
+      "2400:cb00:507::/48": {
+        "candidate_ips": [
+          "2400:cb00:507:d031:acbf:1b56:3ac4:408c"
+        ],
+        "error_1034_ips": [],
+        "results": 2,
+        "http_200": 0,
+        "error_1034_results": 0,
+        "verified_ips": 0
+      },
+      "2400:cb00:b762::/48": {
+        "candidate_ips": [
+          "2400:cb00:b762:5f81:a891:50e4:d4b2:9c64"
+        ],
+        "error_1034_ips": [],
+        "results": 2,
+        "http_200": 0,
+        "error_1034_results": 0,
+        "verified_ips": 0
+      },
+      "2400:cb00:d9d9::/48": {
+        "candidate_ips": [
+          "2400:cb00:d9d9:bcef:9193:9f28:cf6:87a7"
+        ],
+        "error_1034_ips": [],
+        "results": 2,
+        "http_200": 0,
+        "error_1034_results": 0,
+        "verified_ips": 0
+      },
+      "2606:4700:8ca7::/48": {
+        "candidate_ips": [
+          "2606:4700:8ca7:c18e:7acf:dee:99df:1e82"
         ],
         "error_1034_ips": [],
         "results": 2,
@@ -590,59 +635,19 @@
         "error_1034_results": 0,
         "verified_ips": 0
       },
-      "2400:cb00:c383::/48": {
+      "2400:cb00:a222::/48": {
         "candidate_ips": [
-          "2400:cb00:c383:dd15:51b0:dc69:40ad:b5b1"
+          "2400:cb00:a222:29dd:9060:d8db:53d7:18b5"
         ],
         "error_1034_ips": [],
         "results": 2,
         "http_200": 0,
-        "error_1034_results": 0,
-        "verified_ips": 0
-      },
-      "2400:cb00:f821::/48": {
-        "candidate_ips": [
-          "2400:cb00:f821:d209:5a9d:9ad7:cbef:3b25"
-        ],
-        "error_1034_ips": [],
-        "results": 2,
-        "http_200": 0,
-        "error_1034_results": 0,
-        "verified_ips": 0
-      },
-      "2a06:98c0:1c54::/48": {
-        "candidate_ips": [
-          "2a06:98c0:1c54:5136:ce14:c579:8868:7430"
-        ],
-        "error_1034_ips": [],
-        "results": 2,
-        "http_200": 0,
-        "error_1034_results": 0,
-        "verified_ips": 0
-      },
-      "2400:cb00:b9d8::/48": {
-        "candidate_ips": [
-          "2400:cb00:b9d8:a5d1:d895:8157:75f6:6bd7"
-        ],
-        "error_1034_ips": [],
-        "results": 2,
-        "http_200": 0,
-        "error_1034_results": 0,
-        "verified_ips": 0
-      },
-      "2606:4700:8cab::/48": {
-        "candidate_ips": [
-          "2606:4700:8cab:d51f:1536:9917:2db5:e306"
-        ],
-        "error_1034_ips": [],
-        "results": 2,
-        "http_200": 2,
         "error_1034_results": 0,
         "verified_ips": 0
       }
     },
     "candidate_diagnostics": {
-      "2606:4700:90db:14ef:4be5:e301:d91f:cc1": {
+      "2606:4700:310c:57d5:b027:6ba5:aa97:c438": {
         "results": 2,
         "http_200": 2,
         "status_codes": {
@@ -650,7 +655,7 @@
         },
         "cloudflare_error_codes": {}
       },
-      "2606:4700:90d4:ca24:250c:2220:8da3:78b4": {
+      "2606:4700:90db:489f:51:c609:f393:1a55": {
         "results": 2,
         "http_200": 2,
         "status_codes": {
@@ -658,7 +663,7 @@
         },
         "cloudflare_error_codes": {}
       },
-      "2606:4700:311a:c160:8be6:2f67:caa4:56c0": {
+      "2606:4700:311a:90d7:9662:4a13:c072:c33b": {
         "results": 2,
         "http_200": 2,
         "status_codes": {
@@ -666,7 +671,7 @@
         },
         "cloudflare_error_codes": {}
       },
-      "2606:4700:4c:db2d:ee8e:caa:33c6:a4be": {
+      "2606:4700:3000:e65e:bd2e:44d2:a197:25a3": {
         "results": 2,
         "http_200": 2,
         "status_codes": {
@@ -674,7 +679,7 @@
         },
         "cloudflare_error_codes": {}
       },
-      "2606:4700:310c:ac63:4742:7dbb:b98e:c26a": {
+      "2606:4700:99e2:e35d:f619:a1d0:47fb:43b3": {
         "results": 2,
         "http_200": 2,
         "status_codes": {
@@ -682,7 +687,7 @@
         },
         "cloudflare_error_codes": {}
       },
-      "2606:4700:9764:b6a0:27d4:6dc3:597:e2ed": {
+      "2606:4700:9765:2386:f6e9:7fd:6d29:3688": {
         "results": 2,
         "http_200": 2,
         "status_codes": {
@@ -690,7 +695,7 @@
         },
         "cloudflare_error_codes": {}
       },
-      "172.67.148.88": {
+      "162.159.156.173": {
         "results": 2,
         "http_200": 2,
         "status_codes": {
@@ -698,7 +703,7 @@
         },
         "cloudflare_error_codes": {}
       },
-      "104.16.116.64": {
+      "172.64.145.11": {
         "results": 2,
         "http_200": 2,
         "status_codes": {
@@ -706,7 +711,7 @@
         },
         "cloudflare_error_codes": {}
       },
-      "162.159.156.77": {
+      "172.67.148.13": {
         "results": 2,
         "http_200": 2,
         "status_codes": {
@@ -714,7 +719,7 @@
         },
         "cloudflare_error_codes": {}
       },
-      "172.64.145.119": {
+      "172.67.216.226": {
         "results": 2,
         "http_200": 2,
         "status_codes": {
@@ -722,7 +727,17 @@
         },
         "cloudflare_error_codes": {}
       },
-      "104.23.167.224": {
+      "94.118.42.128": {
+        "results": 2,
+        "http_200": 0,
+        "status_codes": {
+          "403": 2
+        },
+        "cloudflare_error_codes": {
+          "1034": 2
+        }
+      },
+      "104.28.31.237": {
         "results": 2,
         "http_200": 0,
         "status_codes": {
@@ -730,7 +745,7 @@
         },
         "cloudflare_error_codes": {}
       },
-      "172.71.123.238": {
+      "104.22.13.51": {
         "results": 2,
         "http_200": 0,
         "status_codes": {
@@ -738,15 +753,7 @@
         },
         "cloudflare_error_codes": {}
       },
-      "162.158.160.25": {
-        "results": 2,
-        "http_200": 0,
-        "status_codes": {
-          "0": 2
-        },
-        "cloudflare_error_codes": {}
-      },
-      "2606:4700:57:a39b:fb3d:5d2e:2e05:cced": {
+      "2606:4700:90da:95e:1bed:e949:2621:8399": {
         "results": 2,
         "http_200": 2,
         "status_codes": {
@@ -754,7 +761,7 @@
         },
         "cloudflare_error_codes": {}
       },
-      "2606:4700:8d7b:214d:fb07:ef63:bfa6:a4a4": {
+      "2606:4700:310c:9706:f98f:9ce1:298a:8281": {
         "results": 2,
         "http_200": 2,
         "status_codes": {
@@ -762,7 +769,7 @@
         },
         "cloudflare_error_codes": {}
       },
-      "2400:cb00:c383:dd15:51b0:dc69:40ad:b5b1": {
+      "2400:cb00:507:d031:acbf:1b56:3ac4:408c": {
         "results": 2,
         "http_200": 0,
         "status_codes": {
@@ -770,7 +777,7 @@
         },
         "cloudflare_error_codes": {}
       },
-      "2400:cb00:f821:d209:5a9d:9ad7:cbef:3b25": {
+      "2400:cb00:b762:5f81:a891:50e4:d4b2:9c64": {
         "results": 2,
         "http_200": 0,
         "status_codes": {
@@ -778,7 +785,7 @@
         },
         "cloudflare_error_codes": {}
       },
-      "2a06:98c0:1c54:5136:ce14:c579:8868:7430": {
+      "2400:cb00:d9d9:bcef:9193:9f28:cf6:87a7": {
         "results": 2,
         "http_200": 0,
         "status_codes": {
@@ -786,19 +793,19 @@
         },
         "cloudflare_error_codes": {}
       },
-      "2400:cb00:b9d8:a5d1:d895:8157:75f6:6bd7": {
-        "results": 2,
-        "http_200": 0,
-        "status_codes": {
-          "0": 2
-        },
-        "cloudflare_error_codes": {}
-      },
-      "2606:4700:8cab:d51f:1536:9917:2db5:e306": {
+      "2606:4700:8ca7:c18e:7acf:dee:99df:1e82": {
         "results": 2,
         "http_200": 2,
         "status_codes": {
           "200": 2
+        },
+        "cloudflare_error_codes": {}
+      },
+      "2400:cb00:a222:29dd:9060:d8db:53d7:18b5": {
+        "results": 2,
+        "http_200": 0,
+        "status_codes": {
+          "0": 2
         },
         "cloudflare_error_codes": {}
       }
@@ -829,15 +836,15 @@
     "errors": []
   },
   "prefix_health": {
-    "tracked_prefixes": 310,
+    "tracked_prefixes": 309,
     "restricted_prefixes": 0,
     "excluded_prefixes_next_pool": 0
   },
   "regional_probe_cache": {
-    "entries": 562,
+    "entries": 563,
     "with_region_success": 254,
-    "preserved_success_after_empty_recheck": 3,
-    "edge_restricted_last_attempts": 13,
+    "preserved_success_after_empty_recheck": 2,
+    "edge_restricted_last_attempts": 14,
     "retention_days": 14
   },
   "region_method": "Globalping probes in HK/TW/JP/KR/SG/US must receive HTTP 200 from Cloudflare trace; a candidate is listed only when its actual Cloudflare colo maps back to the probe region.",
@@ -859,8 +866,8 @@
       "ipv6": 129
     },
     "TW": {
-      "total": 30,
-      "ipv4": 23,
+      "total": 29,
+      "ipv4": 22,
       "ipv6": 7
     },
     "JP": {
@@ -879,9 +886,9 @@
       "ipv6": 14
     },
     "US": {
-      "total": 33,
+      "total": 34,
       "ipv4": 27,
-      "ipv6": 6
+      "ipv6": 7
     }
   },
   "geoip_region_counts": {
