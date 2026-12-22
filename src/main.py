@@ -1320,15 +1320,18 @@ def _region_evidence_label(item: dict[str, Any], region_code: str) -> str:
         if not matched:
             return ""
         best_count, best_colo = max(matched)
-        # Do not publish an ambiguous regional identity. In particular, an
-        # HKG tie with a US/JP colo was the reason US-edge Anycast IPs leaked
-        # into the Hong Kong subscription.
-        other_region_max = max(
-            (count for colo, count in normalized.items() if colo not in colos),
-            default=0,
-        )
-        if best_count <= other_region_max:
-            return ""
+        # Hong Kong needs a stricter identity check because historical
+        # scans showed US/Europe Anycast edges being mislabeled as HKG.
+        # Preserve the established multi-region behavior for TW/JP/KR/SG:
+        # a corroborated colo may appear in its region list even when another
+        # region's colo has a higher count.
+        if region_code == "hk":
+            other_region_max = max(
+                (count for colo, count in normalized.items() if colo not in colos),
+                default=0,
+            )
+            if best_count <= other_region_max:
+                return ""
         return f"{label}-{best_colo}"
 
     # Compatibility for older records predating per-colo counters.
