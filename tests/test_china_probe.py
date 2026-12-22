@@ -1076,4 +1076,13 @@ def test_probe_parser_prefers_stable_globalping_probe_id():
     parsed = _parse_probe_result(raw)
     assert parsed["isp"] == "CU"
     assert parsed["probe_key"] == "id:probe-123|4837"
+def test_unicom_probe_asns_rotate_across_different_candidates():
+    from src.china_probe import ISP_LOCATIONS_BY_CARRIER, _location_for_attempt
+    attempts = []
+    chosen = []
+    for index in range(len(ISP_LOCATIONS_BY_CARRIER["CU"]) + 1):
+        ip = f"2001:db8::{index + 1}"
+        chosen.append(_location_for_attempt("CU", ip, attempts)["asn"])
+        attempts.append({"ip": ip, "isp": "CU"})
+    assert chosen == [4837, 17621, 17622, 17623, 9929, 4808, 4837]
 
