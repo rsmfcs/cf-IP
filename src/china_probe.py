@@ -285,6 +285,12 @@ def _parse_probe_result(item: dict) -> dict | None:
         # Prefer Globalping's stable probe ID. Location-only keys can merge
         # distinct probes in the same city and undercount independent evidence.
         "probe_key": f"id:{probe_id}|{asn}" if probe_id else fallback_probe_key,
+        "probe_key_source": "globalping_probe_id" if probe_id else "globalping_location_fingerprint",
+        "probe_country": str(probe.get("country") or "").strip().upper(),
+        "probe_region": str(probe.get("region") or "").strip(),
+        "probe_city": str(probe.get("city") or "").strip(),
+        "probe_latitude": probe.get("latitude"),
+        "probe_longitude": probe.get("longitude"),
     }
 
 
@@ -861,12 +867,19 @@ def probe_and_rank(
                     attempt_entry["status"] = "timeout"
                     print(f"China probe timed out for {ip} ({carrier})")
                     continue
+                # Persist the measurement ID so later runs can deliberately
+                # reuse this exact probe set for repeatability checks. A reused
+                # measurement is NOT counted as new independent probe evidence.
+                attempt_entry["measurement_id"] = str(measurement_id)
                 parsed_count = 0
-                for raw in measured.get("results") or []:
+                for result_index, raw in enumerate(measured.get("results") or []):
                     parsed = _parse_probe_result(raw)
                     if parsed:
                         fresh.append({
-                            "ip": ip, **parsed, "at": now.isoformat(timespec="seconds")
+                            "ip": ip, **parsed,
+                            "measurement_id": str(measurement_id),
+                            "measurement_result_index": result_index,
+                            "at": now.isoformat(timespec="seconds")
                         })
                         parsed_count += 1
                 attempt_entry["status"] = "completed" if parsed_count else "empty_result"
