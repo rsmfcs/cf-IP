@@ -269,6 +269,24 @@ def test_ipv4_outputs_create_individual_and_dual_carrier_files(tmp_path, monkeyp
     assert "1.0.0.1:443" not in dual
     assert not (tmp_path / "best-cf-ip-scanned-top20.txt").exists()
 
+    # CM's actual HKG route must override an aggregate label from the other
+    # carrier (e.g. CU routed to Singapore) in the CM subscription.
+    hkg_item = {
+        **base,
+        "ip": "172.64.147.7",
+        "china_edge_region": "新加坡-SIN",
+        "china_carrier_qualified": {"CT": False, "CU": True, "CM": True},
+        "china_probe": {
+            "carrier_colo_counts": {
+                "CM": {"HKG": 3, "SJC": 1},
+                "CU": {"SJC": 4},
+            }
+        },
+    }
+    main.write_family_outputs(4, [hkg_item], [20])
+    mobile = (tmp_path / "china-cm.txt").read_text(encoding="utf-8")
+    assert "172.64.147.7:443#中国香港-HKG-CM" in mobile
+
 def test_priority_ipv4_ranges_receive_extra_samples_and_keep_seed_ips(monkeypatch):
     priority_ranges = ["104.16.0.0/13", "104.24.0.0/14", "172.64.0.0/13"]
     seed_ips = ["172.65.235.78", "104.25.243.161", "104.25.246.22",
