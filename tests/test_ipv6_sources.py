@@ -287,3 +287,30 @@ def test_multiregion_hkg_bridge_preserves_positive_prefix_provenance(tmp_path, m
     assert "hkg-positive-prefix-sample" in candidate["source"]
     assert "HKG" in candidate["source_colos"]
     assert "2606:4700:49::/48" in candidate["regional_bgp_prefixes"]
+
+
+
+def test_collect_ipv6_candidates_preserves_historical_hkg_candidate_and_colo_hint(monkeypatch):
+    def fake_fetch(url, timeout=20):
+        if url == ipv6_sources.CLOUDFLARE_IPV6_RANGES_URL:
+            return "2606:4700::/32"
+        if url == ipv6_sources.WETEST_IPV6_URL:
+            return "<table></table>"
+        if url == ipv6_sources.CMLIU_MOBILE_IPV6_URL:
+            return ""
+        raise OSError("optional source unavailable")
+
+    monkeypatch.setattr(ipv6_sources, "_fetch_text", fake_fetch)
+    monkeypatch.setattr(ipv6_sources, "_fetch_first", lambda urls: (_ for _ in ()).throw(OSError("offline")))
+    previous = [{
+        "ip": "2606:4700:57::1234",
+        "china_mobile_unicom_qualified": False,
+        "source": ["independent-multiregion-hkg"],
+        "source_colos": ["HKG"],
+        "china_probe": {"colo_counts": {"HKG": 1, "SJC": 1}},
+    }]
+    candidates, _ = ipv6_sources.collect_ipv6_candidates([], previous)
+    row = next(item for item in candidates if item["ip"] == "2606:4700:57::1234")
+    assert "previously_seen_hkg_candidate" in row["source"]
+    assert "independent-multiregion-hkg" in row["source"]
+    assert "HKG" in row["source_colos"]
