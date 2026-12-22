@@ -72,6 +72,15 @@ jobs:
             exit 0
           fi
 
+          # Pushes that change scanner code/config must be verified even when
+          # another run published recently. The concurrency group serializes
+          # these runs; the active-run guard above prevents duplicate execution.
+          if [[ "${GITHUB_EVENT_NAME}" != "schedule" && "${TRIGGER_SOURCE}" != "watchdog" ]]; then
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "Code push/manual run: execute verification after any active scan."
+            exit 0
+          fi
+
           LAST_SCAN=""
           if git cat-file -e origin/main:output/scan-state.json 2>/dev/null; then
             git show origin/main:output/scan-state.json > /tmp/scan-state.json
@@ -80,7 +89,7 @@ jobs:
           NOW="$(date +%s)"
           if [[ "$LAST_SCAN" =~ ^[0-9]+$ ]] && (( NOW - LAST_SCAN >= 0 && NOW - LAST_SCAN < 1800 )); then
             echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "A formal scan completed within 30 minutes; skipping this duplicate trigger."
+            echo "A formal scan completed within 30 minutes; skipping this duplicate scheduled/watchdog trigger."
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
             echo "No recent completed formal scan marker or active scan; running the scan."

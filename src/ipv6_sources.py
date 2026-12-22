@@ -467,6 +467,7 @@ def collect_ipv6_candidates(
         "hong_kong_hkg_candidates_retained": sum(1 for row in result if "independent-multiregion-hkg" in row["source"]),
         "official_prefix_validation": CLOUDFLARE_IPV6_RANGES_URL,
         "candidate_count": len(result), "candidate_limit": MAX_IPV6_CANDIDATES,
+        "local_benchmark_source_carrier": "CM",
         "local_benchmark_prefixes_configured": len(BENCHMARK_PREFIXES[6]),
         "local_benchmark_samples_generated": len(local_samples),
         "local_benchmark_candidates_retained": sum(1 for row in result if "local-benchmark-prefix-sample" in row["source"]),
