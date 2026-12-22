@@ -1966,7 +1966,10 @@ def main() -> None:
             "three_carrier_qualified_count": sum(1 for item in ipv6_ranked if item.get("china_three_carrier_qualified")),
             "probe_policy": {
                 "measurement_cap": 30,
-                "local_benchmark_target_share_percent": 67,
+                # This is the configured quota policy, not the observed share.
+                # select_probe_targets() applies a 75% ceiling to the remaining
+                # budget after exact seeds, subject to local-prefix coverage.
+                "local_benchmark_target_share_percent": 75,
                 "local_benchmark_minimum_prefix_coverage": 13,
                 "regional_focus_max_slots": 8,
                 "regional_focus_preferred_colos": ["HKG"],
@@ -1974,6 +1977,18 @@ def main() -> None:
             },
             "probe_selection": {
                 "selected_this_run": sum(1 for item in ipv6_ranked if item.get("china_probe_selected_this_run")),
+                "local_benchmark_selected_count": sum(
+                    1 for item in ipv6_ranked
+                    if item.get("china_probe_selected_this_run")
+                    and item.get("china_probe_selection_reason") == "local_benchmark"
+                ),
+                "local_benchmark_selected_share_percent": round(
+                    100 * sum(
+                        1 for item in ipv6_ranked
+                        if item.get("china_probe_selected_this_run")
+                        and item.get("china_probe_selection_reason") == "local_benchmark"
+                    ) / max(1, sum(1 for item in ipv6_ranked if item.get("china_probe_selected_this_run")))
+                ),
                 "focus_region_selected": sum(
                     1 for item in ipv6_ranked
                     if item.get("china_probe_selected_this_run") and item.get("priority_focus_region")
