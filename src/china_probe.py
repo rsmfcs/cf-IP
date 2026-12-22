@@ -93,10 +93,19 @@ IPV6_RESERVED_CREDITS = IPV6_RESERVED_MEASUREMENTS * GLOBALPING_CREDITS_PER_IP
 
 
 def dynamic_ipv6_reserve(remaining_credits: int) -> int:
-    """Reserve only the IPv6 credits left after protecting one affordable IPv4 check."""
+    """Reserve IPv6 capacity without letting the IPv4-first pipeline consume it.
+
+    With only two credits, keep one safety credit and give the sole usable
+    credit to IPv6. There is not enough quota to fund both families in that
+    case; IPv6 is preferred because it has been repeatedly starved by the
+    IPv4-first execution order. With three or more credits, preserve one
+    affordable IPv4 check and reserve up to the configured IPv6 share.
+    """
     remaining = max(0, int(remaining_credits))
     spendable_after_safety = max(0, remaining - GLOBALPING_SAFETY_RESERVE_CREDITS)
-    ipv4_floor = min(GLOBALPING_CREDITS_PER_IP, spendable_after_safety)
+    if spendable_after_safety <= GLOBALPING_CREDITS_PER_IP:
+        return spendable_after_safety
+    ipv4_floor = GLOBALPING_CREDITS_PER_IP
     available_for_ipv6 = max(0, spendable_after_safety - ipv4_floor)
     whole_measurements = available_for_ipv6 // GLOBALPING_CREDITS_PER_IP
     return min(IPV6_RESERVED_CREDITS, whole_measurements * GLOBALPING_CREDITS_PER_IP)
