@@ -1,7 +1,7 @@
 {
   "project": "Cloudflare-IP-Auto",
   "version": "4.0",
-  "generated_at": "2026-12-22T00:36:02+00:00",
+  "generated_at": "2026-12-22T00:42:48+00:00",
   "schedule": "primary: 17 3,7,11,15,19,23 * * * UTC; watchdog: */15 * * * * UTC (dispatch scan only when summary age >= 4h15m; skips when a scan is already queued or running)",
   "ip_family": "IPv4 + IPv6 domestic carrier verification",
   "ports": [
@@ -14,7 +14,7 @@
       "egress_check": {
         "available": true,
         "target": "1.1.1.1:443",
-        "connect_ms": 48.86
+        "connect_ms": 8.88
       },
       "network_count": 23,
       "candidate_count": 2048,
@@ -24,7 +24,7 @@
           "http_pass_count": 1497,
           "selected_for_retest": 933,
           "stability_passed": 933,
-          "china_cu_cm_qualified": 228
+          "china_cu_cm_qualified": 233
         },
         "local_benchmark_prefixes": {
           "candidate_count": 1079,
@@ -59,13 +59,13 @@
           "http_pass_count": 240,
           "selected_for_retest": 240,
           "stability_passed": 240,
-          "china_cu_cm_qualified": 228
+          "china_cu_cm_qualified": 233
         }
       },
       "wetest_source": {
         "source": "WeTest",
         "url": "https://www.wetest.vip/page/cloudflare/address_v4.html",
-        "fetched_at": "2026-12-22T00:36:02+00:00",
+        "fetched_at": "2026-12-22T00:42:48+00:00",
         "rows_parsed": 15,
         "cloudflare_accepted": 15,
         "rejected_non_cloudflare": 0,
@@ -76,7 +76,7 @@
       "cfnew_ipv4_source": {
         "source": "CFnew",
         "url": "https://raw.githubusercontent.com/byJoey/cfnew-panel/preferred-data/preferred-catalog.json",
-        "fetched_at": "2026-12-22T00:36:02+00:00",
+        "fetched_at": "2026-12-22T00:42:49+00:00",
         "rows_parsed": 15,
         "cloudflare_accepted": 15,
         "rejected_non_cloudflare": 0,
@@ -94,13 +94,13 @@
       "preliminary_pass_count": 1497,
       "tcp_tls_http_pass_count": 1497,
       "usable_count": 933,
-      "speed_tested_count": 50,
-      "china_verified_count": 228,
-      "china_qualified_count": 228,
-      "china_three_carrier_qualified_count": 197,
+      "speed_tested_count": 49,
+      "china_verified_count": 233,
+      "china_qualified_count": 233,
+      "china_three_carrier_qualified_count": 201,
       "china_carrier_counts": {
         "CT": 204,
-        "CU": 228,
+        "CU": 234,
         "CM": 238
       },
       "china_probe_isps": [
@@ -149,7 +149,7 @@
         "max_median_tcp_rtt_ms": 300,
         "three_carrier_is_bonus": true
       },
-      "ranked_count": 228,
+      "ranked_count": 233,
       "region_targets": {
         "HK": 30,
         "TW": 20,
@@ -169,25 +169,24 @@
         "FR": 2
       },
       "colo_counts": {
-        "IAD": 764,
-        "EWR": 91,
-        "DFW": 64,
+        "IAD": 774,
+        "EWR": 149,
         "ORD": 1,
-        "ATL": 13
+        "ATL": 9
       },
       "china_probe_edge_region_counts": {
         "中国香港-HKG": 52,
-        "美国-LAX": 150,
-        "美国-SEA": 5,
+        "美国-LAX": 151,
+        "美国-SEA": 4,
         "美国-DEN": 4,
         "新加坡-SIN": 14,
         "美国-SJC": 15
       },
       "china_probe_edge_region_qualified_counts": {
         "中国香港-HKG": 51,
-        "美国-LAX": 140,
-        "美国-SEA": 5,
-        "美国-DEN": 3,
+        "美国-LAX": 145,
+        "美国-SEA": 4,
+        "美国-DEN": 4,
         "新加坡-SIN": 14,
         "美国-SJC": 15
       },
@@ -222,7 +221,7 @@
         "IPDB": 7,
         "CMLiu": 6,
         "independent-multiregion-hkg": 51,
-        "previously_qualified": 92,
+        "previously_qualified": 93,
         "local-benchmark-prefix-sample": 400
       },
       "hong_kong_multiregion": {
@@ -231,13 +230,13 @@
         "candidate_count": 51,
         "max_age_hours": 36,
         "generated_at": "2026-12-22T00:35:39+00:00",
-        "age_hours": 0.05,
+        "age_hours": 0.16,
         "evidence": "Globalping probe in Hong Kong received HTTP 200 and Cloudflare colo=HKG",
         "qualification": "discovery-only; primary mainland CU+CM probes remain mandatory"
       },
       "hong_kong_hkg_candidates_retained": 37,
       "source_errors": {},
-      "previously_qualified_count": 92,
+      "previously_qualified_count": 93,
       "candidate_count": 500,
       "country_top_n": 50,
       "country_candidate_counts": {
@@ -256,11 +255,11 @@
         "IN": 63,
         "US": 23
       },
-      "qualified_count": 93,
+      "qualified_count": 94,
       "carrier_qualified_counts": {
         "CT": 69,
         "CU": 100,
-        "CM": 97
+        "CM": 100
       },
       "domestic_gate": {
         "required_carriers": [
@@ -281,10 +280,10 @@
       "subscription_format": "[IPv6]:443",
       "three_carrier_qualified_count": 69,
       "probe_policy": {
-        "measurement_cap": 24,
+        "measurement_cap": 30,
         "local_benchmark_target_share_percent": 67,
         "local_benchmark_minimum_prefix_coverage": 13,
-        "regional_focus_max_slots": 6,
+        "regional_focus_max_slots": 8,
         "regional_focus_preferred_colos": [
           "HKG"
         ],
@@ -292,7 +291,7 @@
       },
       "probe_selection": {
         "selected_this_run": 30,
-        "focus_region_selected": 24,
+        "focus_region_selected": 23,
         "regional_hint_candidates": 126,
         "selection_reasons": {
           "exact_seed": 0,
@@ -304,7 +303,7 @@
           "general_exploration": 0
         }
       },
-      "note": "IPv6 uses up to 24 Globalping measurements per run when quota permits. When at least six undisproved HKG candidates are available, the scheduler allocates up to six HKG-first regional probes, keeps two broad-exploration slots, and uses the remaining budget for local benchmark verification (at least one probe per each of the 13 local /64s when budget allows). With smaller HKG pools, the previous 75% local share and four-slot regional cap remain. All regional hints affect scheduling only and never bypass mainland CU+CM verification."
+      "note": "IPv6 uses up to 30 Globalping measurements per run when quota permits. When at least six undisproved HKG candidates are available, the scheduler allocates up to eight HKG-first regional probes, keeps two broad-exploration slots, and uses the remaining budget for local benchmark verification (at least one probe per each of the 13 local /64s when budget allows). With smaller HKG pools, the previous 75% local share and four-slot regional cap remain. All regional hints affect scheduling only and never bypass mainland CU+CM verification."
     }
   }
 }
