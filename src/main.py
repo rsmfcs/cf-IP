@@ -1501,7 +1501,17 @@ def write_family_outputs(version: int, results: list[dict[str, Any]], top_n: lis
         code = isp.upper()
         items = [item for item in results if (item.get("china_carrier_qualified") or {}).get(code)]
         items.sort(key=lambda item: (float(item.get(field) or 999999), -float(item.get("score") or 0)))
-        payload = "\n".join(subscription_line(item) for item in items)
+        # Carrier subscriptions must use that carrier's own observed HKG
+        # evidence. The aggregate china_edge_region can reflect the other
+        # carrier's Anycast route and otherwise mislabel real HKG nodes.
+        lines = []
+        for item in items:
+            carrier_hkg = (
+                _hkg_carrier_evidence_label(item, code)
+                if code in ("CM", "CU") else ""
+            )
+            lines.append(subscription_line(item, carrier_hkg or None))
+        payload = "\n".join(lines)
         payload += "\n" if payload else ""
         (ROOT / f"china-{isp}.txt").write_text(payload, encoding="utf-8")
         (output_dir / f"china-{isp}.txt").write_text(payload, encoding="utf-8")
