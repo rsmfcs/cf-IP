@@ -1049,7 +1049,7 @@ def test_hkg_probe_selection_excludes_mainland_disproved_hints_and_keeps_learned
     assert len(selected) == 22
     assert all(item["ip"] in selected_ips for item in learned_hkg)
     assert all(item["ip"] not in selected_ips for item in disproved_hkg)
-    # At a 22-slot budget, the 75% local-share cap rounds up to 17.
+    # Without a large HKG pool, the original 75% local target remains.
     assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 17
 
 
@@ -1078,11 +1078,10 @@ def test_large_hkg_candidate_pool_expands_hong_kong_probe_share_without_losing_l
     selected_ips = {item["ip"] for item in selected}
 
     assert len(selected) == 24
-    # Even when the HKG lane expands, local benchmark candidates retain
-    # the primary 75% share. Prefix spreading determines which local entries
-    # are chosen, so assert the quota rather than input-list order.
-    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 18
-    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 4
+    # Expanded HKG mode keeps a majority local share, a larger regional lane,
+    # and two broad-exploration slots. Prefix spreading protects local /64s.
+    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 15
+    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 7
     assert sum(not item.get("priority_local_benchmark") and not item.get("priority_focus_region")
                for item in selected) == 2
     selected_local_prefixes = {
@@ -1159,26 +1158,31 @@ def test_unicom_probe_asns_rotate_across_different_candidates():
 
 
 
+def test_hkg_unicom_uses_validated_nationwide_asn_rotation_without_city_pin():
+    from src.china_probe import ISP_LOCATIONS_BY_CARRIER, _location_for_attempt
 
-def test_hkg_unicom_first_attempt_uses_confirmed_nanning_probe_then_nationwide_rotation():
-    from src.china_probe import (
-        HKG_CU_TARGETED_LOCATION, _location_for_attempt,
+    locations = ISP_LOCATIONS_BY_CARRIER["CU"]
+    attempts = []
+    chosen = []
+    for index in range(len(locations)):
+        selected = _location_for_attempt(
+            "CU", f"2606:4700::{index + 1}", attempts, target_colo="HKG"
+        )
+        chosen.append(selected)
+        assert "city" not in selected
+        attempts.append({
+            "ip": f"2606:4700::{index + 1}", "isp": "CU",
+            "target_colo": "HKG",
+            "requested_location": f"CN/any-city/AS{selected['asn']}",
+        })
+
+    assert [item["asn"] for item in chosen] == [4837, 17621, 4808]
+    # HKG is the edge being tested; it must not pin the Globalping probe city.
+    next_location = _location_for_attempt(
+        "CU", "2606:4700::99", attempts, target_colo="HKG"
     )
-
-    first = _location_for_attempt("CU", "2606:4700::1", [], target_colo="HKG")
-    assert first == HKG_CU_TARGETED_LOCATION
-    assert first["city"] == "Nanning"
-    assert first["asn"] == 4837
-
-    attempts = [{
-        "ip": "2606:4700::1", "isp": "CU", "target_colo": "HKG",
-        "requested_location": "CN/Nanning/AS4837",
-    }]
-    second = _location_for_attempt(
-        "CU", "2606:4700::1", attempts, target_colo="HKG"
-    )
-    assert second in __import__("src.china_probe", fromlist=["ISP_LOCATIONS_BY_CARRIER"]).ISP_LOCATIONS_BY_CARRIER["CU"]
-    assert second != HKG_CU_TARGETED_LOCATION
+    assert next_location["asn"] == 4837
+    assert "city" not in next_location
 
 
 def test_non_hkg_unicom_attempt_keeps_existing_nationwide_rotation():
@@ -1187,46 +1191,3 @@ def test_non_hkg_unicom_attempt_keeps_existing_nationwide_rotation():
     attempts = [{"isp": "CU"}, {"isp": "CU"}]
     selected = _location_for_attempt("CU", "2606:4700::2", attempts)
     assert selected == ISP_LOCATIONS_BY_CARRIER["CU"][2]
-
-
-def test_hkg_unicom_targeted_nanning_attempt_is_independent_for_each_ip():
-    from src.china_probe import HKG_CU_TARGETED_LOCATION, _location_for_attempt
-
-    ip_a = "2606:4700::a"
-    ip_b = "2606:4700::b"
-    attempts = [{
-        "ip": ip_a, "isp": "CU", "target_colo": "HKG",
-        "requested_location": "CN/Nanning/AS4837", "status": "completed",
-    }]
-
-    # A's history must not suppress B's own first targeted Nanning attempt.
-    assert _location_for_attempt("CU", ip_b, attempts, target_colo="HKG") == HKG_CU_TARGETED_LOCATION
-
-    # B's targeted attempt also must not advance A's nationwide rotation.
-    attempts.append({
-        "ip": ip_b, "isp": "CU", "target_colo": "HKG",
-        "requested_location": "CN/Nanning/AS4837", "status": "completed",
-    })
-    from src.china_probe import ISP_LOCATIONS_BY_CARRIER
-    assert _location_for_attempt("CU", ip_a, attempts, target_colo="HKG") == ISP_LOCATIONS_BY_CARRIER["CU"][0]
-
-
-def test_hkg_unicom_rotation_counts_only_same_ip_hkg_attempts():
-    from src.china_probe import ISP_LOCATIONS_BY_CARRIER, _location_for_attempt
-
-    ip_a = "2606:4700::a"
-    attempts = [
-        {"ip": ip_a, "isp": "CU", "target_colo": "HKG",
-         "requested_location": "CN/Nanning/AS4837"},
-        {"ip": "2606:4700::b", "isp": "CU", "target_colo": "HKG",
-         "requested_location": "CN/any-city/AS4837"},
-        {"ip": "2606:4700::c", "isp": "CU", "target_colo": "HKG",
-         "requested_location": "CN/any-city/AS17621"},
-    ]
-    assert _location_for_attempt("CU", ip_a, attempts, target_colo="HKG") == ISP_LOCATIONS_BY_CARRIER["CU"][0]
-
-    attempts.append({
-        "ip": ip_a, "isp": "CU", "target_colo": "HKG",
-        "requested_location": "CN/any-city/AS4837",
-    })
-    assert _location_for_attempt("CU", ip_a, attempts, target_colo="HKG") == ISP_LOCATIONS_BY_CARRIER["CU"][1]

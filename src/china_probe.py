@@ -67,49 +67,18 @@ ISP_LOCATIONS_BY_CARRIER = {
 }
 
 
-# A real Globalping probe was confirmed in Nanning on China Unicom AS4837.
-# Use it as the first targeted route observation for HKG-hinted candidates;
-# subsequent attempts return to the nationwide Unicom ASN rotation. City
-# selection is best-effort, so a missing/empty city result remains non-evidence
-# and the normal carrier qualification gate continues to fail closed.
-HKG_CU_TARGETED_LOCATION = {
-    "country": "CN", "city": "Nanning", "asn": 4837,
-    "tags": ["eyeball-network"], "limit": 1,
-}
-
-
 def _location_for_attempt(
     carrier: str, ip: str, attempts: list[dict] | None = None,
     target_colo: str | None = None,
 ) -> dict:
-    """Choose a carrier probe location, with one Nanning CU check for HKG candidates.
+    """Rotate through validated carrier ASNs; never pin a route to a stale city.
 
-    The targeted Nanning measurement is an additional route vantage, not a
-    qualification shortcut. Its returned probe ID and actual colo are still
-    evaluated by the same independent-probe and per-carrier gates.
+    HKG is a Cloudflare edge target, not a Globalping probe city. A city-pinned
+    Nanning+AS4837 request returned HTTP 422 in production and the completed
+    requests did not reliably originate in Nanning. Keep the HKG intent in the
+    attempt ledger, but choose only validated nationwide carrier ASNs here.
     """
     rows = attempts or []
-    if carrier == "CU" and str(target_colo or "").upper() == "HKG":
-        # HKG route validation is candidate-specific. A previous candidate's
-        # Nanning attempt must never consume this IP's targeted first check.
-        ip_rows = [
-            row for row in rows
-            if str(row.get("ip") or "") == str(ip)
-            and str(row.get("isp") or "") == "CU"
-            and str(row.get("target_colo") or "").upper() == "HKG"
-        ]
-        if not ip_rows:
-            return dict(HKG_CU_TARGETED_LOCATION)
-        locations = ISP_LOCATIONS_BY_CARRIER["CU"]
-        # After the targeted Nanning check, rotate only this candidate through
-        # the validated nationwide Unicom ASN pool. Failed/empty attempts count
-        # as attempts so one unavailable ASN does not trap the candidate.
-        nationwide_prior = sum(
-            1 for row in ip_rows
-            if str(row.get("requested_location") or "") != "CN/Nanning/AS4837"
-        )
-        return locations[nationwide_prior % len(locations)]
-
     locations = ISP_LOCATIONS_BY_CARRIER.get(carrier) or [ISP_LOCATION_BY_CARRIER[carrier]]
     if carrier == "CU":
         prior = sum(1 for row in rows if str(row.get("isp") or "") == carrier)
@@ -591,20 +560,32 @@ def select_probe_targets(
         key=key,
     )
     remaining_after_seeds = budget - len(selected_seeds)
-    # Give local benchmark neighborhoods a larger share when the probe budget
-    # is healthy, while retaining up to two slots for focus-region and broad
-    # discovery. Small budgets therefore keep the existing diversity floor.
+    # Keep local measurements as the majority lane. When a sufficiently
+    # large HKG pool exists, target 60% local samples and reserve up to eight
+    # regional slots for HKG plus two broad-discovery slots. Otherwise retain
+    # the previous 75% local target. The 13-prefix floor protects local /64
+    # coverage whenever the remaining budget can support it.
     nonlocal_floor = (
         min(2, max(1, remaining_after_seeds // 4))
         if remaining_after_seeds >= 3 else 0
     )
+    local_share = 60 if expanded_hkg_lane else 75
+    local_target_quota = max(
+        13,
+        (remaining_after_seeds * local_share + 99) // 100,
+    )
+    hkg_reserve = (
+        min(
+            regional_focus_limit,
+            eligible_hkg_count,
+            max(0, remaining_after_seeds - local_target_quota - nonlocal_floor),
+        )
+        if expanded_hkg_lane else 0
+    )
     local_quota = min(
         len(local),
-        max(0, remaining_after_seeds - nonlocal_floor),
-        max(
-            13,
-            (remaining_after_seeds * 75 + 99) // 100,
-        ),
+        max(0, remaining_after_seeds - hkg_reserve - nonlocal_floor),
+        local_target_quota,
     )
     selected_local = _spread_local_benchmark_targets(local, key, local_quota)
     used_local = used_seed | {str(item.get("ip")) for item in selected_local}
@@ -625,10 +606,8 @@ def select_probe_targets(
         ),
         key=key,
     )
-    # Keep one slot for broad exploration when possible; use the rest of the
-    # regional share for focus candidates, with HKG first below.
     # Keep two slots for non-regional/history exploration when possible; use
-    # up to eight regional slots for HKG-first validation in the expanded lane.
+    # the reserved regional share for focus candidates, with HKG first below.
     focus_quota = min(
         len(focus), min(regional_focus_limit, max(1, remaining_budget - 2))
     ) if remaining_budget else 0

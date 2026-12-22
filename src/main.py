@@ -2112,10 +2112,10 @@ def main() -> None:
             "three_carrier_qualified_count": sum(1 for item in ipv6_ranked if item.get("china_three_carrier_qualified")),
             "probe_policy": {
                 "measurement_cap": 30,
-                # This is the configured quota policy, not the observed share.
-                # select_probe_targets() applies a 75% ceiling to the remaining
-                # budget after exact seeds, subject to local-prefix coverage.
-                "local_benchmark_target_share_percent": 75,
+                # Expanded HKG mode targets 60% local samples to fund up to
+                # eight HKG probes; non-expanded mode retains the 75% target.
+                "local_benchmark_target_share_percent": 60,
+                "local_benchmark_nonexpanded_share_percent": 75,
                 "local_benchmark_minimum_prefix_coverage": 13,
                 "regional_focus_max_slots": 8,
                 "regional_focus_preferred_colos": ["HKG"],
@@ -2148,6 +2148,15 @@ def main() -> None:
                     if item.get("china_probe_selected_this_run")
                     and "HKG" in {str(value).upper() for value in (item.get("source_colos") or [])}
                 ),
+                "hkg_carrier_selected_counts": {
+                    isp: sum(
+                        1 for item in ipv6_ranked
+                        if item.get("china_probe_selected_this_run")
+                        and item.get("china_probe_carrier_selected_this_run") == isp
+                        and "HKG" in {str(value).upper() for value in (item.get("source_colos") or [])}
+                    )
+                    for isp in ("CU", "CM")
+                },
                 "regional_hint_candidates": sum(1 for item in ipv6_ranked if item.get("priority_focus_region")),
                 "selection_reasons": {
                     reason: sum(1 for item in ipv6_ranked if item.get("china_probe_selection_reason") == reason)
@@ -2158,7 +2167,7 @@ def main() -> None:
                     )
                 },
             },
-            "note": "IPv6 uses up to 30 Globalping measurements per run when quota permits. The 75% local-benchmark share remains primary and two broad-exploration slots are reserved; therefore, with a full 30-measurement budget, at most five additional regional-focus probes fit in the current allocation. HKG candidates are scheduled first within that regional lane, while HKG-tagged local benchmark candidates remain in the local share. At least one probe per each of the 13 local /64s is preserved when budget allows. All regional hints affect scheduling only and never bypass mainland CU+CM verification.",
+            "note": "IPv6 uses up to 30 Globalping measurements per run when quota permits. With at least six eligible HKG candidates and a budget of at least 20, the selector targets a 60% local-benchmark share, reserves up to eight HKG-first regional probes, and keeps two broad-exploration slots; otherwise it retains the 75% local target. At least one probe from each of the 13 local /64s is preserved when budget allows. HKG is an edge hint only: every address still requires independent mainland CU+CM verification, and no source hint can bypass that gate.",
         }
 
     write_json(OUTPUT / "summary.json", summary)
