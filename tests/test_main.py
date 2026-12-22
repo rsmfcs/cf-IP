@@ -666,15 +666,46 @@ def test_ipv4_recovery_seed_expiry_tracks_last_domestic_evidence(tmp_path, monke
 
 
 
-def test_hkg_region_label_rejects_anycast_ties_and_non_dominant_hkg():
+def test_hkg_region_label_requires_independent_hkg_evidence_from_both_carriers():
+    from src.main import _region_evidence_label
+
+    # Aggregate HKG evidence cannot borrow CM successes to qualify CU.
+    assert _region_evidence_label(
+        {"china_probe": {
+            "colo_counts": {"HKG": 2, "LAX": 2},
+            "carrier_colo_counts": {
+                "CM": {"HKG": 2},
+                "CU": {"LAX": 2},
+            },
+        }}, "hk"
+    ) == ""
+    # Two HKG probes from only one carrier are insufficient.
+    assert _region_evidence_label(
+        {"china_probe": {
+            "colo_counts": {"HKG": 4, "SJC": 1},
+            "carrier_colo_counts": {
+                "CM": {"HKG": 2},
+                "CU": {"HKG": 1, "SJC": 1},
+            },
+        }}, "hk"
+    ) == ""
+    # Both carriers independently observe HKG twice; aggregate HKG remains
+    # stronger than the competing Anycast POPs.
+    assert _region_evidence_label(
+        {"china_probe": {
+            "colo_counts": {"HKG": 4, "SJC": 2},
+            "carrier_colo_counts": {
+                "CM": {"HKG": 2},
+                "CU": {"HKG": 2, "SJC": 2},
+            },
+        }}, "hk"
+    ) == "中国香港-HKG"
+
+
+def test_hkg_region_label_fails_closed_for_legacy_aggregate_only_evidence():
     from src.main import _region_evidence_label
 
     assert _region_evidence_label(
-        {"china_probe": {"colo_counts": {"HKG": 3, "SJC": 5}}}, "hk"
+        {"china_probe": {"colo_counts": {"HKG": 4, "SJC": 1}}},
+        "hk",
     ) == ""
-    assert _region_evidence_label(
-        {"china_probe": {"colo_counts": {"HKG": 2, "AMS": 2}}}, "hk"
-    ) == ""
-    assert _region_evidence_label(
-        {"china_probe": {"colo_counts": {"HKG": 4, "SJC": 3}}}, "hk"
-    ) == "中国香港-HKG"
