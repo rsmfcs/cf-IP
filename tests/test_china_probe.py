@@ -1076,6 +1076,31 @@ def test_probe_parser_prefers_stable_globalping_probe_id():
     parsed = _parse_probe_result(raw)
     assert parsed["isp"] == "CU"
     assert parsed["probe_key"] == "id:probe-123|4837"
+    assert parsed["probe_key_source"] == "globalping_probe_id"
+    assert parsed["probe_city"] == "Shanghai"
+    assert parsed["probe_latitude"] == 31.2
+
+
+def test_probe_parser_marks_location_fingerprint_as_heuristic_not_unique_id():
+    from src.china_probe import _parse_probe_result
+
+    raw = {
+        "probe": {
+            "asn": 9808, "country": "CN", "region": "east",
+            "city": "Shanghai", "latitude": 31.2, "longitude": 121.5,
+        },
+        "result": {
+            "status": "finished", "statusCode": 200,
+            "rawBody": "fl=abc\\ncolo=HKG\\n",
+            "timings": {"tcp": 80, "total": 100},
+        },
+    }
+    parsed = _parse_probe_result(raw)
+    assert parsed["probe_key_source"] == "globalping_location_fingerprint"
+    assert parsed["probe_key"].endswith("|9808")
+    assert parsed["probe_city"] == "Shanghai"
+
+
 def test_unicom_probe_asns_rotate_across_different_candidates():
     from src.china_probe import ISP_LOCATIONS_BY_CARRIER, _location_for_attempt
     attempts = []
