@@ -612,7 +612,22 @@ def write_ipv6_source_outputs(
     source_lines = [subscription_line(item) for item in candidates]
     source_payload = "\n".join(source_lines) + ("\n" if source_lines else "")
     (output_dir / "source.txt").write_text(source_payload, encoding="utf-8")
-    qualified_lines = [subscription_line(item) for item in qualified]
+    def non_hkg_fallback_label(item: dict[str, Any]) -> str:
+        # Do not inherit an aggregate HKG label into a carrier-specific file:
+        # the other carrier may have reached HKG while this carrier reached SJC/LAX.
+        return str(item.get("region_zh") or region_label(item))
+
+    qualified_lines = [
+        subscription_line(
+            item,
+            region_label_override=(
+                "中国香港-HKG-CM+CU"
+                if _hkg_carrier_evidence_label(item, "CM") and _hkg_carrier_evidence_label(item, "CU")
+                else non_hkg_fallback_label(item)
+            ),
+        )
+        for item in qualified
+    ]
     qualified_payload = "\n".join(qualified_lines) + ("\n" if qualified_lines else "")
     (output_dir / "all.txt").write_text(qualified_payload, encoding="utf-8")
 
@@ -620,7 +635,17 @@ def write_ipv6_source_outputs(
         carrier_items = [item for item in ranked if (item.get("china_carrier_qualified") or {}).get(isp)]
         rtt_field = {"CT": "ct_rtt_ms", "CU": "cu_rtt_ms", "CM": "cm_rtt_ms"}[isp]
         carrier_items.sort(key=lambda item: (float((item.get("china_probe") or {}).get(rtt_field) or 999999), -float(item.get("score") or 0)))
-        lines = [subscription_line(item) for item in carrier_items]
+        lines = [
+            subscription_line(
+                item,
+                region_label_override=(
+                    _hkg_carrier_evidence_label(item, isp)
+                    if isp in ("CM", "CU") and _hkg_carrier_evidence_label(item, isp)
+                    else non_hkg_fallback_label(item)
+                ),
+            )
+            for item in carrier_items
+        ]
         payload = "\n".join(lines) + ("\n" if lines else "")
         (output_dir / f"china-{isp.lower()}-ipv6.txt").write_text(payload, encoding="utf-8")
         root_path = ROOT / f"china-{isp.lower()}.txt"
