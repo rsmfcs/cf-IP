@@ -68,7 +68,10 @@ jobs:
           TRIGGER_SOURCE: ${{ inputs.source || 'manual' }}
         run: |
           set -euo pipefail
-          if [[ "${GITHUB_EVENT_NAME}" != "schedule" && "${TRIGGER_SOURCE}" != "watchdog" ]]; then
+          # Manual runs always execute. Scheduled and workflow_run-triggered
+          # runs share one 30-minute deduplication window so discovery cannot
+          # immediately launch a second full scan after a scheduled scan.
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && "${TRIGGER_SOURCE}" != "watchdog" ]]; then
             echo "skip=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
