@@ -1187,3 +1187,46 @@ def test_non_hkg_unicom_attempt_keeps_existing_nationwide_rotation():
     attempts = [{"isp": "CU"}, {"isp": "CU"}]
     selected = _location_for_attempt("CU", "2606:4700::2", attempts)
     assert selected == ISP_LOCATIONS_BY_CARRIER["CU"][2]
+
+
+def test_hkg_unicom_targeted_nanning_attempt_is_independent_for_each_ip():
+    from src.china_probe import HKG_CU_TARGETED_LOCATION, _location_for_attempt
+
+    ip_a = "2606:4700::a"
+    ip_b = "2606:4700::b"
+    attempts = [{
+        "ip": ip_a, "isp": "CU", "target_colo": "HKG",
+        "requested_location": "CN/Nanning/AS4837", "status": "completed",
+    }]
+
+    # A's history must not suppress B's own first targeted Nanning attempt.
+    assert _location_for_attempt("CU", ip_b, attempts, target_colo="HKG") == HKG_CU_TARGETED_LOCATION
+
+    # B's targeted attempt also must not advance A's nationwide rotation.
+    attempts.append({
+        "ip": ip_b, "isp": "CU", "target_colo": "HKG",
+        "requested_location": "CN/Nanning/AS4837", "status": "completed",
+    })
+    from src.china_probe import ISP_LOCATIONS_BY_CARRIER
+    assert _location_for_attempt("CU", ip_a, attempts, target_colo="HKG") == ISP_LOCATIONS_BY_CARRIER["CU"][0]
+
+
+def test_hkg_unicom_rotation_counts_only_same_ip_hkg_attempts():
+    from src.china_probe import ISP_LOCATIONS_BY_CARRIER, _location_for_attempt
+
+    ip_a = "2606:4700::a"
+    attempts = [
+        {"ip": ip_a, "isp": "CU", "target_colo": "HKG",
+         "requested_location": "CN/Nanning/AS4837"},
+        {"ip": "2606:4700::b", "isp": "CU", "target_colo": "HKG",
+         "requested_location": "CN/any-city/AS4837"},
+        {"ip": "2606:4700::c", "isp": "CU", "target_colo": "HKG",
+         "requested_location": "CN/any-city/AS17621"},
+    ]
+    assert _location_for_attempt("CU", ip_a, attempts, target_colo="HKG") == ISP_LOCATIONS_BY_CARRIER["CU"][0]
+
+    attempts.append({
+        "ip": ip_a, "isp": "CU", "target_colo": "HKG",
+        "requested_location": "CN/any-city/AS4837",
+    })
+    assert _location_for_attempt("CU", ip_a, attempts, target_colo="HKG") == ISP_LOCATIONS_BY_CARRIER["CU"][1]
