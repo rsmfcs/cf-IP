@@ -328,6 +328,14 @@ def test_ipv4_dynamic_reserve_never_starves_one_affordable_ipv4_probe():
     reserve = dynamic_ipv6_reserve(7)
     ipv4 = calculate_probe_budget(7, 24, GLOBALPING_SAFETY_RESERVE_CREDITS + reserve)
     assert (reserve, ipv4) == (2, 4)
+    # With only two credits, IPv4 must yield its slot so IPv6 can still run
+    # after the one-credit safety reserve.
+    reserve = dynamic_ipv6_reserve(2)
+    ipv4 = calculate_probe_budget(2, 24, GLOBALPING_SAFETY_RESERVE_CREDITS + reserve)
+    ipv6 = calculate_probe_budget(2 - ipv4, 30, GLOBALPING_SAFETY_RESERVE_CREDITS)
+    assert (reserve, ipv4, ipv6) == (1, 0, 1)
+    # One remaining credit is below the safe spending threshold.
+    assert dynamic_ipv6_reserve(1) == 0
     # With a healthy quota, IPv6's configured cap applies after IPv4 allocation.
     reserve = dynamic_ipv6_reserve(93)
     ipv4 = calculate_probe_budget(93, 24, GLOBALPING_SAFETY_RESERVE_CREDITS + reserve)
