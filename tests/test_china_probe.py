@@ -147,6 +147,15 @@ def test_probe_budget_uses_one_carrier_measurement_per_ip_per_run():
     assert GLOBALPING_CREDITS_PER_IP == 1
 
 
+def test_mobile_probe_is_prioritized_before_unicom_for_local_candidates():
+    from src.china_probe import _next_carrier_to_probe
+
+    ip = "2606:4700::abcd"
+    rows = [{"ip": ip, "isp": "CU", "colo": "SJC", "ok": True, "rtt_ms": 100,
+             "probe_key": "cu-a", "at": "2026-12-20T00:00:00+00:00"}]
+    assert _next_carrier_to_probe(ip, rows) == "CM"
+
+
 def test_hkg_candidate_continues_probing_carrier_without_hkg_evidence():
     from src.china_probe import _next_carrier_to_probe
 

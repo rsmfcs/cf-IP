@@ -405,7 +405,7 @@ def collect_ipv6_candidates(
     local_samples = sample_benchmark_prefixes(networks, local_budget, seed=20261217)
     for ip in local_samples:
         candidates.append({"ip": ip, "source": "local-benchmark-prefix-sample",
-                           "source_carrier": ""})
+                           "source_carrier": "CM"})
 
     merged: dict[str, dict[str, Any]] = {}
     for item in candidates:
@@ -470,7 +470,7 @@ def collect_ipv6_candidates(
         "local_benchmark_candidates_retained": sum(1 for row in result if "local-benchmark-prefix-sample" in row["source"]),
         "local_benchmark_sampling_ratio": 0.80,
         "quality_status": "source_candidate_unverified",
-        "note": "All source IPs are unverified candidates. Only fresh/recent China Unicom + Mobile Globalping evidence meeting the existing two-probe and 300ms rules can enter the dual-carrier subscription.",
+        "note": "Local benchmark prefixes are from China Mobile tests and receive CM-first priority. Every address remains an unverified candidate until China Mobile Globalping evidence meets the two-distinct-probe and 300ms rules; China Unicom is verified independently and is required only for the dual-carrier subscription.",
     }
     return result, metadata
 

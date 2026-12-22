@@ -595,16 +595,28 @@ def fetch_hostmonit_ipv6(timeout: float = 25.0) -> tuple[list[dict[str, Any]], d
     return candidates, metadata
 
 
+def _carrier_is_qualified(item: dict[str, Any], carrier: str) -> bool:
+    """Read one carrier's independent qualification without borrowing another carrier's proof."""
+    mapping = item.get("china_carrier_qualified") or {}
+    if isinstance(mapping, dict) and carrier in mapping:
+        return bool(mapping[carrier])
+    field = {"CM": "china_cm_qualified", "CU": "china_cu_qualified", "CT": "china_ct_qualified"}.get(carrier)
+    if field and field in item:
+        return bool(item[field])
+    return bool(item.get("china_mobile_unicom_qualified", item.get("china_qualified")))
+
+
 def write_ipv6_source_outputs(
     candidates: list[dict[str, Any]],
     ranked: list[dict[str, Any]],
     metadata: dict[str, Any],
 ) -> None:
-    """Merge freshly verified IPv6 results into each carrier dual-stack subscription."""
+    """Publish CM-first IPv6 output plus independent CU and dual-carrier lists."""
     output_dir = OUTPUT / "ipv6"
     output_dir.mkdir(parents=True, exist_ok=True)
-    qualified = [item for item in ranked if item.get("china_mobile_unicom_qualified", item.get("china_qualified"))]
-    region_counts = write_region_subscriptions(6, qualified)
+    qualified = [item for item in ranked if _carrier_is_qualified(item, "CM")]
+    dual_qualified = [item for item in ranked if _carrier_is_qualified(item, "CM") and _carrier_is_qualified(item, "CU")]
+    region_counts = write_region_subscriptions(6, ranked)
     write_json(output_dir / "source.json", {"metadata": metadata, "items": candidates})
     write_json(output_dir / "all.json", ranked)
     write_json(output_dir / "qualified.json", qualified)
@@ -623,7 +635,7 @@ def write_ipv6_source_outputs(
             region_label_override=(
                 "中国香港-HKG-CM+CU"
                 if _hkg_carrier_evidence_label(item, "CM") and _hkg_carrier_evidence_label(item, "CU")
-                else non_hkg_fallback_label(item)
+                else _hkg_carrier_evidence_label(item, "CM") or non_hkg_fallback_label(item)
             ),
         )
         for item in qualified
@@ -655,17 +667,28 @@ def write_ipv6_source_outputs(
 
     dual_path = ROOT / "china-cu-cm.txt"
     dual_ipv4 = dual_path.read_text(encoding="utf-8").splitlines() if dual_path.exists() else []
-    dual = dual_ipv4 + qualified_lines
-    dual_payload = "\n".join(dual) + ("\n" if dual else "")
+    dual_lines = [subscription_line(item) for item in dual_qualified]
+    dual = dual_ipv4 + dual_lines
+    dual_payload = "
+".join(dual) + ("
+" if dual else "")
     dual_path.write_text(dual_payload, encoding="utf-8")
-    (ROOT / "all.txt").write_text(dual_payload, encoding="utf-8")
+
+    # all.txt is the compatibility alias for the primary China Mobile list.
+    mobile_path = ROOT / "china-cm.txt"
+    mobile_payload = mobile_path.read_text(encoding="utf-8") if mobile_path.exists() else ""
+    (ROOT / "all.txt").write_text(mobile_payload, encoding="utf-8")
 
     metadata = {
         **metadata,
         "candidate_count": len(candidates),
         "qualified_count": len(qualified),
-        "carrier_qualified_counts": {isp: sum(1 for item in ranked if (item.get("china_carrier_qualified") or {}).get(isp)) for isp in ("CT", "CU", "CM")},
-        "quality_status": "domestic_mobile_unicom_verified" if qualified else "no_domestic_qualified_ipv6",
+        "mobile_qualified_count": len(qualified),
+        "unicom_qualified_count": sum(1 for item in ranked if _carrier_is_qualified(item, "CU")),
+        "dual_carrier_qualified_count": len(dual_qualified),
+        "primary_subscription_carrier": "CM",
+        "carrier_qualified_counts": {isp: sum(1 for item in ranked if _carrier_is_qualified(item, isp)) for isp in ("CT", "CU", "CM")},
+        "quality_status": "domestic_mobile_verified" if qualified else "no_domestic_mobile_qualified_ipv6",
         "region_subscription_counts": region_counts,
     }
     write_json(output_dir / "metadata.json", metadata)
@@ -1364,15 +1387,15 @@ def _region_evidence_label(item: dict[str, Any], region_code: str) -> str:
     label, colos = REGION_COLO_GROUPS[region_code]
     probe = item.get("china_probe") or {}
     if region_code == "hk":
-        verified = [
-            carrier for carrier in ("CM", "CU")
-            if _hkg_carrier_evidence_label(item, carrier)
-        ]
+        verified = [carrier for carrier in ("CM",) if _hkg_carrier_evidence_label(item, carrier)]
         if not verified:
             return ""
         return f"{label}-HKG-{'+' .join(verified)}"
 
-    counts = probe.get("colo_counts")
+    carrier_counts = probe.get("carrier_colo_counts") or {}
+    counts = carrier_counts.get("CM") if isinstance(carrier_counts, dict) else None
+    if not isinstance(counts, dict):
+        counts = probe.get("colo_counts")
     if isinstance(counts, dict):
         normalized = {
             str(code).upper(): max(0, int(value or 0))
@@ -1425,10 +1448,8 @@ def write_region_subscriptions(
             payload += "\n"
         (region_dir / filename).write_text(payload, encoding="utf-8")
 
-    eligible = [
-        item for item in qualified_items
-        if item.get("china_mobile_unicom_qualified", item.get("china_qualified"))
-    ]
+    all_items = qualified_items
+    eligible = [item for item in all_items if _carrier_is_qualified(item, "CM")]
 
     for code in REGION_COLO_GROUPS:
         items = [
@@ -1442,14 +1463,16 @@ def write_region_subscriptions(
     hkg_cm: list[tuple[dict[str, Any], str]] = []
     hkg_cu: list[tuple[dict[str, Any], str]] = []
     hkg_dual: list[tuple[dict[str, Any], str]] = []
-    for item in eligible:
+    for item in all_items:
         cm_label = _hkg_carrier_evidence_label(item, "CM")
         cu_label = _hkg_carrier_evidence_label(item, "CU")
-        if cm_label:
+        cm_ok = _carrier_is_qualified(item, "CM")
+        cu_ok = _carrier_is_qualified(item, "CU")
+        if cm_label and cm_ok:
             hkg_cm.append((item, cm_label))
-        if cu_label:
+        if cu_label and cu_ok:
             hkg_cu.append((item, cu_label))
-        if cm_label and cu_label:
+        if cm_label and cu_label and cm_ok and cu_ok:
             hkg_dual.append((item, "中国香港-HKG-CM+CU"))
 
     write_items("hk-cm.txt", hkg_cm)
@@ -1466,13 +1489,14 @@ def write_region_subscriptions(
 
     write_json(region_dir / "metadata.json", {
         "ip_version": version,
-        "qualification": "China Mobile + China Unicom connectivity",
+        "qualification": "general region files require CM; hk-cu requires CU; hk-dual requires both",
+        "primary_subscription_carrier": "CM",
         "region_evidence": "Cloudflare colo observed by distinct mainland probes",
         "minimum_distinct_probe_observations_per_region": 2,
         "hkg_minimum_distinct_probe_observations_per_carrier": 2,
-        "hkg_label_scope": "hk.txt is the union of per-carrier HKG evidence; suffix identifies CM, CU, or CM+CU",
+        "hkg_label_scope": "hk.txt and hk-cm.txt contain CM-qualified HKG nodes; hk-cu is CU-qualified; hk-dual requires both carriers",
         "hkg_files": {
-            "union": "hk.txt",
+            "mobile_primary": "hk.txt",
             "mobile": "hk-cm.txt",
             "unicom": "hk-cu.txt",
             "dual_carrier_hkg": "hk-dual.txt",
@@ -1498,11 +1522,8 @@ def write_family_outputs(version: int, results: list[dict[str, Any]], top_n: lis
         return
     output_dir.mkdir(parents=True, exist_ok=True)
     write_json(output_dir / "all.json", results)
-    subscription_results = [
-        item for item in results
-        if item.get("china_mobile_unicom_qualified", item.get("china_qualified"))
-    ]
-    region_counts = write_region_subscriptions(version, subscription_results)
+    subscription_results = [item for item in results if _carrier_is_qualified(item, "CM")]
+    region_counts = write_region_subscriptions(version, results)
     csv_fields = [
         "ip", "version", "port", "country_code", "city", "region_zh", "colo",
         "latency_ms", "median_latency_ms", "jitter_ms", "p95_latency_ms",
@@ -1518,7 +1539,7 @@ def write_family_outputs(version: int, results: list[dict[str, Any]], top_n: lis
     fast_items = [item for item in subscription_results if item.get("speed_mbps") is not None and item["speed_mbps"] >= 25.0]
     stable_items = [item for item in subscription_results if item.get("success_rate", 0) >= 1.0 and item.get("jitter_ms", 9999) <= 50.0]
     for name, items in (("all.txt", subscription_results), ("fast.txt", fast_items), ("stable.txt", stable_items)):
-        lines = [subscription_line(item) for item in items]
+        lines = [subscription_line(item, _hkg_carrier_evidence_label(item, "CM") or None) for item in items]
         payload = "\n".join(lines) + ("\n" if lines else "")
         (ROOT / name).write_text(payload, encoding="utf-8")
         (output_dir / name).write_text(payload, encoding="utf-8")
@@ -1553,6 +1574,8 @@ def write_family_outputs(version: int, results: list[dict[str, Any]], top_n: lis
         "fast_count": len(fast_items), "fast_min_mbps": 25.0,
         "stable_count": len(stable_items), "stable_rule": "success_rate=100% and jitter<=50ms",
         "carrier_qualified_counts": {isp: sum(1 for item in results if (item.get("china_carrier_qualified") or {}).get(isp)) for isp in ("CT", "CU", "CM")},
+        "primary_subscription_carrier": "CM",
+        "mobile_qualified_count": len(subscription_results),
         "mobile_unicom_qualified_count": len(dual_items),
         "region_subscription_counts": region_counts,
         "region_subscription_dir": f"output/{family}/regions/",
@@ -1631,7 +1654,7 @@ def save_ipv4_recovery_seeds(
             age_hours = float(item.get("china_evidence_age_hours"))
         except (ValueError, TypeError):
             continue
-        if not item.get("china_mobile_unicom_qualified", item.get("china_qualified")):
+        if not _carrier_is_qualified(item, "CM"):
             continue
         if not math.isfinite(age_hours) or age_hours < 0 or age_hours > 168:
             continue
@@ -1914,7 +1937,10 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         },
         "priority_exact_seeds": priority_seed_summary,
         "domestic_gate": {
-            "required_carriers": ["CU", "CM"],
+            "primary_carrier": "CM",
+            "primary_required_carriers": ["CM"],
+            "independent_carrier_subscriptions": ["CM", "CU", "CT"],
+            "dual_carrier_requires": ["CM", "CU"],
             "min_successful_probes_per_isp": 2,
             "max_median_tcp_rtt_ms": 300,
             "three_carrier_is_bonus": True,
@@ -1927,7 +1953,7 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         "colo_counts": colo_counts,
         "china_probe_edge_region_counts": china_edge_region_counts,
         "china_probe_edge_region_qualified_counts": china_edge_region_qualified_counts,
-        "geoip_note": "GeoIP is approximate; all region subscriptions require at least two distinct mainland-probe observations of a matching Cloudflare colo. Hong Kong labels identify whether China Mobile, China Unicom, or both observed HKG; every entry still requires CU+CM connectivity qualification. One Anycast IP may appear in multiple region files when routes differ.",
+        "geoip_note": "GeoIP is approximate; general region subscriptions require China Mobile qualification and at least two distinct mainland-probe observations of a matching Cloudflare colo. China Unicom and dual-carrier Hong Kong lists are independently qualified. One Anycast IP may appear in multiple region files when routes differ.",
         "top_ip": next((item["ip"] for item in ranked if item.get("china_qualified")), None),
         "failure_reasons": failure_reasons,
         "output_dir": "output/ipv4/",
@@ -2099,9 +2125,15 @@ def main() -> None:
             "country_candidate_counts": ipv6_metadata.get("country_candidate_counts", {}),
             "country_selected_counts": ipv6_metadata.get("country_selected_counts", {}),
             "qualified_count": len(ipv6_qualified),
+            "mobile_qualified_count": len(ipv6_qualified),
+            "unicom_qualified_count": carrier_counts.get("CU", 0),
+            "dual_carrier_qualified_count": sum(1 for item in ipv6_ranked if item.get("china_mobile_unicom_qualified")),
+            "primary_subscription_carrier": "CM",
             "carrier_qualified_counts": carrier_counts,
             "domestic_gate": {
-                "required_carriers": ["CU", "CM"],
+                 "primary_carrier": "CM",
+                "primary_required_carriers": ["CM"],
+                "dual_carrier_requires": ["CM", "CU"],
                 "min_successful_probes_per_isp": 2,
                 "max_median_tcp_rtt_ms": 300,
                 "three_carrier_is_bonus": True,

@@ -395,7 +395,8 @@ def _next_carrier_to_probe(
         )
 
     run_counts = run_counts or {}
-    required = ("CU", "CM")
+    # CM is the primary network; complete its evidence before CU.
+    required = ("CM", "CU")
     # For HKG-hinted candidates, ordinary carrier qualification is not enough:
     # both China Unicom and China Mobile must independently observe the HKG
     # edge. Otherwise an address with CM->HKG and CU->SJC would stop receiving
@@ -417,6 +418,7 @@ def _next_carrier_to_probe(
             return min(
                 missing_hkg,
                 key=lambda isp: (
+                    0 if isp == "CM" else 1,
                     hkg_successes[isp],
                     attempt_counts[isp],
                     int(run_counts.get(isp, 0)),
@@ -439,6 +441,7 @@ def _next_carrier_to_probe(
         return min(
             incomplete,
             key=lambda isp: (
+                0 if isp == "CM" else 1,
                 successes[isp],
                 attempt_counts[isp],
                 int(run_counts.get(isp, 0)),
@@ -457,8 +460,18 @@ def _next_carrier_to_probe(
     )
 
 
+def is_mobile_qualified(carrier_qualified: dict[str, bool] | None) -> bool:
+    """Primary subscription gate: China Mobile must pass independently."""
+    return bool((carrier_qualified or {}).get("CM"))
+
+
+def is_unicom_qualified(carrier_qualified: dict[str, bool] | None) -> bool:
+    """Unicom subscription gate: China Unicom must pass independently."""
+    return bool((carrier_qualified or {}).get("CU"))
+
+
 def is_mobile_unicom_qualified(carrier_qualified: dict[str, bool] | None) -> bool:
-    """Public subscription gate: both China Unicom and China Mobile must pass."""
+    """Dual-carrier gate: both China Unicom and China Mobile must pass."""
     carrier_qualified = carrier_qualified or {}
     return all(bool(carrier_qualified.get(isp)) for isp in REQUIRED_SUBSCRIPTION_CARRIERS)
 
@@ -1116,12 +1129,16 @@ def probe_and_rank(
         item["china_qualified_isps"] = qualified_isps
         item["china_carrier_qualified"] = carrier_qualified
         item["china_three_carrier_qualified"] = qualified_isps == 3
+        item["china_cm_qualified"] = is_mobile_qualified(carrier_qualified)
+        item["china_cu_qualified"] = is_unicom_qualified(carrier_qualified)
         item["china_mobile_unicom_qualified"] = is_mobile_unicom_qualified(carrier_qualified)
-        # Backward-compatible public gate: at least China Unicom + China Mobile.
-        item["china_qualified"] = item["china_mobile_unicom_qualified"]
+        item["china_dual_carrier_qualified"] = item["china_mobile_unicom_qualified"]
+        # Compatibility alias: china_qualified now means the primary CM gate.
+        item["china_qualified"] = item["china_cm_qualified"]
         item["quality_status"] = (
             "domestic_three_carrier_verified" if item["china_three_carrier_qualified"]
             else "domestic_mobile_unicom_verified" if item["china_mobile_unicom_qualified"]
+            else "domestic_mobile_verified" if item["china_cm_qualified"]
             else "not_subscription_qualified"
         )
         item["china_ct_rtt_ms"] = metrics["CT"]
@@ -1134,15 +1151,17 @@ def probe_and_rank(
         successes = int(china.get("success_isps") or 0)
         tested = int(china.get("tested_isps") or 0)
         # Mobile+Unicom-qualified IPs rank first; three-carrier IPs receive a tie-break bonus.
-        qualified = bool(item.get("china_mobile_unicom_qualified", item.get("china_qualified")))
+        mobile_qualified = bool(item.get("china_cm_qualified", item.get("china_qualified")))
+        dual_qualified = bool(item.get("china_mobile_unicom_qualified"))
         three_carrier = bool(item.get("china_three_carrier_qualified"))
-        group = 0 if qualified else (1 if successes else (2 if tested else 3))
+        group = 0 if mobile_qualified else (1 if successes else (2 if tested else 3))
         freshness = str(item.get("china_evidence_freshness") or "unverified")
         freshness_rank = {"fresh_0_48h": 0, "aging_48_168h": 1, "unverified": 2}.get(freshness, 2)
         median = china.get("median_rtt_ms")
         return (
             group,
             freshness_rank,
+            0 if dual_qualified else 1,
             0 if three_carrier else 1,
             -successes,
             float(median) if median is not None else 999999.0,

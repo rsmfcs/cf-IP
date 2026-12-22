@@ -118,6 +118,7 @@ def test_ipv6_outputs_clear_stale_unverified_addresses_when_empty(tmp_path, monk
     monkeypatch.setattr(main, "ROOT", tmp_path)
     monkeypatch.setattr(main, "OUTPUT", tmp_path / "output")
     (tmp_path / "china-cu-cm.txt").write_text("1.1.1.1:443#美国\n", encoding="utf-8")
+    (tmp_path / "china-cm.txt").write_text("1.1.1.1:443#美国\n", encoding="utf-8")
     (tmp_path / "all.txt").write_text("1.1.1.1:443#美国\n[2606:4700::old]:443#旧IPv6\n", encoding="utf-8")
 
     main.write_ipv6_source_outputs([], [], {"candidate_count": 0})
@@ -130,6 +131,7 @@ def test_ipv6_outputs_publish_only_carrier_qualified_ips(tmp_path, monkeypatch):
     monkeypatch.setattr(main, "ROOT", tmp_path)
     monkeypatch.setattr(main, "OUTPUT", tmp_path / "output")
     (tmp_path / "china-cu-cm.txt").write_text("1.1.1.1:443#美国\n", encoding="utf-8")
+    (tmp_path / "china-cm.txt").write_text("2.2.2.2:443#美国\n", encoding="utf-8")
     candidates = [
         {"ip": "2606:4700:4700::1111", "port": 443, "country_code": "US", "city": "Los Angeles"}
     ]
@@ -150,7 +152,7 @@ def test_ipv6_outputs_publish_only_carrier_qualified_ips(tmp_path, monkeypatch):
     assert (tmp_path / "output" / "ipv6" / "china-cm-ipv6.txt").read_text(encoding="utf-8") == expected
     assert (tmp_path / "china-ct.txt").read_text(encoding="utf-8") == expected
     assert (tmp_path / "china-cu-cm.txt").read_text(encoding="utf-8") == "1.1.1.1:443#美国\n" + expected
-    assert (tmp_path / "all.txt").read_text(encoding="utf-8") == "1.1.1.1:443#美国\n" + expected
+    assert (tmp_path / "all.txt").read_text(encoding="utf-8") == "2.2.2.2:443#美国\n" + expected
 
 
 def test_ipv6_subscriptions_use_carrier_specific_hkg_labels(tmp_path, monkeypatch):
@@ -185,7 +187,7 @@ def test_ipv6_subscriptions_use_carrier_specific_hkg_labels(tmp_path, monkeypatc
     assert "[2606:4700:4700::3333]:443#美国-洛杉矶" in (
         tmp_path / "output" / "ipv6" / "china-cu-ipv6.txt"
     ).read_text(encoding="utf-8")
-    assert "[2606:4700:4700::3333]:443#美国-洛杉矶" in (
+    assert "[2606:4700:4700::3333]:443#中国香港-HKG-CM" in (
         tmp_path / "output" / "ipv6" / "all.txt"
     ).read_text(encoding="utf-8")
 
@@ -194,6 +196,7 @@ def test_ipv6_outputs_never_publish_partially_qualified_ip(tmp_path, monkeypatch
     monkeypatch.setattr(main, "ROOT", tmp_path)
     monkeypatch.setattr(main, "OUTPUT", tmp_path / "output")
     (tmp_path / "china-cu-cm.txt").write_text("1.1.1.1:443#美国\n", encoding="utf-8")
+    (tmp_path / "china-cm.txt").write_text("1.1.1.1:443#美国\n", encoding="utf-8")
     candidate = {
         "ip": "2606:4700:4700::2222", "port": 443,
         "country_code": "US", "city": "Los Angeles",
@@ -204,11 +207,12 @@ def test_ipv6_outputs_never_publish_partially_qualified_ip(tmp_path, monkeypatch
 
     main.write_ipv6_source_outputs([candidate], [candidate], {"candidate_count": 1})
 
-    assert (tmp_path / "output" / "ipv6" / "all.txt").read_text(encoding="utf-8") == ""
+    assert (tmp_path / "output" / "ipv6" / "all.txt").read_text(encoding="utf-8") == "[2606:4700:4700::2222]:443#美国-洛杉矶\n"
     assert (tmp_path / "output" / "ipv6" / "china-ct-ipv6.txt").read_text(encoding="utf-8") != ""
     assert (tmp_path / "output" / "ipv6" / "china-cu-ipv6.txt").read_text(encoding="utf-8") == ""
     assert (tmp_path / "china-ct.txt").read_text(encoding="utf-8") != ""
     assert (tmp_path / "china-cu-cm.txt").read_text(encoding="utf-8") == "1.1.1.1:443#美国\n"
+    assert (tmp_path / "all.txt").read_text(encoding="utf-8") == "1.1.1.1:443#美国\n[2606:4700:4700::2222]:443#美国-洛杉矶\n"
 
 
 def test_probe_stages_filter_candidates_in_order(monkeypatch):
