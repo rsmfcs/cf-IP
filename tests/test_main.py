@@ -663,3 +663,18 @@ def test_ipv4_recovery_seed_expiry_tracks_last_domestic_evidence(tmp_path, monke
 
     assert datetime.fromisoformat(expiries["173.245.59.177"]) == now + timedelta(hours=166)
     assert "108.162.192.1" in expiries  # Keep prior evidence only until its original expiry.
+
+
+
+def test_hkg_region_label_rejects_anycast_ties_and_non_dominant_hkg():
+    from src.main import _region_evidence_label
+
+    assert _region_evidence_label(
+        {"china_probe": {"colo_counts": {"HKG": 3, "SJC": 5}}}, "hk"
+    ) == ""
+    assert _region_evidence_label(
+        {"china_probe": {"colo_counts": {"HKG": 2, "AMS": 2}}}, "hk"
+    ) == ""
+    assert _region_evidence_label(
+        {"china_probe": {"colo_counts": {"HKG": 4, "SJC": 3}}}, "hk"
+    ) == "中国香港-HKG"
