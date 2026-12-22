@@ -666,40 +666,105 @@ def test_ipv4_recovery_seed_expiry_tracks_last_domestic_evidence(tmp_path, monke
 
 
 
-def test_hkg_region_label_requires_independent_hkg_evidence_from_both_carriers():
+def test_hkg_region_label_uses_per_carrier_evidence_without_cross_carrier_borrowing():
     from src.main import _region_evidence_label
 
-    # Aggregate HKG evidence cannot borrow CM successes to qualify CU.
+    # CM has repeated HKG evidence; CU reaches a different POP. Do not hide
+    # the real CM route or incorrectly claim that CU also reaches HKG.
     assert _region_evidence_label(
         {"china_probe": {
-            "colo_counts": {"HKG": 2, "LAX": 2},
+            "colo_counts": {"HKG": 2, "SJC": 7},
             "carrier_colo_counts": {
                 "CM": {"HKG": 2},
-                "CU": {"LAX": 2},
+                "CU": {"SJC": 7},
             },
         }}, "hk"
-    ) == ""
-    # Two HKG probes from only one carrier are insufficient.
-    assert _region_evidence_label(
-        {"china_probe": {
-            "colo_counts": {"HKG": 4, "SJC": 1},
-            "carrier_colo_counts": {
-                "CM": {"HKG": 2},
-                "CU": {"HKG": 1, "SJC": 1},
-            },
-        }}, "hk"
-    ) == ""
-    # Both carriers independently observe HKG twice; aggregate HKG remains
-    # stronger than the competing Anycast POPs.
+    ) == "中国香港-HKG-CM"
+
+    # Two HKG probes from only one carrier remain one-carrier evidence.
     assert _region_evidence_label(
         {"china_probe": {
             "colo_counts": {"HKG": 4, "SJC": 2},
             "carrier_colo_counts": {
                 "CM": {"HKG": 2},
-                "CU": {"HKG": 2, "SJC": 2},
+                "CU": {"HKG": 1, "SJC": 2},
             },
         }}, "hk"
-    ) == "中国香港-HKG"
+    ) == "中国香港-HKG-CM"
+
+    # Each carrier must independently see HKG at least twice, and HKG must
+    # be the clear leading POP within each carrier's own observations.
+    assert _region_evidence_label(
+        {"china_probe": {
+            "colo_counts": {"HKG": 5, "SJC": 7},
+            "carrier_colo_counts": {
+                "CM": {"HKG": 2},
+                "CU": {"HKG": 3, "SJC": 2},
+            },
+        }}, "hk"
+    ) == "中国香港-HKG-CM+CU"
+
+
+def test_hkg_region_files_separate_mobile_unicom_and_dual_evidence(tmp_path, monkeypatch):
+    import json
+
+    monkeypatch.setattr(main, "OUTPUT", tmp_path)
+    items = [
+        {
+            "ip": "2606:4700:57::1", "port": 443,
+            "china_mobile_unicom_qualified": True, "china_median_rtt_ms": 80,
+            "china_probe": {
+                "colo_counts": {"HKG": 3, "SJC": 7},
+                "carrier_colo_counts": {"CM": {"HKG": 3}, "CU": {"SJC": 7}},
+            },
+        },
+        {
+            "ip": "2606:4700:57::2", "port": 443,
+            "china_mobile_unicom_qualified": True, "china_median_rtt_ms": 90,
+            "china_probe": {
+                "colo_counts": {"HKG": 5, "SJC": 1},
+                "carrier_colo_counts": {"CM": {"HKG": 3}, "CU": {"HKG": 2}},
+            },
+        },
+        {
+            "ip": "2606:4700:57::3", "port": 443,
+            "china_mobile_unicom_qualified": True, "china_median_rtt_ms": 100,
+            "china_probe": {
+                "colo_counts": {"HKG": 2, "LAX": 2},
+                "carrier_colo_counts": {"CM": {"LAX": 2}, "CU": {"HKG": 2}},
+            },
+        },
+        {
+            "ip": "2606:4700:57::4", "port": 443,
+            "china_mobile_unicom_qualified": False, "china_median_rtt_ms": 50,
+            "china_probe": {
+                "colo_counts": {"HKG": 4},
+                "carrier_colo_counts": {"CM": {"HKG": 2}, "CU": {"HKG": 2}},
+            },
+        },
+    ]
+
+    counts = main.write_region_subscriptions(6, items)
+    region_dir = tmp_path / "ipv6" / "regions"
+    hk = (region_dir / "hk.txt").read_text(encoding="utf-8")
+    cm = (region_dir / "hk-cm.txt").read_text(encoding="utf-8")
+    cu = (region_dir / "hk-cu.txt").read_text(encoding="utf-8")
+    dual = (region_dir / "hk-dual.txt").read_text(encoding="utf-8")
+
+    assert counts["hk"] == 3
+    assert counts["hk_cm"] == 2
+    assert counts["hk_cu"] == 2
+    assert counts["hk_dual"] == 1
+    assert "[2606:4700:57::1]:443#中国香港-HKG-CM" in hk
+    assert "[2606:4700:57::2]:443#中国香港-HKG-CM+CU" in hk
+    assert "[2606:4700:57::3]:443#中国香港-HKG-CU" in hk
+    assert "2606:4700:57::4" not in hk
+    assert "2606:4700:57::1" in cm and "2606:4700:57::3" not in cm
+    assert "2606:4700:57::3" in cu and "2606:4700:57::1" not in cu
+    assert "2606:4700:57::2" in dual and "2606:4700:57::1" not in dual
+    metadata = json.loads((region_dir / "metadata.json").read_text(encoding="utf-8"))
+    assert metadata["hkg_minimum_distinct_probe_observations_per_carrier"] == 2
+    assert metadata["counts"]["hk_dual"] == 1
 
 
 def test_hkg_region_label_fails_closed_for_legacy_aggregate_only_evidence():

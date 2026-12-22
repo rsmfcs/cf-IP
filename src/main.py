@@ -1294,18 +1294,59 @@ def write_json(path: Path, payload: Any) -> None:
     temp.replace(path)
 
 
-def _region_evidence_label(item: dict[str, Any], region_code: str) -> str:
-    """Return a region label only when its mainland-observed colo is unambiguous.
+def _hkg_carrier_evidence_label(item: dict[str, Any], carrier: str) -> str:
+    """Return HKG only when one carrier independently and repeatedly observed it.
 
-    HKG is especially sensitive to Anycast ambiguity: two HKG observations
-    must not label an address as Hong Kong when SJC/LAX/etc. were observed
-    equally often or more often. Keep multi-region output only when each
-    region has its own clear, repeated evidence.
+    Anycast routing can differ between China Mobile and China Unicom. Compare
+    HKG against competing POPs within the same carrier, never against the
+    aggregate counts from another carrier.
+    """
+    carrier = str(carrier or "").upper()
+    if carrier not in {"CM", "CU"}:
+        return ""
+    probe = item.get("china_probe") or {}
+    carrier_counts = probe.get("carrier_colo_counts")
+    if not isinstance(carrier_counts, dict):
+        return ""
+    per_carrier = carrier_counts.get(carrier)
+    if not isinstance(per_carrier, dict):
+        return ""
+    normalized = {
+        str(code).upper(): max(0, int(value or 0))
+        for code, value in per_carrier.items()
+    }
+    hkg_count = normalized.get("HKG", 0)
+    if hkg_count < 2:
+        return ""
+    other_region_max = max(
+        (count for colo, count in normalized.items() if colo != "HKG"),
+        default=0,
+    )
+    if hkg_count <= other_region_max:
+        return ""
+    return f"中国香港-HKG-{carrier}"
+
+
+def _region_evidence_label(item: dict[str, Any], region_code: str) -> str:
+    """Return a region label only when mainland-observed colo evidence is clear.
+
+    Hong Kong is labeled per carrier because the same Anycast IP can reach HKG
+    on one Chinese carrier and SJC/LAX/AMS on another. The suffix records which
+    carrier(s) actually observed HKG; the generic region list is their union.
     """
     from .china_probe import REGION_COLO_GROUPS
 
     label, colos = REGION_COLO_GROUPS[region_code]
     probe = item.get("china_probe") or {}
+    if region_code == "hk":
+        verified = [
+            carrier for carrier in ("CM", "CU")
+            if _hkg_carrier_evidence_label(item, carrier)
+        ]
+        if not verified:
+            return ""
+        return f"{label}-HKG-{'+' .join(verified)}"
+
     counts = probe.get("colo_counts")
     if isinstance(counts, dict):
         normalized = {
@@ -1320,38 +1361,8 @@ def _region_evidence_label(item: dict[str, Any], region_code: str) -> str:
         if not matched:
             return ""
         best_count, best_colo = max(matched)
-        # Hong Kong needs a stricter identity check because historical
-        # scans showed US/Europe Anycast edges being mislabeled as HKG.
-        # Preserve the established multi-region behavior for TW/JP/KR/SG:
-        # a corroborated colo may appear in its region list even when another
-        # region's colo has a higher count.
-        if region_code == "hk":
-            # Hong Kong is a dual-carrier regional subscription, not merely a
-            # dual-carrier connectivity subscription. Require two distinct
-            # HKG observations from EACH required carrier; CM->HKG plus
-            # CU->LAX/SJC must never be combined into a Hong Kong label.
-            carrier_counts = probe.get("carrier_colo_counts")
-            if not isinstance(carrier_counts, dict):
-                return ""
-            for carrier in ("CU", "CM"):
-                per_carrier = carrier_counts.get(carrier)
-                if not isinstance(per_carrier, dict):
-                    return ""
-                if int(per_carrier.get("HKG") or 0) < 2:
-                    return ""
-            other_region_max = max(
-                (count for colo, count in normalized.items() if colo not in colos),
-                default=0,
-            )
-            if best_count <= other_region_max:
-                return ""
         return f"{label}-{best_colo}"
 
-    # Older records do not carry per-carrier colo evidence. Fail closed for
-    # Hong Kong rather than letting an aggregate legacy label bypass the
-    # carrier-specific regional gate.
-    if region_code == "hk":
-        return ""
     edge_region = str(item.get("china_edge_region") or "")
     return edge_region if edge_region.startswith(label) else ""
 
@@ -1359,11 +1370,11 @@ def _region_evidence_label(item: dict[str, Any], region_code: str) -> str:
 def write_region_subscriptions(
     version: int, qualified_items: list[dict[str, Any]]
 ) -> dict[str, int]:
-    """Publish multi-region lists from corroborated mainland-observed Cloudflare colos.
+    """Publish regional files from repeated mainland-observed Cloudflare colos.
 
-    An Anycast address may appear in more than one region list when distinct
-    mainland probes observed each region at least twice. GeoIP is never used
-    as proof of the edge location.
+    Every item still needs the normal CU+CM connectivity qualification. Hong
+    Kong additionally publishes per-carrier lists so one carrier's HKG route
+    is not erased merely because the other carrier reaches a different POP.
     """
     from .china_probe import REGION_COLO_GROUPS
 
@@ -1371,30 +1382,73 @@ def write_region_subscriptions(
     region_dir = OUTPUT / family / "regions"
     region_dir.mkdir(parents=True, exist_ok=True)
     counts: dict[str, int] = {}
-    for code in REGION_COLO_GROUPS:
-        items: list[tuple[dict[str, Any], str]] = []
-        for item in qualified_items:
-            if not item.get("china_mobile_unicom_qualified", item.get("china_qualified")):
-                continue
-            observed_label = _region_evidence_label(item, code)
-            if observed_label:
-                items.append((item, observed_label))
-        items.sort(key=lambda pair: (
+
+    def sort_items(items: list[tuple[dict[str, Any], str]]) -> list[tuple[dict[str, Any], str]]:
+        return sorted(items, key=lambda pair: (
             float(pair[0].get("china_median_rtt_ms") or pair[0].get("median_latency_ms")
                   or pair[0].get("latency_ms") or 999999),
             -float(pair[0].get("score") or 0),
             str(pair[0].get("ip") or ""),
         ))
-        payload = "\n".join(subscription_line(item, region_label_override=label) for item, label in items)
+
+    def write_items(filename: str, items: list[tuple[dict[str, Any], str]]) -> None:
+        payload = "\n".join(
+            subscription_line(item, region_label_override=label)
+            for item, label in sort_items(items)
+        )
         if payload:
             payload += "\n"
-        (region_dir / f"{code}.txt").write_text(payload, encoding="utf-8")
+        (region_dir / filename).write_text(payload, encoding="utf-8")
+
+    eligible = [
+        item for item in qualified_items
+        if item.get("china_mobile_unicom_qualified", item.get("china_qualified"))
+    ]
+
+    for code in REGION_COLO_GROUPS:
+        items = [
+            (item, observed_label)
+            for item in eligible
+            if (observed_label := _region_evidence_label(item, code))
+        ]
+        write_items(f"{code}.txt", items)
         counts[code] = len(items)
+
+    hkg_cm: list[tuple[dict[str, Any], str]] = []
+    hkg_cu: list[tuple[dict[str, Any], str]] = []
+    hkg_dual: list[tuple[dict[str, Any], str]] = []
+    for item in eligible:
+        cm_label = _hkg_carrier_evidence_label(item, "CM")
+        cu_label = _hkg_carrier_evidence_label(item, "CU")
+        if cm_label:
+            hkg_cm.append((item, cm_label))
+        if cu_label:
+            hkg_cu.append((item, cu_label))
+        if cm_label and cu_label:
+            hkg_dual.append((item, "中国香港-HKG-CM+CU"))
+
+    write_items("hk-cm.txt", hkg_cm)
+    write_items("hk-cu.txt", hkg_cu)
+    write_items("hk-dual.txt", hkg_dual)
+    counts.update({
+        "hk_cm": len(hkg_cm),
+        "hk_cu": len(hkg_cu),
+        "hk_dual": len(hkg_dual),
+    })
+
     write_json(region_dir / "metadata.json", {
         "ip_version": version,
-        "qualification": "China Mobile + China Unicom",
+        "qualification": "China Mobile + China Unicom connectivity",
         "region_evidence": "Cloudflare colo observed by distinct mainland probes",
         "minimum_distinct_probe_observations_per_region": 2,
+        "hkg_minimum_distinct_probe_observations_per_carrier": 2,
+        "hkg_label_scope": "hk.txt is the union of per-carrier HKG evidence; suffix identifies CM, CU, or CM+CU",
+        "hkg_files": {
+            "union": "hk.txt",
+            "mobile": "hk-cm.txt",
+            "unicom": "hk-cu.txt",
+            "dual_carrier_hkg": "hk-dual.txt",
+        },
         "multi_region_membership": True,
         "counts": counts,
     })
@@ -1835,7 +1889,7 @@ def run_ipv4(config: dict[str, Any]) -> dict[str, Any]:
         "colo_counts": colo_counts,
         "china_probe_edge_region_counts": china_edge_region_counts,
         "china_probe_edge_region_qualified_counts": china_edge_region_qualified_counts,
-        "geoip_note": "GeoIP is approximate; all six region subscriptions require at least two distinct mainland-probe observations of a matching Cloudflare colo. One Anycast IP may appear in multiple region files when routes differ.",
+        "geoip_note": "GeoIP is approximate; all region subscriptions require at least two distinct mainland-probe observations of a matching Cloudflare colo. Hong Kong labels identify whether China Mobile, China Unicom, or both observed HKG; every entry still requires CU+CM connectivity qualification. One Anycast IP may appear in multiple region files when routes differ.",
         "top_ip": next((item["ip"] for item in ranked if item.get("china_qualified")), None),
         "failure_reasons": failure_reasons,
         "output_dir": "output/ipv4/",
