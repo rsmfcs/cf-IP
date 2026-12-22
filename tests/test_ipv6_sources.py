@@ -38,6 +38,12 @@ def test_parse_plain_ipv6_rejects_non_global_and_ipv4():
 
 
 def test_collect_ipv6_candidates_enforces_official_cloudflare_ranges(monkeypatch):
+    # Keep this source-merging test independent of checked-in discovery outputs.
+    monkeypatch.setattr(
+        ipv6_sources, "load_multiregion_hk_ipv6_candidates",
+        lambda: ([], {"status": "isolated-test"}),
+    )
+
     def fake_fetch(url):
         if url == ipv6_sources.WETEST_IPV6_URL:
             return """
@@ -100,6 +106,13 @@ def test_parse_4ce_termux_and_bestcfip_ipv6_sources():
 
 
 def test_collect_ipv6_sources_are_isolated_and_previous_qualified_is_priority(monkeypatch):
+    # Checked-in multi-region output is mutable generated data; isolate it so
+    # the test validates only the explicitly mocked source feeds below.
+    monkeypatch.setattr(
+        ipv6_sources, "load_multiregion_hk_ipv6_candidates",
+        lambda: ([], {"status": "isolated-test"}),
+    )
+
     def fake_fetch(url, timeout=20.0):
         if url == ipv6_sources.WETEST_IPV6_URL:
             raise OSError("WeTest unavailable")
