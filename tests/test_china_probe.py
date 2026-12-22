@@ -147,6 +147,34 @@ def test_probe_budget_uses_one_carrier_measurement_per_ip_per_run():
     assert GLOBALPING_CREDITS_PER_IP == 1
 
 
+def test_hkg_candidate_continues_probing_carrier_without_hkg_evidence():
+    from src.china_probe import _next_carrier_to_probe
+
+    rows = [
+        {"ip": "2606:4700::1", "isp": "CM", "colo": "HKG", "ok": True,
+         "rtt_ms": 70, "probe_key": "cm-a", "at": "2026-12-20T00:00:00+00:00"},
+        {"ip": "2606:4700::1", "isp": "CM", "colo": "HKG", "ok": True,
+         "rtt_ms": 75, "probe_key": "cm-b", "at": "2026-12-20T01:00:00+00:00"},
+        {"ip": "2606:4700::1", "isp": "CU", "colo": "SJC", "ok": True,
+         "rtt_ms": 180, "probe_key": "cu-a", "at": "2026-12-20T02:00:00+00:00"},
+        {"ip": "2606:4700::1", "isp": "CU", "colo": "SJC", "ok": True,
+         "rtt_ms": 190, "probe_key": "cu-b", "at": "2026-12-20T03:00:00+00:00"},
+    ]
+    # Both carriers pass the generic RTT gate, but CU has no HKG evidence.
+    # The HKG lane must continue testing CU instead of moving on to CT.
+    assert _next_carrier_to_probe("2606:4700::1", rows, target_colo="HKG") == "CU"
+
+    rows.extend([
+        {"ip": "2606:4700::1", "isp": "CU", "colo": "HKG", "ok": True,
+         "rtt_ms": 85, "probe_key": "cu-c", "at": "2026-12-20T04:00:00+00:00"},
+        {"ip": "2606:4700::1", "isp": "CU", "colo": "HKG", "ok": True,
+         "rtt_ms": 90, "probe_key": "cu-d", "at": "2026-12-20T05:00:00+00:00"},
+    ])
+    # Once both ISPs have two independent HKG observations, normal carrier
+    # balancing resumes; CT is still not allowed to bypass either requirement.
+    assert _next_carrier_to_probe("2606:4700::1", rows, target_colo="HKG") == "CT"
+
+
 def test_next_carrier_probe_balances_mobile_and_unicom_before_telecom_bonus():
     from src.china_probe import _next_carrier_to_probe
 
