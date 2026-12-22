@@ -926,13 +926,11 @@ def test_hkg_positive_prefix_samples_lead_generic_hkg_candidates_in_expanded_lan
     )
 
     assert len(selected) == 24
-    # At 24 slots, 16 remain local-prefix samples, six are regional focus
-    # slots (all HKG in this fixture), and two remain for broad exploration.
-    # The eight-slot HKG cap is a ceiling, not a guarantee when only six
-    # regional slots remain after protecting the broad-discovery floor.
-    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 16
-    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 6
-    assert sum(bool(item.get("priority_hkg_prefix_sample")) for item in selected) == 6
+    # Local benchmark candidates retain the primary 75% share (18 slots).
+    # Two slots remain for broad exploration; the remaining four go to HKG.
+    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 18
+    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 4
+    assert sum(bool(item.get("priority_hkg_prefix_sample")) for item in selected) == 4
 
 
 
