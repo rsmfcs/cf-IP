@@ -1989,9 +1989,18 @@ def main() -> None:
                         and item.get("china_probe_selection_reason") == "local_benchmark"
                     ) / max(1, sum(1 for item in ipv6_ranked if item.get("china_probe_selected_this_run")))
                 ),
+                # Count the regional lane by the reason it was selected.
+                # A local benchmark candidate can also carry a regional hint;
+                # counting every selected hinted IP here inflated this metric.
                 "focus_region_selected": sum(
                     1 for item in ipv6_ranked
-                    if item.get("china_probe_selected_this_run") and item.get("priority_focus_region")
+                    if item.get("china_probe_selected_this_run")
+                    and item.get("china_probe_selection_reason") in ("focus_region", "hkg_prefix_sample")
+                ),
+                "hkg_candidate_selected_count": sum(
+                    1 for item in ipv6_ranked
+                    if item.get("china_probe_selected_this_run")
+                    and "HKG" in {str(value).upper() for value in (item.get("source_colos") or [])}
                 ),
                 "regional_hint_candidates": sum(1 for item in ipv6_ranked if item.get("priority_focus_region")),
                 "selection_reasons": {
@@ -2003,7 +2012,7 @@ def main() -> None:
                     )
                 },
             },
-            "note": "IPv6 uses up to 30 Globalping measurements per run when quota permits. When at least six undisproved HKG candidates are available, the scheduler allocates up to eight HKG-first regional probes, keeps two broad-exploration slots, and uses the remaining budget for local benchmark verification (at least one probe per each of the 13 local /64s when budget allows). With smaller HKG pools, the previous 75% local share and four-slot regional cap remain. All regional hints affect scheduling only and never bypass mainland CU+CM verification.",
+            "note": "IPv6 uses up to 30 Globalping measurements per run when quota permits. The 75% local-benchmark share remains primary and two broad-exploration slots are reserved; therefore, with a full 30-measurement budget, at most five additional regional-focus probes fit in the current allocation. HKG candidates are scheduled first within that regional lane, while HKG-tagged local benchmark candidates remain in the local share. At least one probe per each of the 13 local /64s is preserved when budget allows. All regional hints affect scheduling only and never bypass mainland CU+CM verification.",
         }
 
     write_json(OUTPUT / "summary.json", summary)
