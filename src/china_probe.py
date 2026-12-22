@@ -356,6 +356,7 @@ def _next_carrier_to_probe(
     records: list[dict],
     attempts: list[dict] | None = None,
     run_counts: dict[str, int] | None = None,
+    target_colo: str | None = None,
 ) -> str:
     """Balance CU/CM attempts per IP and across the current scan.
 
@@ -393,6 +394,33 @@ def _next_carrier_to_probe(
 
     run_counts = run_counts or {}
     required = ("CU", "CM")
+    # For HKG-hinted candidates, ordinary carrier qualification is not enough:
+    # both China Unicom and China Mobile must independently observe the HKG
+    # edge. Otherwise an address with CM->HKG and CU->SJC would stop receiving
+    # CU measurements as soon as both carriers passed the generic RTT gate.
+    if str(target_colo or "").upper() == "HKG":
+        hkg_successes: dict[str, int] = {}
+        for isp in required:
+            latest_hkg_by_probe: dict[str, dict] = {}
+            for row in sorted(rows, key=lambda x: str(x.get("at") or ""), reverse=True):
+                if str(row.get("isp") or "") != isp:
+                    continue
+                if str(row.get("colo") or "").upper() != "HKG" or not row.get("ok"):
+                    continue
+                probe_key = str(row.get("probe_key") or "legacy-single-probe")
+                latest_hkg_by_probe.setdefault(probe_key, row)
+            hkg_successes[isp] = len(latest_hkg_by_probe)
+        missing_hkg = [isp for isp in required if hkg_successes[isp] < MIN_PROBES_PER_ISP]
+        if missing_hkg:
+            return min(
+                missing_hkg,
+                key=lambda isp: (
+                    hkg_successes[isp],
+                    attempt_counts[isp],
+                    int(run_counts.get(isp, 0)),
+                    required.index(isp),
+                ),
+            )
     carrier_status = {
         isp: _carrier_status([row for row in rows if str(row.get("isp") or "") == isp])
         for isp in ("CU", "CM", "CT")
@@ -819,11 +847,30 @@ def probe_and_rank(
             candidate["china_probe_remaining_successes"] = (
                 2 * MIN_PROBES_PER_ISP - progress
             )
-            candidate["priority_continue_verification"] = (
-                progress > 0
-                and not all(status["qualified"] for status in carrier_status.values())
-                and not hkg_hint_disproved
+            hkg_probe_counts = {
+                isp: len({
+                    str(row.get("probe_key") or "legacy-single-probe")
+                    for row in ip_records
+                    if str(row.get("isp") or "") == isp
+                    and str(row.get("colo") or "").upper() == "HKG"
+                    and row.get("ok")
+                })
+                for isp in REQUIRED_SUBSCRIPTION_CARRIERS
+            }
+            hkg_verification_incomplete = (
+                "HKG" in effective_source_hints
+                and any(count < MIN_PROBES_PER_ISP for count in hkg_probe_counts.values())
             )
+            candidate["china_probe_hkg_success_progress"] = sum(
+                min(count, MIN_PROBES_PER_ISP) for count in hkg_probe_counts.values()
+            )
+            candidate["priority_continue_verification"] = (
+                (
+                    progress > 0
+                    and not all(status["qualified"] for status in carrier_status.values())
+                )
+                or hkg_verification_incomplete
+            ) and not hkg_hint_disproved
         region_cursor = int(history.get("region_cursor") or 0)
         targets = select_probe_targets(
             window, last_tested, oldest, budget, region_cursor=region_cursor
@@ -832,7 +879,13 @@ def probe_and_rank(
         for candidate in window:
             candidate["china_probe_selected_this_run"] = str(candidate.get("ip")) in selected_ids
             candidate["china_probe_carrier_selected_this_run"] = (
-                _next_carrier_to_probe(str(candidate.get("ip")), records)
+                _next_carrier_to_probe(
+                    str(candidate.get("ip")), records,
+                    target_colo=(
+                        "HKG" if "HKG" in _source_colo_hints(candidate)
+                        and not candidate.get("hkg_source_hint_disproved_by_mainland") else None
+                    ),
+                )
                 if candidate["china_probe_selected_this_run"] else ""
             )
             candidate["china_probe_selection_reason"] = (
@@ -850,7 +903,13 @@ def probe_and_rank(
         selected_carriers: dict[str, int] = {}
         for target in targets:
             ip = str(target["ip"])
-            carrier = _next_carrier_to_probe(ip, records, attempts, selected_carriers)
+            carrier = _next_carrier_to_probe(
+                ip, records, attempts, selected_carriers,
+                target_colo=(
+                    "HKG" if "HKG" in _source_colo_hints(target)
+                    and not target.get("hkg_source_hint_disproved_by_mainland") else None
+                ),
+            )
             # Publish the actual scheduled ISP, including cross-candidate run
             # balancing. The earlier per-candidate preview omitted both the
             # persisted attempt ledger and current-run counts.
