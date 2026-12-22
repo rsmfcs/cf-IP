@@ -360,12 +360,37 @@ def collect_ipv6_candidates(
     for item in previous_qualified_items or []:
         if not isinstance(item, dict):
             continue
-        if not item.get("china_mobile_unicom_qualified", item.get("china_qualified")):
-            continue
         ip = _valid_global_v6(str(item.get("ip") or ""))
-        if ip:
-            candidates.append({"ip": ip, "source": "previously_qualified",
-                               "source_carrier": ""})
+        if not ip:
+            continue
+        sources = item.get("source") or []
+        if isinstance(sources, str):
+            sources = [sources]
+        source_colos = item.get("source_colos") or []
+        if isinstance(source_colos, str):
+            source_colos = [source_colos]
+        colo_counts = ((item.get("china_probe") or {}).get("colo_counts") or {})
+        has_hkg_history = (
+            "HKG" in {str(value).upper() for value in source_colos}
+            or int(colo_counts.get("HKG", 0) or 0) >= 1
+            or "independent-multiregion-hkg" in sources
+            or "hkg-positive-prefix-sample" in sources
+        )
+        qualified = bool(item.get("china_mobile_unicom_qualified", item.get("china_qualified")))
+        if not qualified and not has_hkg_history:
+            continue
+        # Preserve provenance as scheduling metadata only. These records still
+        # pass the complete fresh CU+CM verification gate before publication.
+        candidates.append({
+            "ip": ip,
+            "source": "previously_qualified" if qualified else "previously_seen_hkg_candidate",
+            "source_carrier": "",
+            "source_colos": source_colos,
+            "regional_sources": [
+                value for value in sources
+                if value in {"independent-multiregion-hkg", "hkg-positive-prefix-sample"}
+            ],
+        })
 
     prefixes_text = _fetch_text(CLOUDFLARE_IPV6_RANGES_URL)
     networks = [ipaddress.ip_network(line.strip()) for line in prefixes_text.splitlines()
@@ -399,6 +424,9 @@ def collect_ipv6_candidates(
         source = str(item.get("source") or "unknown")
         carrier = str(item.get("source_carrier") or "")
         colo = str(item.get("source_colo") or "")
+        source_colos = item.get("source_colos") or []
+        if isinstance(source_colos, str):
+            source_colos = [source_colos]
         regional_sources = item.get("regional_sources") or []
         if isinstance(regional_sources, str):
             regional_sources = [regional_sources]
@@ -410,8 +438,10 @@ def collect_ipv6_candidates(
                 row["source"].append(value)
         if carrier and carrier not in row["source_carriers"]:
             row["source_carriers"].append(carrier)
-        if colo and colo not in row["source_colos"]:
-            row["source_colos"].append(colo)
+        for source_colo in [*source_colos, colo]:
+            value = str(source_colo or "").strip().upper()
+            if value and value not in row["source_colos"]:
+                row["source_colos"].append(value)
         prefix = str(item.get("bgp_prefix") or "")
         if prefix:
             row["regional_bgp_prefixes"] = list(dict.fromkeys([
