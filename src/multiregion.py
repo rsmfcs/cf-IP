@@ -19,9 +19,26 @@ SNI="www.cloudflare.com"; TRACE="/cdn-cgi/trace"; PORT=443
 UA="CF-IP-MultiRegion-Discovery/1.0"
 BGP_PREFIX_META={}
 POOL_SOURCE_MODEL="bgp-as13335-v4-local-benchmark-hkg-prefix-learning-v2"
+CANDIDATE_POOL_MAX_AGE_SECONDS=6*3600  # Refresh BGP-derived samples on each six-hour discovery cycle.
 HKG_PREFIX_SAMPLE_SHARE=0.20
 HKG_PREFIX_MIN_DISTINCT_PROBES=2
 HKG_PREFIX_SOURCE="hkg-positive-prefix-sample"
+
+def candidate_pool_is_fresh(pool, now=None):
+    """Accept only current-model candidate pools generated within one discovery cycle."""
+    now=now or datetime.now(timezone.utc)
+    if not isinstance(pool,dict) or pool.get("source_model")!=POOL_SOURCE_MODEL:
+        return False
+    try:
+        generated=datetime.fromisoformat(pool.get("generated_at",""))
+        if generated.tzinfo is None:
+            generated=generated.replace(tzinfo=timezone.utc)
+    except (TypeError,ValueError):
+        return False
+    age=(now-generated).total_seconds()
+    return (0 <= age <= CANDIDATE_POOL_MAX_AGE_SECONDS
+            and isinstance(pool.get("candidates"),list) and bool(pool["candidates"]))
+
 
 def fetch(url, timeout=20):
     req=Request(url,headers={"User-Agent":UA})
@@ -843,11 +860,7 @@ def run():
     pool_generated_at=""
     try:
         pool=json.loads(pool_path.read_text(encoding="utf-8"))
-        generated=datetime.fromisoformat(pool.get("generated_at",""))
-        if generated.tzinfo is None: generated=generated.replace(tzinfo=timezone.utc)
-        if (pool.get("source_model")==POOL_SOURCE_MODEL and
-                0 <= (now-generated).total_seconds() <= 86400 and
-                isinstance(pool.get("candidates"),list) and pool["candidates"]):
+        if candidate_pool_is_fresh(pool,now):
             candidates=pool["candidates"]
             count=int(pool.get("sampled_per_family",count))
             errors=pool.get("source_errors",{})
@@ -882,7 +895,7 @@ def run():
             # Reserve 15% of each address-family budget for locally observed
             # high-quality neighborhoods; the remaining 85% stays broad BGP
             # exploration. No sample is admitted unless covered by live AS13335 BGP.
-            family_seed=int(now.strftime("%Y%m%d"))+version
+            family_seed=int(now.strftime("%Y%m%d"))*4+(now.hour//6)+version
             benchmark_limit=max(1,int(count*0.15)) if count>0 else 0
             benchmark_ips=sample_benchmark_prefixes(ranges[version],benchmark_limit,family_seed)
             benchmark_meta[str(version)]=benchmark_prefix_metadata(ranges[version])
@@ -921,6 +934,7 @@ def run():
         pool_path.write_text(json.dumps({"generated_at":pool_generated_at,
                                          "source_model":POOL_SOURCE_MODEL,
                                          "sampled_per_family":count,
+                                         "max_age_seconds":CANDIDATE_POOL_MAX_AGE_SECONDS,
                                          "source_errors":errors,
                                          "source_candidate_counts":source_counts,
                                          "bgp_discovery":BGP_PREFIX_META,
@@ -1050,7 +1064,7 @@ def run():
           "scanner":"independent-multiregion-bgp-v1","regional_probe_version":PROBE_VERSION,"candidate_sources":["BGP-origin prefixes for AS13335 observed by RouteViews and RIPE RIS; individual IPs sampled locally"],
           "bgp_discovery":BGP_PREFIX_META,
           "source_errors":errors,"source_candidate_counts":source_counts,"sampled_per_family":count,"candidate_pool_generated_at":pool_generated_at,
-          "candidate_pool_reused":pool_reused,
+          "candidate_pool_reused":pool_reused,"candidate_pool_max_age_seconds":CANDIDATE_POOL_MAX_AGE_SECONDS,
           "candidate_count":len(candidates),"local_tls_http_verified":len(alive),
           "local_probe_failed":len(candidates)-len(alive),"geoip_count":len(geo),
           "regional_probe":regional_meta,
