@@ -39,15 +39,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          LAST_UPDATE="$(git log -1 --format=%ct -- output/summary.json 2>/dev/null || true)"
+          LAST_SCAN=""
+          if [[ -f output/scan-state.json ]]; then
+            LAST_SCAN="$(python -c 'import json,datetime,sys; d=json.load(open(sys.argv[1], encoding="utf-8")); print(int(datetime.datetime.fromisoformat(d["completed_at"].replace("Z","+00:00")).timestamp()))' output/scan-state.json 2>/dev/null || true)"
+          fi
           NOW="$(date +%s)"
-          if [[ -z "${LAST_UPDATE}" ]]; then
-            AGE=99999999
+          if [[ "$LAST_SCAN" =~ ^[0-9]+$ ]] && (( LAST_SCAN <= NOW )); then
+            AGE=$((NOW - LAST_SCAN))
           else
-            AGE=$((NOW - LAST_UPDATE))
+            AGE=99999999
           fi
 
-          echo "Last summary commit age: ${AGE}s"
+          echo "Last successful formal scan age: ${AGE}s"
           # The primary scan runs every four hours. Start the watchdog fallback
           # after 4h15m so a dropped schedule is retried at the next 15m check,
           # while the active-run guard below protects a delayed scheduled run.
