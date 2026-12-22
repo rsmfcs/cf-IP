@@ -962,11 +962,10 @@ def test_hkg_positive_prefix_samples_lead_generic_hkg_candidates_in_expanded_lan
     )
 
     assert len(selected) == 24
-    # Local benchmark candidates retain the primary 75% share (18 slots).
-    # Two slots remain for broad exploration; the remaining four go to HKG.
-    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 18
-    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 4
-    assert sum(bool(item.get("priority_hkg_prefix_sample")) for item in selected) == 4
+    # Expanded mode reserves a larger HKG lane while retaining a local majority.
+    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 15
+    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 7
+    assert sum(bool(item.get("priority_hkg_prefix_sample")) for item in selected) == 6
 
 
 
@@ -1064,7 +1063,7 @@ def test_large_hkg_candidate_pool_expands_hong_kong_probe_share_without_losing_l
     hkg = [
         {"ip": f"2606:4700:57::{index}", "priority_focus_region": True,
          "priority_hkg_prefix_sample": True, "source_colos": ["HKG"]}
-        for index in range(1, 7)
+        for index in range(1, 11)
     ]
     broad = [
         {"ip": f"2606:4700:99::{index}"}
@@ -1073,17 +1072,17 @@ def test_large_hkg_candidate_pool_expands_hong_kong_probe_share_without_losing_l
 
     selected = select_probe_targets(
         local + hkg + broad, {},
-        datetime.min.replace(tzinfo=timezone.utc), 24,
+        datetime.min.replace(tzinfo=timezone.utc), 30,
     )
     selected_ips = {item["ip"] for item in selected}
 
-    assert len(selected) == 24
-    # Expanded HKG mode keeps a majority local share, a larger regional lane,
-    # and two broad-exploration slots. Prefix spreading protects local /64s.
-    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 15
-    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 7
+    assert len(selected) == 30
+    # With a full 30-measurement budget, local samples remain the majority,
+    # the regional lane can use all eight HKG slots, and broad exploration remains.
+    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 18
+    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 8
     assert sum(not item.get("priority_local_benchmark") and not item.get("priority_focus_region")
-               for item in selected) == 2
+               for item in selected) == 4
     selected_local_prefixes = {
         ":".join(item["ip"].split(":")[:3])
         for item in selected if item.get("priority_local_benchmark")
