@@ -1043,8 +1043,8 @@ def test_large_hkg_candidate_pool_expands_hong_kong_probe_share_without_losing_l
 
     assert len(selected) == 24
     # Even when the HKG lane expands, local benchmark candidates retain
-    # the primary 75% share; the regional lane uses the remaining capacity.
-    assert all(item["ip"] in selected_ips for item in local[:18])
+    # the primary 75% share. Prefix spreading determines which local entries
+    # are chosen, so assert the quota rather than input-list order.
     assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 18
     assert sum(bool(item.get("priority_focus_region")) for item in selected) == 4
     assert sum(not item.get("priority_local_benchmark") and not item.get("priority_focus_region")
