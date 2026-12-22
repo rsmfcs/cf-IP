@@ -11,14 +11,12 @@ on:
       - ".github/workflows/watchdog.yml"
       - ".github/workflows/unit-tests.yml"
       - "src/main.py"
-      - "src/china_probe.py"
       - "src/ipv6_sources.py"
       - "tests/test_main.py"
       - "tests/test_china_probe.py"
       - "tests/test_ipv6_sources.py"
       - "tests/test_config.py"
       - "config/**"
-      - "output/multiregion/**"
       - "requirements.txt"
   # A GITHUB_TOKEN push does not trigger another push workflow.
   # Chain the main China-carrier verification scan after successful discovery.
