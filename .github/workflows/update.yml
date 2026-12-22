@@ -11,6 +11,7 @@ on:
       - ".github/workflows/watchdog.yml"
       - ".github/workflows/unit-tests.yml"
       - "src/main.py"
+      - "src/china_probe.py"
       - "src/ipv6_sources.py"
       - "tests/test_main.py"
       - "tests/test_china_probe.py"
@@ -76,14 +77,19 @@ jobs:
             exit 0
           fi
 
-          LAST_UPDATE="$(git log -1 --format=%ct -- output/summary.json 2>/dev/null || true)"
+          # Deduplicate against the last *completed formal scan*, not the
+          # summary file's commit time (which can change independently).
+          LAST_SCAN=""
+          if [[ -f output/scan-state.json ]]; then
+            LAST_SCAN="$(python -c 'import json,datetime,sys; d=json.load(open(sys.argv[1], encoding="utf-8")); print(int(datetime.datetime.fromisoformat(d["completed_at"].replace("Z","+00:00")).timestamp()))' output/scan-state.json 2>/dev/null || true)"
+          fi
           NOW="$(date +%s)"
-          if [[ -n "$LAST_UPDATE" ]] && (( NOW - LAST_UPDATE < 1800 )); then
+          if [[ "$LAST_SCAN" =~ ^[0-9]+$ ]] && (( NOW - LAST_SCAN >= 0 && NOW - LAST_SCAN < 1800 )); then
             echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "A recent result was published within 30 minutes; skipping this duplicate scan."
+            echo "A formal scan completed within 30 minutes; skipping this duplicate trigger."
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
-            echo "No recent result was published; running the scheduled scan."
+            echo "No recent completed formal scan marker; running the scan."
           fi
 
       - name: Set up Python
@@ -111,6 +117,28 @@ jobs:
           GLOBALPING_TOKEN: ${{ secrets.GLOBALPING_API_TOKEN }}
           CHINA_PROBE_BUDGET: "24"
           CHINA_IPV6_PROBE_BUDGET: "30"
+
+      - name: Record successful formal scan completion
+        if: steps.guard.outputs.skip != 'true' && steps.scan.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p output
+          python - <<'PY'
+          import json
+          from datetime import datetime, timezone
+          from pathlib import Path
+          payload = {
+              "completed_at": datetime.now(timezone.utc).isoformat(),
+              "run_id": "${{ github.run_id }}",
+              "run_attempt": "${{ github.run_attempt }}",
+              "head_sha": "${{ github.sha }}",
+          }
+          Path("output/scan-state.json").write_text(
+              json.dumps(payload, ensure_ascii=False, indent=2) + "\\n",
+              encoding="utf-8",
+          )
+          PY
 
       - name: Commit and push results (retry safely)
         if: steps.guard.outputs.skip != 'true'
