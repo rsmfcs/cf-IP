@@ -669,9 +669,7 @@ def write_ipv6_source_outputs(
     dual_ipv4 = dual_path.read_text(encoding="utf-8").splitlines() if dual_path.exists() else []
     dual_lines = [subscription_line(item) for item in dual_qualified]
     dual = dual_ipv4 + dual_lines
-    dual_payload = "
-".join(dual) + ("
-" if dual else "")
+    dual_payload = "\n".join(dual) + ("\n" if dual else "")
     dual_path.write_text(dual_payload, encoding="utf-8")
 
     # all.txt is the compatibility alias for the primary China Mobile list.
@@ -1420,9 +1418,8 @@ def write_region_subscriptions(
 ) -> dict[str, int]:
     """Publish regional files from repeated mainland-observed Cloudflare colos.
 
-    Every item still needs the normal CU+CM connectivity qualification. Hong
-    Kong additionally publishes per-carrier lists so one carrier's HKG route
-    is not erased merely because the other carrier reaches a different POP.
+    General region files require CM qualification. Hong Kong publishes separate
+    CM, CU and dual-carrier lists so one carrier's route never stands in for another.
     """
     from .china_probe import REGION_COLO_GROUPS
 
