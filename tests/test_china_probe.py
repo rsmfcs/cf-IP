@@ -522,6 +522,10 @@ def test_region_subscriptions_require_qualified_mainland_observed_edge(tmp_path,
         {
             "ip": "198.51.100.1", "port": 443, "china_edge_region": "中国香港-HKG",
             "china_mobile_unicom_qualified": True, "china_median_rtt_ms": 40, "score": 80,
+            "china_probe": {
+                "colo_counts": {"HKG": 4, "SJC": 1},
+                "carrier_colo_counts": {"CU": {"HKG": 2}, "CM": {"HKG": 2}},
+            },
         },
         {
             "ip": "198.51.100.2", "port": 443, "china_edge_region": "美国-LAX",
