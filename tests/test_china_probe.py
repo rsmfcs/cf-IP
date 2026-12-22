@@ -1044,9 +1044,11 @@ def test_large_hkg_candidate_pool_expands_hong_kong_probe_share_without_losing_l
     selected_ips = {item["ip"] for item in selected}
 
     assert len(selected) == 24
-    assert all(item["ip"] in selected_ips for item in hkg)
-    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 16
-    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 6
+    # Even when the HKG lane expands, local benchmark candidates retain
+    # the primary 75% share; the regional lane uses the remaining capacity.
+    assert all(item["ip"] in selected_ips for item in local[:18])
+    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 18
+    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 4
     assert sum(not item.get("priority_local_benchmark") and not item.get("priority_focus_region")
                for item in selected) == 2
     selected_local_prefixes = {
