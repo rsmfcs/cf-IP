@@ -409,7 +409,7 @@ def test_focus_region_candidates_get_one_ipv6_exploration_slot():
     assert any(item["ip"] == "2606:4700::4" for item in selected)
     assert sum(bool(item.get("priority_focus_region")) for item in selected) == 1
 
-def test_ipv6_focus_region_gets_at_most_two_slots_without_displacing_exploration():
+def test_ipv6_focus_region_respects_regional_quota_without_displacing_exploration():
     from datetime import datetime, timezone, timedelta
     from src.china_probe import select_probe_targets
 
@@ -432,7 +432,9 @@ def test_ipv6_focus_region_gets_at_most_two_slots_without_displacing_exploration
     )
 
     assert len(selected) == 12
-    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 1
+    # The standard 12-slot budget reserves four regional slots and splits
+    # the remainder between history and broad exploration.
+    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 4
     assert sum(bool(item.get("priority_history")) for item in selected) == 4
     assert sum(not item.get("priority_focus_region") and not item.get("priority_history")
                for item in selected) == 4
