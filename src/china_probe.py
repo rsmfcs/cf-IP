@@ -852,25 +852,24 @@ def probe_and_rank(
                 candidate.get("priority_local_benchmark")
                 or "local-benchmark-prefix-sample" in sources
             )
-            # Continue partially verified addresses before spending the entire
-            # budget on fresh IPs. Each carrier needs two distinct successful
-            # mainland probes; otherwise one-shot exploration never completes
-            # qualification for an individual address.
+            # The primary continuation queue tracks China Mobile only.
+            # CU evidence must never make an address outrank a fresh local CM
+            # candidate or delay completion of the CM qualification gate.
             ip_records = [row for row in records if str(row.get("ip") or "") == ip]
             carrier_status = {
                 isp: _carrier_status([row for row in ip_records if str(row.get("isp") or "") == isp])
                 for isp in REQUIRED_SUBSCRIPTION_CARRIERS
             }
-            # Cap each carrier at the two successes required by the gate.
-            # Extra historical probes must not outrank an address that is
-            # closer to completing both required carriers.
-            progress = sum(
-                min(status["success_probe_count"], MIN_PROBES_PER_ISP)
-                for status in carrier_status.values()
+            mobile_progress = min(
+                carrier_status["CM"]["success_probe_count"], MIN_PROBES_PER_ISP
             )
-            candidate["china_probe_success_progress"] = progress
+            candidate["china_probe_success_progress"] = mobile_progress
             candidate["china_probe_remaining_successes"] = (
-                2 * MIN_PROBES_PER_ISP - progress
+                MIN_PROBES_PER_ISP - mobile_progress
+            )
+            candidate["china_probe_dual_success_progress"] = sum(
+                min(carrier_status[isp]["success_probe_count"], MIN_PROBES_PER_ISP)
+                for isp in REQUIRED_SUBSCRIPTION_CARRIERS
             )
             hkg_probe_counts = {
                 isp: len({
@@ -882,17 +881,19 @@ def probe_and_rank(
                 })
                 for isp in REQUIRED_SUBSCRIPTION_CARRIERS
             }
+            # Keep the HKG priority lane focused on proving the primary CM
+            # route. CU HKG verification remains separate and lower priority.
             hkg_verification_incomplete = (
                 "HKG" in effective_source_hints
-                and any(count < MIN_PROBES_PER_ISP for count in hkg_probe_counts.values())
+                and hkg_probe_counts["CM"] < MIN_PROBES_PER_ISP
             )
             candidate["china_probe_hkg_success_progress"] = sum(
                 min(count, MIN_PROBES_PER_ISP) for count in hkg_probe_counts.values()
             )
             candidate["priority_continue_verification"] = (
                 (
-                    progress > 0
-                    and not all(status["qualified"] for status in carrier_status.values())
+                    mobile_progress > 0
+                    and not carrier_status["CM"]["qualified"]
                 )
                 or hkg_verification_incomplete
             ) and not hkg_hint_disproved
