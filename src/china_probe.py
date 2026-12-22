@@ -540,9 +540,7 @@ def select_probe_targets(
         max(0, remaining_after_seeds - nonlocal_floor),
         max(
             13,
-            (remaining_after_seeds * 2) // 3
-            if expanded_hkg_lane
-            else (remaining_after_seeds * 75 + 99) // 100,
+            (remaining_after_seeds * 75 + 99) // 100,
         ),
     )
     selected_local = _spread_local_benchmark_targets(local, key, local_quota)
