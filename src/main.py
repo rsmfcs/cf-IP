@@ -1295,24 +1295,43 @@ def write_json(path: Path, payload: Any) -> None:
 
 
 def _region_evidence_label(item: dict[str, Any], region_code: str) -> str:
-    """Return a region label only when mainland probes observed its colo at least twice."""
+    """Return a region label only when its mainland-observed colo is unambiguous.
+
+    HKG is especially sensitive to Anycast ambiguity: two HKG observations
+    must not label an address as Hong Kong when SJC/LAX/etc. were observed
+    equally often or more often. Keep multi-region output only when each
+    region has its own clear, repeated evidence.
+    """
     from .china_probe import REGION_COLO_GROUPS
 
     label, colos = REGION_COLO_GROUPS[region_code]
     probe = item.get("china_probe") or {}
     counts = probe.get("colo_counts")
     if isinstance(counts, dict):
+        normalized = {
+            str(code).upper(): max(0, int(value or 0))
+            for code, value in counts.items()
+        }
         matched = [
-            (int(counts.get(colo, 0) or 0), colo)
+            (normalized.get(colo, 0), colo)
             for colo in colos
-            if int(counts.get(colo, 0) or 0) >= 2
+            if normalized.get(colo, 0) >= 2
         ]
         if not matched:
             return ""
-        _, best_colo = max(matched)
+        best_count, best_colo = max(matched)
+        # Do not publish an ambiguous regional identity. In particular, an
+        # HKG tie with a US/JP colo was the reason US-edge Anycast IPs leaked
+        # into the Hong Kong subscription.
+        other_region_max = max(
+            (count for colo, count in normalized.items() if colo not in colos),
+            default=0,
+        )
+        if best_count <= other_region_max:
+            return ""
         return f"{label}-{best_colo}"
 
-    # Compatibility for older tests or imported records that predate colo_counts.
+    # Compatibility for older records predating per-colo counters.
     edge_region = str(item.get("china_edge_region") or "")
     return edge_region if edge_region.startswith(label) else ""
 
@@ -1830,19 +1849,34 @@ def main() -> None:
         write_json(OUTPUT / "summary.json", summary)
         raise
 
-    # Preserve the last CU+CM-qualified IPv6 addresses as priority candidates.
-    # They are fully rechecked; the historical flag never bypasses current gates.
-    previous_qualified_ipv6: list[dict[str, Any]] = []
+    # Carry forward HKG candidates with real historical probe evidence, not
+    # only addresses that already passed the final CU+CM subscription gate.
+    # Otherwise a candidate that has one useful carrier/colo observation can
+    # disappear from the next run before it has a chance to complete validation.
+    previous_ipv6_candidates: list[dict[str, Any]] = []
     previous_ipv6_path = OUTPUT / "ipv6" / "all.json"
     try:
         previous_rows = json.loads(previous_ipv6_path.read_text(encoding="utf-8"))
         if isinstance(previous_rows, list):
-            previous_qualified_ipv6 = [
-                row for row in previous_rows
-                if isinstance(row, dict)
-                and row.get("china_mobile_unicom_qualified", row.get("china_qualified"))
-            ]
-    except (OSError, ValueError):
+            for row in previous_rows:
+                if not isinstance(row, dict):
+                    continue
+                sources = row.get("source") or []
+                if isinstance(sources, str):
+                    sources = [sources]
+                source_colos = row.get("source_colos") or []
+                if isinstance(source_colos, str):
+                    source_colos = [source_colos]
+                colo_counts = ((row.get("china_probe") or {}).get("colo_counts") or {})
+                has_hkg_evidence = (
+                    "HKG" in {str(value).upper() for value in source_colos}
+                    or int(colo_counts.get("HKG", 0) or 0) >= 1
+                    or "independent-multiregion-hkg" in sources
+                    or "hkg-positive-prefix-sample" in sources
+                )
+                if has_hkg_evidence:
+                    previous_ipv6_candidates.append(row)
+    except (OSError, ValueError, TypeError):
         pass
 
     # IPv6 uses its reserved share of Globalping credits; the healthy-quota
@@ -1867,7 +1901,7 @@ def main() -> None:
             print(f"HostMonit IPv6 source unavailable: {type(exc).__name__}: {exc}")
 
         ipv6_candidates, ipv6_metadata = collect_ipv6_candidates(
-            hostmonit_candidates, previous_qualified_ipv6
+            hostmonit_candidates, previous_ipv6_candidates
         )
         for candidate in ipv6_candidates:
             sources = candidate.get("source") or []
