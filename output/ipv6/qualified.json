@@ -29,9 +29,9 @@
     "china_probe_remaining_successes": 0,
     "priority_continue_verification": false,
     "china_probe_selected_this_run": true,
-    "china_probe_carrier_selected_this_run": "CU",
+    "china_probe_carrier_selected_this_run": "CM",
     "china_probe_selection_reason": "hkg_prefix_sample",
-    "china_evidence_age_hours": 0.5,
+    "china_evidence_age_hours": 0.0,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "美国-SJC",
     "china_probe": {
@@ -46,7 +46,7 @@
       "qualified_isps": 3,
       "ct_rtt_ms": 73.5,
       "cu_rtt_ms": 202.0,
-      "cm_rtt_ms": 49.0,
+      "cm_rtt_ms": 44.0,
       "median_rtt_ms": 73.5,
       "carrier_qualified": {
         "CT": true,
@@ -67,7 +67,7 @@
     "china_qualified": true,
     "china_ct_rtt_ms": 73.5,
     "china_cu_rtt_ms": 202.0,
-    "china_cm_rtt_ms": 49.0,
+    "china_cm_rtt_ms": 44.0,
     "china_median_rtt_ms": 73.5
   },
   {
@@ -94,15 +94,15 @@
     "china_probe_remaining_successes": 0,
     "priority_continue_verification": false,
     "china_probe_selected_this_run": true,
-    "china_probe_carrier_selected_this_run": "CU",
+    "china_probe_carrier_selected_this_run": "CM",
     "china_probe_selection_reason": "local_benchmark",
     "china_evidence_age_hours": 0.0,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "美国-SJC",
     "china_probe": {
       "colo_counts": {
-        "SJC": 7,
         "HKG": 4,
+        "SJC": 7,
         "NRT": 2
       },
       "edge_region": "美国-SJC",
@@ -140,9 +140,12 @@
     "version": 6,
     "port": 443,
     "source": [
+      "CMLiu",
       "previously_qualified"
     ],
-    "source_carriers": [],
+    "source_carriers": [
+      "CM"
+    ],
     "source_colos": [],
     "country_code": "US",
     "city": "Newark",
@@ -160,7 +163,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 1.1,
+    "china_evidence_age_hours": 1.4,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -224,7 +227,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 0.9,
+    "china_evidence_age_hours": 1.2,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "美国-SEA",
     "china_probe": {
@@ -268,12 +271,9 @@
     "version": 6,
     "port": 443,
     "source": [
-      "CMLiu",
       "previously_qualified"
     ],
-    "source_carriers": [
-      "CM"
-    ],
+    "source_carriers": [],
     "source_colos": [],
     "country_code": "US",
     "city": "Newark",
@@ -291,7 +291,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 1.3,
+    "china_evidence_age_hours": 1.6,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -331,6 +331,70 @@
     "china_median_rtt_ms": 182.0
   },
   {
+    "ip": "2606:4700:4408::676a:a66a",
+    "version": 6,
+    "port": 443,
+    "source": [
+      "previously_qualified"
+    ],
+    "source_carriers": [],
+    "source_colos": [],
+    "country_code": "CA",
+    "city": "Montreal",
+    "region_zh": "加拿大-蒙特利尔",
+    "quality_status": "domestic_three_carrier_verified",
+    "priority_history": true,
+    "priority_local_benchmark": false,
+    "priority_hkg_prefix_sample": false,
+    "hkg_source_hint_disproved_by_mainland": false,
+    "priority_edge_region": true,
+    "priority_focus_region": true,
+    "china_probe_success_progress": 4,
+    "china_probe_remaining_successes": 0,
+    "priority_continue_verification": false,
+    "china_probe_selected_this_run": true,
+    "china_probe_carrier_selected_this_run": "CU",
+    "china_probe_selection_reason": "focus_region",
+    "china_evidence_age_hours": 0.0,
+    "china_evidence_freshness": "fresh_0_48h",
+    "china_edge_region": "美国-LAX",
+    "china_probe": {
+      "colo_counts": {
+        "LAX": 3,
+        "SIN": 2,
+        "SJC": 2
+      },
+      "edge_region": "美国-LAX",
+      "tested_isps": 3,
+      "success_isps": 3,
+      "qualified_isps": 3,
+      "ct_rtt_ms": 73.0,
+      "cu_rtt_ms": 183.0,
+      "cm_rtt_ms": 213.0,
+      "median_rtt_ms": 183.0,
+      "carrier_qualified": {
+        "CT": true,
+        "CU": true,
+        "CM": true
+      }
+    },
+    "china_tested_isps": 3,
+    "china_success_isps": 3,
+    "china_qualified_isps": 3,
+    "china_carrier_qualified": {
+      "CT": true,
+      "CU": true,
+      "CM": true
+    },
+    "china_three_carrier_qualified": true,
+    "china_mobile_unicom_qualified": true,
+    "china_qualified": true,
+    "china_ct_rtt_ms": 73.0,
+    "china_cu_rtt_ms": 183.0,
+    "china_cm_rtt_ms": 213.0,
+    "china_median_rtt_ms": 183.0
+  },
+  {
     "ip": "2606:4700:22::101c:2d2c",
     "version": 6,
     "port": 443,
@@ -355,7 +419,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 1.5,
+    "china_evidence_age_hours": 1.8,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -419,7 +483,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 1.5,
+    "china_evidence_age_hours": 1.8,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -486,7 +550,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 1.3,
+    "china_evidence_age_hours": 1.6,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -549,15 +613,15 @@
     "china_probe_remaining_successes": 0,
     "priority_continue_verification": false,
     "china_probe_selected_this_run": true,
-    "china_probe_carrier_selected_this_run": "CU",
+    "china_probe_carrier_selected_this_run": "CM",
     "china_probe_selection_reason": "local_benchmark",
-    "china_evidence_age_hours": 0.5,
+    "china_evidence_age_hours": 0.0,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
       "colo_counts": {
+        "LAX": 8,
         "SJC": 2,
-        "LAX": 7,
         "SIN": 2
       },
       "edge_region": "美国-LAX",
@@ -566,7 +630,7 @@
       "qualified_isps": 3,
       "ct_rtt_ms": 73.5,
       "cu_rtt_ms": 186.5,
-      "cm_rtt_ms": 223.0,
+      "cm_rtt_ms": 211.5,
       "median_rtt_ms": 186.5,
       "carrier_qualified": {
         "CT": true,
@@ -587,7 +651,7 @@
     "china_qualified": true,
     "china_ct_rtt_ms": 73.5,
     "china_cu_rtt_ms": 186.5,
-    "china_cm_rtt_ms": 223.0,
+    "china_cm_rtt_ms": 211.5,
     "china_median_rtt_ms": 186.5
   },
   {
@@ -595,9 +659,12 @@
     "version": 6,
     "port": 443,
     "source": [
+      "CMLiu",
       "previously_qualified"
     ],
-    "source_carriers": [],
+    "source_carriers": [
+      "CM"
+    ],
     "source_colos": [],
     "country_code": "US",
     "city": "Newark",
@@ -615,7 +682,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 1.1,
+    "china_evidence_age_hours": 1.4,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -655,6 +722,70 @@
     "china_median_rtt_ms": 187.0
   },
   {
+    "ip": "2606:4700:310c:9706:2a5b:3cbb:8f9d:924a",
+    "version": 6,
+    "port": 443,
+    "source": [
+      "previously_qualified",
+      "local-benchmark-prefix-sample"
+    ],
+    "source_carriers": [],
+    "source_colos": [],
+    "country_code": "CA",
+    "city": "Montreal",
+    "region_zh": "加拿大-蒙特利尔",
+    "quality_status": "domestic_three_carrier_verified",
+    "priority_history": true,
+    "priority_local_benchmark": true,
+    "priority_hkg_prefix_sample": false,
+    "hkg_source_hint_disproved_by_mainland": false,
+    "priority_edge_region": true,
+    "priority_focus_region": true,
+    "china_probe_success_progress": 4,
+    "china_probe_remaining_successes": 0,
+    "priority_continue_verification": false,
+    "china_probe_selected_this_run": true,
+    "china_probe_carrier_selected_this_run": "CM",
+    "china_probe_selection_reason": "local_benchmark",
+    "china_evidence_age_hours": 0.0,
+    "china_evidence_freshness": "fresh_0_48h",
+    "china_edge_region": "美国-LAX",
+    "china_probe": {
+      "colo_counts": {
+        "SJC": 2,
+        "LAX": 6
+      },
+      "edge_region": "美国-LAX",
+      "tested_isps": 3,
+      "success_isps": 3,
+      "qualified_isps": 3,
+      "ct_rtt_ms": 182.5,
+      "cu_rtt_ms": 188.0,
+      "cm_rtt_ms": 210.5,
+      "median_rtt_ms": 188.0,
+      "carrier_qualified": {
+        "CT": true,
+        "CU": true,
+        "CM": true
+      }
+    },
+    "china_tested_isps": 3,
+    "china_success_isps": 3,
+    "china_qualified_isps": 3,
+    "china_carrier_qualified": {
+      "CT": true,
+      "CU": true,
+      "CM": true
+    },
+    "china_three_carrier_qualified": true,
+    "china_mobile_unicom_qualified": true,
+    "china_qualified": true,
+    "china_ct_rtt_ms": 182.5,
+    "china_cu_rtt_ms": 188.0,
+    "china_cm_rtt_ms": 210.5,
+    "china_median_rtt_ms": 188.0
+  },
+  {
     "ip": "2606:4700:3036:ef:db9e:eecc:caef:9d4a",
     "version": 6,
     "port": 443,
@@ -679,7 +810,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 0.9,
+    "china_evidence_age_hours": 1.2,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -742,15 +873,15 @@
     "china_probe_remaining_successes": 0,
     "priority_continue_verification": false,
     "china_probe_selected_this_run": true,
-    "china_probe_carrier_selected_this_run": "CU",
+    "china_probe_carrier_selected_this_run": "CM",
     "china_probe_selection_reason": "local_benchmark",
     "china_evidence_age_hours": 0.0,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
       "colo_counts": {
-        "LAX": 5,
         "SJC": 2,
+        "LAX": 5,
         "SIN": 2
       },
       "edge_region": "美国-LAX",
@@ -759,7 +890,7 @@
       "qualified_isps": 3,
       "ct_rtt_ms": 106.0,
       "cu_rtt_ms": 190.5,
-      "cm_rtt_ms": 200.0,
+      "cm_rtt_ms": 203.0,
       "median_rtt_ms": 190.5,
       "carrier_qualified": {
         "CT": true,
@@ -780,7 +911,7 @@
     "china_qualified": true,
     "china_ct_rtt_ms": 106.0,
     "china_cu_rtt_ms": 190.5,
-    "china_cm_rtt_ms": 200.0,
+    "china_cm_rtt_ms": 203.0,
     "china_median_rtt_ms": 190.5
   },
   {
@@ -808,7 +939,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 0.5,
+    "china_evidence_age_hours": 0.8,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -870,14 +1001,14 @@
     "china_probe_remaining_successes": 0,
     "priority_continue_verification": false,
     "china_probe_selected_this_run": true,
-    "china_probe_carrier_selected_this_run": "CU",
+    "china_probe_carrier_selected_this_run": "CM",
     "china_probe_selection_reason": "local_benchmark",
     "china_evidence_age_hours": 0.0,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
       "colo_counts": {
-        "LAX": 10,
+        "LAX": 9,
         "SJC": 2,
         "SIN": 2
       },
@@ -887,7 +1018,7 @@
       "qualified_isps": 3,
       "ct_rtt_ms": 70.0,
       "cu_rtt_ms": 195.5,
-      "cm_rtt_ms": 211.5,
+      "cm_rtt_ms": 214.0,
       "median_rtt_ms": 195.5,
       "carrier_qualified": {
         "CT": true,
@@ -908,7 +1039,7 @@
     "china_qualified": true,
     "china_ct_rtt_ms": 70.0,
     "china_cu_rtt_ms": 195.5,
-    "china_cm_rtt_ms": 211.5,
+    "china_cm_rtt_ms": 214.0,
     "china_median_rtt_ms": 195.5
   },
   {
@@ -939,7 +1070,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 17.0,
+    "china_evidence_age_hours": 17.3,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "美国-SJC",
     "china_probe": {
@@ -1002,7 +1133,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 1.1,
+    "china_evidence_age_hours": 1.4,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -1041,6 +1172,70 @@
     "china_median_rtt_ms": 198.0
   },
   {
+    "ip": "2606:4700:4400::d09c:1f7a",
+    "version": 6,
+    "port": 443,
+    "source": [
+      "previously_qualified"
+    ],
+    "source_carriers": [],
+    "source_colos": [],
+    "country_code": "CA",
+    "city": "Montreal",
+    "region_zh": "加拿大-蒙特利尔",
+    "quality_status": "domestic_three_carrier_verified",
+    "priority_history": true,
+    "priority_local_benchmark": false,
+    "priority_hkg_prefix_sample": false,
+    "hkg_source_hint_disproved_by_mainland": false,
+    "priority_edge_region": true,
+    "priority_focus_region": true,
+    "china_probe_success_progress": 4,
+    "china_probe_remaining_successes": 0,
+    "priority_continue_verification": false,
+    "china_probe_selected_this_run": true,
+    "china_probe_carrier_selected_this_run": "CM",
+    "china_probe_selection_reason": "focus_region",
+    "china_evidence_age_hours": 0.0,
+    "china_evidence_freshness": "fresh_0_48h",
+    "china_edge_region": "美国-LAX",
+    "china_probe": {
+      "colo_counts": {
+        "SJC": 2,
+        "SIN": 3,
+        "LAX": 5
+      },
+      "edge_region": "美国-LAX",
+      "tested_isps": 3,
+      "success_isps": 3,
+      "qualified_isps": 3,
+      "ct_rtt_ms": 64.0,
+      "cu_rtt_ms": 204.0,
+      "cm_rtt_ms": 212.0,
+      "median_rtt_ms": 204.0,
+      "carrier_qualified": {
+        "CT": true,
+        "CU": true,
+        "CM": true
+      }
+    },
+    "china_tested_isps": 3,
+    "china_success_isps": 3,
+    "china_qualified_isps": 3,
+    "china_carrier_qualified": {
+      "CT": true,
+      "CU": true,
+      "CM": true
+    },
+    "china_three_carrier_qualified": true,
+    "china_mobile_unicom_qualified": true,
+    "china_qualified": true,
+    "china_ct_rtt_ms": 64.0,
+    "china_cu_rtt_ms": 204.0,
+    "china_cm_rtt_ms": 212.0,
+    "china_median_rtt_ms": 204.0
+  },
+  {
     "ip": "2606:4700:3014:7ce:b62c:ac91:9eb4:cc05",
     "version": 6,
     "port": 443,
@@ -1068,7 +1263,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 17.0,
+    "china_evidence_age_hours": 17.3,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -1130,10 +1325,10 @@
     "china_probe_success_progress": 4,
     "china_probe_remaining_successes": 0,
     "priority_continue_verification": false,
-    "china_probe_selected_this_run": false,
-    "china_probe_carrier_selected_this_run": "",
-    "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 1.1,
+    "china_probe_selected_this_run": true,
+    "china_probe_carrier_selected_this_run": "CU",
+    "china_probe_selection_reason": "local_benchmark",
+    "china_evidence_age_hours": 1.4,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "",
     "china_probe": {
@@ -1194,10 +1389,10 @@
     "china_probe_success_progress": 4,
     "china_probe_remaining_successes": 0,
     "priority_continue_verification": false,
-    "china_probe_selected_this_run": true,
-    "china_probe_carrier_selected_this_run": "CU",
-    "china_probe_selection_reason": "focus_region",
-    "china_evidence_age_hours": 0.0,
+    "china_probe_selected_this_run": false,
+    "china_probe_carrier_selected_this_run": "",
+    "china_probe_selection_reason": "",
+    "china_evidence_age_hours": 0.3,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -1259,10 +1454,10 @@
     "china_probe_success_progress": 4,
     "china_probe_remaining_successes": 0,
     "priority_continue_verification": false,
-    "china_probe_selected_this_run": false,
-    "china_probe_carrier_selected_this_run": "",
-    "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 1.3,
+    "china_probe_selected_this_run": true,
+    "china_probe_carrier_selected_this_run": "CU",
+    "china_probe_selection_reason": "local_benchmark",
+    "china_evidence_age_hours": 1.6,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "",
     "china_probe": {
@@ -1327,7 +1522,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 0.5,
+    "china_evidence_age_hours": 0.8,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "",
     "china_probe": {
@@ -1392,7 +1587,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 0.9,
+    "china_evidence_age_hours": 1.2,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "",
     "china_probe": {
@@ -1457,7 +1652,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 0.9,
+    "china_evidence_age_hours": 1.2,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "",
     "china_probe": {
@@ -1519,10 +1714,10 @@
     "china_probe_success_progress": 4,
     "china_probe_remaining_successes": 0,
     "priority_continue_verification": false,
-    "china_probe_selected_this_run": true,
-    "china_probe_carrier_selected_this_run": "CM",
-    "china_probe_selection_reason": "local_benchmark",
-    "china_evidence_age_hours": 0.0,
+    "china_probe_selected_this_run": false,
+    "china_probe_carrier_selected_this_run": "",
+    "china_probe_selection_reason": "",
+    "china_evidence_age_hours": 0.3,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "",
     "china_probe": {
@@ -1584,10 +1779,10 @@
     "china_probe_success_progress": 4,
     "china_probe_remaining_successes": 0,
     "priority_continue_verification": false,
-    "china_probe_selected_this_run": true,
-    "china_probe_carrier_selected_this_run": "CM",
-    "china_probe_selection_reason": "local_benchmark",
-    "china_evidence_age_hours": 0.0,
+    "china_probe_selected_this_run": false,
+    "china_probe_carrier_selected_this_run": "",
+    "china_probe_selection_reason": "",
+    "china_evidence_age_hours": 0.3,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "",
     "china_probe": {
@@ -1652,7 +1847,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 1.1,
+    "china_evidence_age_hours": 1.4,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "",
     "china_probe": {
@@ -1692,6 +1887,69 @@
     "china_median_rtt_ms": 262.0
   },
   {
+    "ip": "2606:4700:310c:9706:441d:cf88:f74b:ade1",
+    "version": 6,
+    "port": 443,
+    "source": [
+      "previously_qualified",
+      "local-benchmark-prefix-sample"
+    ],
+    "source_carriers": [],
+    "source_colos": [],
+    "country_code": "CA",
+    "city": "Montreal",
+    "region_zh": "加拿大-蒙特利尔",
+    "quality_status": "domestic_mobile_unicom_verified",
+    "priority_history": true,
+    "priority_local_benchmark": true,
+    "priority_hkg_prefix_sample": false,
+    "hkg_source_hint_disproved_by_mainland": false,
+    "priority_edge_region": true,
+    "priority_focus_region": true,
+    "china_probe_success_progress": 4,
+    "china_probe_remaining_successes": 0,
+    "priority_continue_verification": false,
+    "china_probe_selected_this_run": true,
+    "china_probe_carrier_selected_this_run": "CT",
+    "china_probe_selection_reason": "local_benchmark",
+    "china_evidence_age_hours": 0.0,
+    "china_evidence_freshness": "fresh_0_48h",
+    "china_edge_region": "美国-LAX",
+    "china_probe": {
+      "colo_counts": {
+        "LAX": 5
+      },
+      "edge_region": "美国-LAX",
+      "tested_isps": 3,
+      "success_isps": 3,
+      "qualified_isps": 2,
+      "ct_rtt_ms": 204.0,
+      "cu_rtt_ms": 199.5,
+      "cm_rtt_ms": 207.0,
+      "median_rtt_ms": 204.0,
+      "carrier_qualified": {
+        "CT": false,
+        "CU": true,
+        "CM": true
+      }
+    },
+    "china_tested_isps": 3,
+    "china_success_isps": 3,
+    "china_qualified_isps": 2,
+    "china_carrier_qualified": {
+      "CT": false,
+      "CU": true,
+      "CM": true
+    },
+    "china_three_carrier_qualified": false,
+    "china_mobile_unicom_qualified": true,
+    "china_qualified": true,
+    "china_ct_rtt_ms": 204.0,
+    "china_cu_rtt_ms": 199.5,
+    "china_cm_rtt_ms": 207.0,
+    "china_median_rtt_ms": 204.0
+  },
+  {
     "ip": "2606:4700:0:fd0f:474c:e90d:694e:c886",
     "version": 6,
     "port": 443,
@@ -1716,7 +1974,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 0.5,
+    "china_evidence_age_hours": 0.8,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -1759,12 +2017,9 @@
     "version": 6,
     "port": 443,
     "source": [
-      "CMLiu",
       "previously_qualified"
     ],
-    "source_carriers": [
-      "CM"
-    ],
+    "source_carriers": [],
     "source_colos": [],
     "country_code": "US",
     "city": "Newark",
@@ -1782,7 +2037,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 15.8,
+    "china_evidence_age_hours": 16.1,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "美国-SEA",
     "china_probe": {
@@ -1847,7 +2102,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 1.5,
+    "china_evidence_age_hours": 1.8,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "中国香港-HKG",
     "china_probe": {
@@ -1911,7 +2166,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 1.3,
+    "china_evidence_age_hours": 1.6,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "美国-SJC",
     "china_probe": {
@@ -1975,7 +2230,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 1.1,
+    "china_evidence_age_hours": 1.4,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -2018,6 +2273,7 @@
     "version": 6,
     "port": 443,
     "source": [
+      "previously_qualified",
       "local-benchmark-prefix-sample"
     ],
     "source_carriers": [],
@@ -2026,7 +2282,7 @@
     "city": "Chennai",
     "region_zh": "印度",
     "quality_status": "domestic_mobile_unicom_verified",
-    "priority_history": false,
+    "priority_history": true,
     "priority_local_benchmark": true,
     "priority_hkg_prefix_sample": false,
     "hkg_source_hint_disproved_by_mainland": false,
@@ -2034,11 +2290,11 @@
     "priority_focus_region": false,
     "china_probe_success_progress": 4,
     "china_probe_remaining_successes": 0,
-    "priority_continue_verification": true,
-    "china_probe_selected_this_run": true,
-    "china_probe_carrier_selected_this_run": "CU",
-    "china_probe_selection_reason": "local_benchmark",
-    "china_evidence_age_hours": 0.0,
+    "priority_continue_verification": false,
+    "china_probe_selected_this_run": false,
+    "china_probe_carrier_selected_this_run": "",
+    "china_probe_selection_reason": "",
+    "china_evidence_age_hours": 0.3,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "",
     "china_probe": {
@@ -2101,7 +2357,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 0.5,
+    "china_evidence_age_hours": 0.8,
     "china_evidence_freshness": "fresh_0_48h",
     "china_edge_region": "",
     "china_probe": {
@@ -2163,7 +2419,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 126.2,
+    "china_evidence_age_hours": 126.5,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -2226,7 +2482,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 126.2,
+    "china_evidence_age_hours": 126.5,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "新加坡-SIN",
     "china_probe": {
@@ -2290,7 +2546,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 126.2,
+    "china_evidence_age_hours": 126.5,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -2354,7 +2610,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 136.3,
+    "china_evidence_age_hours": 136.6,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -2418,7 +2674,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 137.1,
+    "china_evidence_age_hours": 137.4,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -2482,7 +2738,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 136.3,
+    "china_evidence_age_hours": 136.6,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -2545,7 +2801,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 136.3,
+    "china_evidence_age_hours": 136.6,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -2609,7 +2865,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 136.3,
+    "china_evidence_age_hours": 136.6,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "新加坡-SIN",
     "china_probe": {
@@ -2673,7 +2929,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 137.1,
+    "china_evidence_age_hours": 137.4,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -2736,7 +2992,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 118.7,
+    "china_evidence_age_hours": 119.0,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -2799,7 +3055,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 118.7,
+    "china_evidence_age_hours": 119.0,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -2862,7 +3118,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 126.2,
+    "china_evidence_age_hours": 126.5,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -2925,7 +3181,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 118.7,
+    "china_evidence_age_hours": 119.0,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -2988,7 +3244,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 126.2,
+    "china_evidence_age_hours": 126.5,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -3052,7 +3308,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 136.3,
+    "china_evidence_age_hours": 136.6,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -3116,7 +3372,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 136.3,
+    "china_evidence_age_hours": 136.6,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -3179,7 +3435,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 136.2,
+    "china_evidence_age_hours": 136.5,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -3243,7 +3499,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 137.1,
+    "china_evidence_age_hours": 137.4,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -3306,7 +3562,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 126.2,
+    "china_evidence_age_hours": 126.5,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -3369,7 +3625,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 136.3,
+    "china_evidence_age_hours": 136.6,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -3433,7 +3689,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 118.7,
+    "china_evidence_age_hours": 119.0,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -3472,70 +3728,6 @@
     "china_median_rtt_ms": 186.5
   },
   {
-    "ip": "2606:4700:310c:9706:2a5b:3cbb:8f9d:924a",
-    "version": 6,
-    "port": 443,
-    "source": [
-      "previously_qualified",
-      "local-benchmark-prefix-sample"
-    ],
-    "source_carriers": [],
-    "source_colos": [],
-    "country_code": "CA",
-    "city": "Montreal",
-    "region_zh": "加拿大-蒙特利尔",
-    "quality_status": "domestic_three_carrier_verified",
-    "priority_history": true,
-    "priority_local_benchmark": true,
-    "priority_hkg_prefix_sample": false,
-    "hkg_source_hint_disproved_by_mainland": false,
-    "priority_edge_region": true,
-    "priority_focus_region": true,
-    "china_probe_success_progress": 4,
-    "china_probe_remaining_successes": 0,
-    "priority_continue_verification": false,
-    "china_probe_selected_this_run": true,
-    "china_probe_carrier_selected_this_run": "CU",
-    "china_probe_selection_reason": "local_benchmark",
-    "china_evidence_age_hours": 99.2,
-    "china_evidence_freshness": "aging_48_168h",
-    "china_edge_region": "美国-LAX",
-    "china_probe": {
-      "colo_counts": {
-        "LAX": 6,
-        "SJC": 2
-      },
-      "edge_region": "美国-LAX",
-      "tested_isps": 3,
-      "success_isps": 3,
-      "qualified_isps": 3,
-      "ct_rtt_ms": 182.5,
-      "cu_rtt_ms": 188.0,
-      "cm_rtt_ms": 222.0,
-      "median_rtt_ms": 188.0,
-      "carrier_qualified": {
-        "CT": true,
-        "CU": true,
-        "CM": true
-      }
-    },
-    "china_tested_isps": 3,
-    "china_success_isps": 3,
-    "china_qualified_isps": 3,
-    "china_carrier_qualified": {
-      "CT": true,
-      "CU": true,
-      "CM": true
-    },
-    "china_three_carrier_qualified": true,
-    "china_mobile_unicom_qualified": true,
-    "china_qualified": true,
-    "china_ct_rtt_ms": 182.5,
-    "china_cu_rtt_ms": 188.0,
-    "china_cm_rtt_ms": 222.0,
-    "china_median_rtt_ms": 188.0
-  },
-  {
     "ip": "2606:4700:3036:0:a36a:4a23:4a60:9f3f",
     "version": 6,
     "port": 443,
@@ -3560,7 +3752,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 120.7,
+    "china_evidence_age_hours": 121.0,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-SEA",
     "china_probe": {
@@ -3624,7 +3816,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 118.7,
+    "china_evidence_age_hours": 119.0,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -3687,7 +3879,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 137.1,
+    "china_evidence_age_hours": 137.4,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -3750,7 +3942,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 137.1,
+    "china_evidence_age_hours": 137.4,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "新加坡-SIN",
     "china_probe": {
@@ -3814,7 +4006,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 137.1,
+    "china_evidence_age_hours": 137.4,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -3877,7 +4069,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 136.3,
+    "china_evidence_age_hours": 136.6,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -3940,7 +4132,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 139.4,
+    "china_evidence_age_hours": 139.7,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -4010,7 +4202,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 88.4,
+    "china_evidence_age_hours": 88.7,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -4049,70 +4241,6 @@
     "china_median_rtt_ms": 196.0
   },
   {
-    "ip": "2606:4700:4400::d09c:1f7a",
-    "version": 6,
-    "port": 443,
-    "source": [
-      "previously_qualified"
-    ],
-    "source_carriers": [],
-    "source_colos": [],
-    "country_code": "CA",
-    "city": "Montreal",
-    "region_zh": "加拿大-蒙特利尔",
-    "quality_status": "domestic_three_carrier_verified",
-    "priority_history": true,
-    "priority_local_benchmark": false,
-    "priority_hkg_prefix_sample": false,
-    "hkg_source_hint_disproved_by_mainland": false,
-    "priority_edge_region": true,
-    "priority_focus_region": true,
-    "china_probe_success_progress": 4,
-    "china_probe_remaining_successes": 0,
-    "priority_continue_verification": false,
-    "china_probe_selected_this_run": false,
-    "china_probe_carrier_selected_this_run": "",
-    "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 139.5,
-    "china_evidence_freshness": "aging_48_168h",
-    "china_edge_region": "美国-LAX",
-    "china_probe": {
-      "colo_counts": {
-        "SIN": 3,
-        "LAX": 6,
-        "SJC": 1
-      },
-      "edge_region": "美国-LAX",
-      "tested_isps": 3,
-      "success_isps": 3,
-      "qualified_isps": 3,
-      "ct_rtt_ms": 64.0,
-      "cu_rtt_ms": 204.0,
-      "cm_rtt_ms": 212.0,
-      "median_rtt_ms": 204.0,
-      "carrier_qualified": {
-        "CT": true,
-        "CU": true,
-        "CM": true
-      }
-    },
-    "china_tested_isps": 3,
-    "china_success_isps": 3,
-    "china_qualified_isps": 3,
-    "china_carrier_qualified": {
-      "CT": true,
-      "CU": true,
-      "CM": true
-    },
-    "china_three_carrier_qualified": true,
-    "china_mobile_unicom_qualified": true,
-    "china_qualified": true,
-    "china_ct_rtt_ms": 64.0,
-    "china_cu_rtt_ms": 204.0,
-    "china_cm_rtt_ms": 212.0,
-    "china_median_rtt_ms": 204.0
-  },
-  {
     "ip": "2606:4700:4402::dd3d:af20",
     "version": 6,
     "port": 443,
@@ -4137,7 +4265,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 112.4,
+    "china_evidence_age_hours": 112.7,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -4201,7 +4329,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 139.5,
+    "china_evidence_age_hours": 139.8,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -4244,9 +4372,12 @@
     "version": 6,
     "port": 443,
     "source": [
+      "CMLiu",
       "previously_qualified"
     ],
-    "source_carriers": [],
+    "source_carriers": [
+      "CM"
+    ],
     "source_colos": [],
     "country_code": "US",
     "city": "Newark",
@@ -4264,7 +4395,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 113.4,
+    "china_evidence_age_hours": 113.7,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -4328,7 +4459,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 113.6,
+    "china_evidence_age_hours": 113.9,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -4368,70 +4499,6 @@
     "china_median_rtt_ms": 209.0
   },
   {
-    "ip": "2606:4700:4408::676a:a66a",
-    "version": 6,
-    "port": 443,
-    "source": [
-      "previously_qualified"
-    ],
-    "source_carriers": [],
-    "source_colos": [],
-    "country_code": "CA",
-    "city": "Montreal",
-    "region_zh": "加拿大-蒙特利尔",
-    "quality_status": "domestic_three_carrier_verified",
-    "priority_history": true,
-    "priority_local_benchmark": false,
-    "priority_hkg_prefix_sample": false,
-    "hkg_source_hint_disproved_by_mainland": false,
-    "priority_edge_region": true,
-    "priority_focus_region": true,
-    "china_probe_success_progress": 4,
-    "china_probe_remaining_successes": 0,
-    "priority_continue_verification": false,
-    "china_probe_selected_this_run": true,
-    "china_probe_carrier_selected_this_run": "CU",
-    "china_probe_selection_reason": "focus_region",
-    "china_evidence_age_hours": 139.6,
-    "china_evidence_freshness": "aging_48_168h",
-    "china_edge_region": "新加坡-SIN",
-    "china_probe": {
-      "colo_counts": {
-        "SIN": 2,
-        "LAX": 2,
-        "SJC": 2
-      },
-      "edge_region": "新加坡-SIN",
-      "tested_isps": 3,
-      "success_isps": 3,
-      "qualified_isps": 3,
-      "ct_rtt_ms": 73.0,
-      "cu_rtt_ms": 217.5,
-      "cm_rtt_ms": 213.0,
-      "median_rtt_ms": 213.0,
-      "carrier_qualified": {
-        "CT": true,
-        "CU": true,
-        "CM": true
-      }
-    },
-    "china_tested_isps": 3,
-    "china_success_isps": 3,
-    "china_qualified_isps": 3,
-    "china_carrier_qualified": {
-      "CT": true,
-      "CU": true,
-      "CM": true
-    },
-    "china_three_carrier_qualified": true,
-    "china_mobile_unicom_qualified": true,
-    "china_qualified": true,
-    "china_ct_rtt_ms": 73.0,
-    "china_cu_rtt_ms": 217.5,
-    "china_cm_rtt_ms": 213.0,
-    "china_median_rtt_ms": 213.0
-  },
-  {
     "ip": "2a06:98c1:58:47bd:6f12:9f19:f051:651",
     "version": 6,
     "port": 443,
@@ -4459,7 +4526,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 95.9,
+    "china_evidence_age_hours": 96.2,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -4522,7 +4589,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 139.5,
+    "china_evidence_age_hours": 139.8,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -4589,7 +4656,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 96.2,
+    "china_evidence_age_hours": 96.5,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -4656,7 +4723,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 96.4,
+    "china_evidence_age_hours": 96.7,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -4723,7 +4790,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 94.7,
+    "china_evidence_age_hours": 95.0,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -4787,7 +4854,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 139.4,
+    "china_evidence_age_hours": 139.7,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-SEA",
     "china_probe": {
@@ -4851,7 +4918,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 120.7,
+    "china_evidence_age_hours": 121.0,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-SJC",
     "china_probe": {
@@ -4915,7 +4982,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 120.7,
+    "china_evidence_age_hours": 121.0,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -4979,7 +5046,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 120.7,
+    "china_evidence_age_hours": 121.0,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-SJC",
     "china_probe": {
@@ -5043,7 +5110,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 120.7,
+    "china_evidence_age_hours": 121.0,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -5107,7 +5174,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 120.7,
+    "china_evidence_age_hours": 121.0,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -5170,7 +5237,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 120.7,
+    "china_evidence_age_hours": 121.0,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -5233,7 +5300,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 137.1,
+    "china_evidence_age_hours": 137.4,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -5303,7 +5370,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 88.4,
+    "china_evidence_age_hours": 88.7,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -5365,7 +5432,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 139.4,
+    "china_evidence_age_hours": 139.7,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -5430,7 +5497,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 94.7,
+    "china_evidence_age_hours": 95.0,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -5493,7 +5560,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 93.7,
+    "china_evidence_age_hours": 94.0,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -5556,7 +5623,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 93.7,
+    "china_evidence_age_hours": 94.0,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -5626,7 +5693,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 88.4,
+    "china_evidence_age_hours": 88.7,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -5689,7 +5756,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 94.3,
+    "china_evidence_age_hours": 94.6,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -5728,69 +5795,6 @@
     "china_median_rtt_ms": 202.75
   },
   {
-    "ip": "2606:4700:310c:9706:441d:cf88:f74b:ade1",
-    "version": 6,
-    "port": 443,
-    "source": [
-      "previously_qualified",
-      "local-benchmark-prefix-sample"
-    ],
-    "source_carriers": [],
-    "source_colos": [],
-    "country_code": "CA",
-    "city": "Montreal",
-    "region_zh": "加拿大-蒙特利尔",
-    "quality_status": "domestic_mobile_unicom_verified",
-    "priority_history": true,
-    "priority_local_benchmark": true,
-    "priority_hkg_prefix_sample": false,
-    "hkg_source_hint_disproved_by_mainland": false,
-    "priority_edge_region": true,
-    "priority_focus_region": true,
-    "china_probe_success_progress": 4,
-    "china_probe_remaining_successes": 0,
-    "priority_continue_verification": false,
-    "china_probe_selected_this_run": false,
-    "china_probe_carrier_selected_this_run": "",
-    "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 96.4,
-    "china_evidence_freshness": "aging_48_168h",
-    "china_edge_region": "美国-LAX",
-    "china_probe": {
-      "colo_counts": {
-        "LAX": 4
-      },
-      "edge_region": "美国-LAX",
-      "tested_isps": 2,
-      "success_isps": 2,
-      "qualified_isps": 2,
-      "ct_rtt_ms": null,
-      "cu_rtt_ms": 199.5,
-      "cm_rtt_ms": 207.0,
-      "median_rtt_ms": 203.25,
-      "carrier_qualified": {
-        "CT": false,
-        "CU": true,
-        "CM": true
-      }
-    },
-    "china_tested_isps": 2,
-    "china_success_isps": 2,
-    "china_qualified_isps": 2,
-    "china_carrier_qualified": {
-      "CT": false,
-      "CU": true,
-      "CM": true
-    },
-    "china_three_carrier_qualified": false,
-    "china_mobile_unicom_qualified": true,
-    "china_qualified": true,
-    "china_ct_rtt_ms": null,
-    "china_cu_rtt_ms": 199.5,
-    "china_cm_rtt_ms": 207.0,
-    "china_median_rtt_ms": 203.25
-  },
-  {
     "ip": "2606:4700:310c:9706:1e26:b6a0:ea20:4450",
     "version": 6,
     "port": 443,
@@ -5816,7 +5820,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 75.2,
+    "china_evidence_age_hours": 75.5,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -5880,7 +5884,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 95.9,
+    "china_evidence_age_hours": 96.2,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -5944,7 +5948,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 94.7,
+    "china_evidence_age_hours": 95.0,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -6008,7 +6012,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 94.0,
+    "china_evidence_age_hours": 94.3,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -6072,7 +6076,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 93.7,
+    "china_evidence_age_hours": 94.0,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "",
     "china_probe": {
@@ -6135,7 +6139,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 72.2,
+    "china_evidence_age_hours": 72.5,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "美国-LAX",
     "china_probe": {
@@ -6199,7 +6203,7 @@
     "china_probe_selected_this_run": false,
     "china_probe_carrier_selected_this_run": "",
     "china_probe_selection_reason": "",
-    "china_evidence_age_hours": 95.9,
+    "china_evidence_age_hours": 96.2,
     "china_evidence_freshness": "aging_48_168h",
     "china_edge_region": "",
     "china_probe": {
