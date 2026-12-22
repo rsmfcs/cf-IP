@@ -66,17 +66,24 @@ ISP_LOCATIONS_BY_CARRIER = {
 
 
 def _location_for_attempt(carrier: str, ip: str, attempts: list[dict] | None = None) -> dict:
-    """Rotate each carrier's probe ASN globally across candidates and runs.
+    """Choose probe ASNs without changing the established Mobile rotation.
 
-    Per-IP rotation is ineffective when a scan schedules only one measurement
-    for each IP: every new candidate would repeatedly start at the first ASN.
-    Count the carrier's persisted attempts across the whole pool instead.
+    Unicom needs pool-wide rotation because each scan usually measures a
+    candidate only once; per-IP counting would restart every candidate at the
+    first ASN. Mobile retains its tested per-IP rotation behavior.
     """
     locations = ISP_LOCATIONS_BY_CARRIER.get(carrier) or [ISP_LOCATION_BY_CARRIER[carrier]]
-    prior = sum(
-        1 for row in (attempts or [])
-        if str(row.get("isp") or "") == carrier
-    )
+    if carrier == "CU":
+        prior = sum(
+            1 for row in (attempts or [])
+            if str(row.get("isp") or "") == carrier
+        )
+    else:
+        prior = sum(
+            1 for row in (attempts or [])
+            if str(row.get("ip") or "") == ip
+            and str(row.get("isp") or "") == carrier
+        )
     return locations[prior % len(locations)]
 GLOBALPING_SAFETY_RESERVE_CREDITS = 1  # Leave one credit unused.
 # IPv4 runs first. Reserve at most two IPv6 measurements so low shared quota
