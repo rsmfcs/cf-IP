@@ -1046,3 +1046,34 @@ def test_large_hkg_candidate_pool_expands_hong_kong_probe_share_without_losing_l
         for item in selected if item.get("priority_local_benchmark")
     }
     assert len(selected_local_prefixes) >= 13
+
+def test_unicom_probe_asns_rotate_across_known_networks():
+    from src.china_probe import ISP_LOCATIONS_BY_CARRIER, _location_for_attempt
+    locations = ISP_LOCATIONS_BY_CARRIER["CU"]
+    assert [item["asn"] for item in locations] == [4837, 17621, 17622, 17623, 9929, 4808]
+    attempts = []
+    chosen = []
+    for index in range(len(locations) + 1):
+        chosen.append(_location_for_attempt("CU", "2001:db8::1", attempts)["asn"])
+        attempts.append({"ip": "2001:db8::1", "isp": "CU"})
+    assert chosen == [4837, 17621, 17622, 17623, 9929, 4808, 4837]
+
+
+def test_probe_parser_prefers_stable_globalping_probe_id():
+    from src.china_probe import _parse_probe_result
+    raw = {
+        "probe": {
+            "id": "probe-123", "asn": 4837, "country": "CN",
+            "region": "east", "city": "Shanghai", "latitude": 31.2,
+            "longitude": 121.5,
+        },
+        "result": {
+            "status": "finished", "statusCode": 200,
+            "rawBody": "fl=abc\\ncolo=HKG\\n",
+            "timings": {"tcp": 80, "total": 100},
+        },
+    }
+    parsed = _parse_probe_result(raw)
+    assert parsed["isp"] == "CU"
+    assert parsed["probe_key"] == "id:probe-123|4837"
+
