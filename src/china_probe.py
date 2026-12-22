@@ -48,9 +48,16 @@ ISP_LOCATION_BY_CARRIER = {
 # coverage. AS24400 returned HTTP 422 in production and is excluded until
 # independently validated. This avoids spending quota on unserviceable targets.
 VALIDATED_CM_PROBE_ASNS = (9808, 24445)
+VALIDATED_CU_PROBE_ASNS = (4837, 17621, 17622, 17623, 9929, 4808)
 ISP_LOCATIONS_BY_CARRIER = {
     "CT": [ISP_LOCATION_BY_CARRIER["CT"]],
-    "CU": [ISP_LOCATION_BY_CARRIER["CU"]],
+    # Do not pin every Unicom attempt to AS4837. Globalping coverage varies
+    # by ASN; rotate across known China Unicom networks and classify the
+    # returned probe by its observed ASN, never by the requested ASN.
+    "CU": [
+        {"country": "CN", "asn": asn, "tags": ["eyeball-network"], "limit": 1}
+        for asn in VALIDATED_CU_PROBE_ASNS
+    ],
     "CM": [
         {"country": "CN", "asn": asn, "tags": ["eyeball-network"], "limit": 1}
         for asn in VALIDATED_CM_PROBE_ASNS
@@ -253,6 +260,9 @@ def _parse_probe_result(item: dict) -> dict | None:
     for line in body.splitlines():
         if line.startswith("colo="):
             colo = line.split("=", 1)[1].strip().upper()[:3]
+    probe_id = str(probe.get("id") or probe.get("probeId") or "").strip().lower()
+    fallback_probe_key = "|".join(str(probe.get(key) or "").strip().lower() for key in
+                                  ("country", "region", "city", "state", "latitude", "longitude")) + f"|{asn}"
     return {
         "isp": isp,
         "ok": bool(ok),
@@ -260,8 +270,9 @@ def _parse_probe_result(item: dict) -> dict | None:
         "total_ms": round(float(total_ms), 2) if ok and total_ms is not None else None,
         "colo": colo if ok else "",
         "asn": asn,
-        "probe_key": "|".join(str(probe.get(key) or "").strip().lower() for key in
-                              ("country", "region", "city", "state", "latitude", "longitude")) + f"|{asn}",
+        # Prefer Globalping's stable probe ID. Location-only keys can merge
+        # distinct probes in the same city and undercount independent evidence.
+        "probe_key": f"id:{probe_id}|{asn}" if probe_id else fallback_probe_key,
     }
 
 
