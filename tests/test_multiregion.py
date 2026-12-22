@@ -480,3 +480,22 @@ def test_hkg_targeted_ipv6_slots_preserve_overall_ipv4_ipv6_family_ratio():
                 if "hkg-positive-prefix-sample" in row["sources"]]
     assert len(targeted) == 4
     assert all(row["target_region"] == "HK" for row in targeted)
+
+def test_candidate_pool_expires_after_one_six_hour_discovery_cycle():
+    from datetime import datetime, timezone, timedelta
+    from src.multiregion import candidate_pool_is_fresh, CANDIDATE_POOL_MAX_AGE_SECONDS, POOL_SOURCE_MODEL
+    now = datetime(2026, 12, 22, 12, 0, tzinfo=timezone.utc)
+    pool = {
+        "source_model": POOL_SOURCE_MODEL,
+        "generated_at": (now - timedelta(hours=5, minutes=59)).isoformat(),
+        "candidates": [{"ip": "104.16.1.1"}],
+    }
+    assert CANDIDATE_POOL_MAX_AGE_SECONDS == 6 * 3600
+    assert candidate_pool_is_fresh(pool, now)
+    pool["generated_at"] = (now - timedelta(hours=6, minutes=1)).isoformat()
+    assert not candidate_pool_is_fresh(pool, now)
+    pool["generated_at"] = (now + timedelta(minutes=1)).isoformat()
+    assert not candidate_pool_is_fresh(pool, now)
+    pool["generated_at"] = (now - timedelta(hours=1)).isoformat()
+    pool["source_model"] = "obsolete-model"
+    assert not candidate_pool_is_fresh(pool, now)
