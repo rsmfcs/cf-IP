@@ -4,12 +4,10 @@ on:
   push:
     branches:
       - main
-    # Run a full verification scan after code/config/workflow changes, but do
-    # not retrigger scans when the workflow publishes generated output files.
+    # Code, test, and scanner configuration changes trigger a verification run.
+    # Workflow-file edits do not: the next scheduled run verifies workflow changes
+    # without creating a redundant scan immediately after an existing result.
     paths:
-      - ".github/workflows/update.yml"
-      - ".github/workflows/watchdog.yml"
-      - ".github/workflows/unit-tests.yml"
       - "src/main.py"
       - "src/china_probe.py"
       - "src/ipv6_sources.py"
@@ -17,7 +15,6 @@ on:
       - "src/bgp_discovery.py"
       - "src/benchmark_learning.py"
       - "src/ripe_atlas_tls.py"
-      - ".github/workflows/multiregion.yml"
       - "tests/conftest.py"
       - "tests/test_multiregion.py"
       - "tests/test_bgp_discovery.py"
@@ -29,12 +26,8 @@ on:
       - "tests/test_config.py"
       - "config/**"
       - "requirements.txt"
-  # Regional discovery now runs as the first stage of this workflow.
-  # Keeping a single scheduled/push entry point prevents overlapping scan pipelines.
+  # Regional discovery runs as the first stage of this single scan workflow.
   schedule:
-    # Primary scan: every four hours, staggered from the EPG schedule.
-    # Keep this workflow path in push filters so a workflow-file recovery commit
-    # also verifies that the Actions runner and result publisher are operational.
     - cron: "17 3-23/4 * * *"
   workflow_dispatch:
     inputs:
@@ -57,7 +50,6 @@ concurrency:
 
 jobs:
   scan:
-    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event != 'pull_request') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -74,20 +66,14 @@ jobs:
           TRIGGER_SOURCE: ${{ inputs.source || 'manual' }}
         run: |
           set -euo pipefail
-          # Manual runs always execute. Scheduled and workflow_run-triggered
-          # runs share one 30-minute deduplication window so discovery cannot
-          # immediately launch a second full scan after a scheduled scan.
+          # Manual runs always execute. Scheduled and watchdog runs are deduplicated.
           if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && "${TRIGGER_SOURCE}" != "watchdog" ]]; then
             echo "skip=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          # Refresh main before checking the marker: this workflow_run may
-          # have been queued while an earlier scan was still publishing.
           git fetch origin main --quiet
 
-          # A concurrent formal scan takes precedence over this trigger.
-          # Exclude this run itself from the Actions API result.
           ACTIVE_OTHER="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/update.yml/runs?per_page=30" --jq '[.workflow_runs[] | select((.status == "queued" or .status == "in_progress" or .status == "waiting" or .status == "requested") and (.id != (env.GITHUB_RUN_ID | tonumber)))] | length')"
           if (( ACTIVE_OTHER > 0 )); then
             echo "skip=true" >> "$GITHUB_OUTPUT"
@@ -95,9 +81,6 @@ jobs:
             exit 0
           fi
 
-          # Deduplicate against the last *completed formal scan*, not the
-          # summary file's commit time (which can change independently).
-          # Read the latest remote marker rather than the triggering event SHA.
           LAST_SCAN=""
           if git cat-file -e origin/main:output/scan-state.json 2>/dev/null; then
             git show origin/main:output/scan-state.json > /tmp/scan-state.json
@@ -181,14 +164,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          # The IPv6 files may not exist when HostMonit is unavailable; stage generated changes safely.
           git add -A
           if git diff --cached --quiet; then
             echo "No result changes to commit."
             exit 0
           fi
 
-          # Back up only generated result files before syncing with the latest main.
           git diff --cached --name-only -z > /tmp/result-files.list
           tar --null --files-from=/tmp/result-files.list -czf /tmp/ipv4-results.tar.gz
           TARGET_BRANCH="${GITHUB_REF_NAME}"
@@ -225,13 +206,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-
           RUNS_JSON="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/workflows/update.yml/runs?per_page=100" | jq -s '[.[].workflow_runs[]]')"
-
-          # Keep the twenty newest completed runs (successes and failures).
-          # Never delete queued or in-progress runs.
           RUN_IDS="$(jq -r '[.[] | select(.status == "completed")] | sort_by(.created_at) | reverse | .[20:][] | .id' <<< "${RUNS_JSON}")"
-
           while IFS= read -r run_id; do
             [[ -z "${run_id}" ]] && continue
             echo "Deleting completed workflow run outside the latest twenty: ${run_id}"
