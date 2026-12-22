@@ -376,7 +376,9 @@ def collect_ipv6_candidates(
             or "independent-multiregion-hkg" in sources
             or "hkg-positive-prefix-sample" in sources
         )
-        qualified = bool(item.get("china_mobile_unicom_qualified", item.get("china_qualified")))
+        # Previously qualified means China Mobile passed, because CM is the
+        # primary subscription carrier. CU-only and dual status stay separate.
+        qualified = bool(item.get("china_cm_qualified", item.get("china_qualified")))
         if not qualified and not has_hkg_history:
             continue
         # Preserve provenance as scheduling metadata only. These records still
@@ -384,7 +386,7 @@ def collect_ipv6_candidates(
         candidates.append({
             "ip": ip,
             "source": "previously_qualified" if qualified else "previously_seen_hkg_candidate",
-            "source_carrier": "",
+            "source_carrier": "CM" if qualified else "",
             "source_colos": source_colos,
             "regional_sources": [
                 value for value in sources

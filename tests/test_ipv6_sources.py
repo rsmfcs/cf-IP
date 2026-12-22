@@ -132,8 +132,9 @@ def test_collect_ipv6_sources_are_isolated_and_previous_qualified_is_priority(mo
     candidates, metadata = ipv6_sources.collect_ipv6_candidates(
         [{"ip": "2606:4700::5", "source": "CM", "node": "CN"}],
         [
-            {"ip": "2606:4700::6", "china_mobile_unicom_qualified": True},
-            {"ip": "2606:4700::7", "china_mobile_unicom_qualified": False},
+            {"ip": "2606:4700::6", "china_cm_qualified": True, "china_mobile_unicom_qualified": False},
+            {"ip": "2606:4700::7", "china_cm_qualified": False, "china_mobile_unicom_qualified": False},
+
         ],
     )
     assert metadata["source_counts"].get("4ce") == 1, metadata
@@ -144,6 +145,7 @@ def test_collect_ipv6_sources_are_isolated_and_previous_qualified_is_priority(mo
     }.issubset(set(by_ip))
     assert metadata["local_benchmark_candidates_retained"] > 0
     assert by_ip["2606:4700::6"]["source"] == ["previously_qualified"]
+    assert "CM" in by_ip["2606:4700::6"]["source_carriers"]
     assert "WeTest" in metadata["source_errors"]
 
 
