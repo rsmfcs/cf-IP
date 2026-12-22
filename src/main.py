@@ -661,12 +661,14 @@ def write_ipv6_source_outputs(
         payload = "\n".join(lines) + ("\n" if lines else "")
         (output_dir / f"china-{isp.lower()}-ipv6.txt").write_text(payload, encoding="utf-8")
         root_path = ROOT / f"china-{isp.lower()}.txt"
-        ipv4_lines = root_path.read_text(encoding="utf-8").splitlines() if root_path.exists() else []
+        ipv4_path = OUTPUT / "ipv4" / f"china-{isp.lower()}.txt"
+        ipv4_lines = ipv4_path.read_text(encoding="utf-8").splitlines() if ipv4_path.exists() else []
         combined = ipv4_lines + lines
         root_path.write_text("\n".join(combined) + ("\n" if combined else ""), encoding="utf-8")
 
     dual_path = ROOT / "china-cu-cm.txt"
-    dual_ipv4 = dual_path.read_text(encoding="utf-8").splitlines() if dual_path.exists() else []
+    dual_ipv4_path = OUTPUT / "ipv4" / "china-cu-cm.txt"
+    dual_ipv4 = dual_ipv4_path.read_text(encoding="utf-8").splitlines() if dual_ipv4_path.exists() else []
     dual_lines = [subscription_line(item) for item in dual_qualified]
     dual = dual_ipv4 + dual_lines
     dual_payload = "\n".join(dual) + ("\n" if dual else "")

@@ -119,6 +119,9 @@ def test_ipv6_outputs_clear_stale_unverified_addresses_when_empty(tmp_path, monk
     monkeypatch.setattr(main, "OUTPUT", tmp_path / "output")
     (tmp_path / "china-cu-cm.txt").write_text("1.1.1.1:443#美国\n", encoding="utf-8")
     (tmp_path / "china-cm.txt").write_text("1.1.1.1:443#美国\n", encoding="utf-8")
+    (tmp_path / "output" / "ipv4").mkdir(parents=True)
+    (tmp_path / "output" / "ipv4" / "china-cm.txt").write_text("1.1.1.1:443#美国\n", encoding="utf-8")
+    (tmp_path / "output" / "ipv4" / "china-cu-cm.txt").write_text("1.1.1.1:443#美国\n", encoding="utf-8")
     (tmp_path / "all.txt").write_text("1.1.1.1:443#美国\n[2606:4700::old]:443#旧IPv6\n", encoding="utf-8")
 
     main.write_ipv6_source_outputs([], [], {"candidate_count": 0})
@@ -132,6 +135,9 @@ def test_ipv6_outputs_publish_only_carrier_qualified_ips(tmp_path, monkeypatch):
     monkeypatch.setattr(main, "OUTPUT", tmp_path / "output")
     (tmp_path / "china-cu-cm.txt").write_text("1.1.1.1:443#美国\n", encoding="utf-8")
     (tmp_path / "china-cm.txt").write_text("2.2.2.2:443#美国\n", encoding="utf-8")
+    (tmp_path / "output" / "ipv4").mkdir(parents=True)
+    (tmp_path / "output" / "ipv4" / "china-cm.txt").write_text("2.2.2.2:443#美国\n", encoding="utf-8")
+    (tmp_path / "output" / "ipv4" / "china-cu-cm.txt").write_text("1.1.1.1:443#美国\n", encoding="utf-8")
     candidates = [
         {"ip": "2606:4700:4700::1111", "port": 443, "country_code": "US", "city": "Los Angeles"}
     ]
@@ -197,6 +203,9 @@ def test_ipv6_outputs_never_publish_partially_qualified_ip(tmp_path, monkeypatch
     monkeypatch.setattr(main, "OUTPUT", tmp_path / "output")
     (tmp_path / "china-cu-cm.txt").write_text("1.1.1.1:443#美国\n", encoding="utf-8")
     (tmp_path / "china-cm.txt").write_text("1.1.1.1:443#美国\n", encoding="utf-8")
+    (tmp_path / "output" / "ipv4").mkdir(parents=True)
+    (tmp_path / "output" / "ipv4" / "china-cm.txt").write_text("1.1.1.1:443#美国\n", encoding="utf-8")
+    (tmp_path / "output" / "ipv4" / "china-cu-cm.txt").write_text("1.1.1.1:443#美国\n", encoding="utf-8")
     candidate = {
         "ip": "2606:4700:4700::2222", "port": 443,
         "country_code": "US", "city": "Los Angeles",
