@@ -1066,11 +1066,21 @@ def probe_and_rank(
                 if carrier:
                     counts_for_carrier = carrier_colo_counts.setdefault(carrier, {})
                     counts_for_carrier[colo] = counts_for_carrier.get(colo, 0) + 1
-        edge_region = _edge_region_from_colos(colo_counts)
+        hkg_dual_carrier_verified = all(
+            int((carrier_colo_counts.get(isp) or {}).get("HKG") or 0) >= MIN_PROBES_PER_ISP
+            for isp in REQUIRED_SUBSCRIPTION_CARRIERS
+        )
+        # Do not let aggregate HKG observations from one carrier label the
+        # address as Hong Kong when the other carrier reaches a different POP.
+        label_colo_counts = dict(colo_counts)
+        if not hkg_dual_carrier_verified:
+            label_colo_counts.pop("HKG", None)
+        edge_region = _edge_region_from_colos(label_colo_counts)
         item["china_edge_region"] = edge_region
         item["china_probe"] = {
             "colo_counts": colo_counts,
             "carrier_colo_counts": carrier_colo_counts,
+            "hkg_dual_carrier_verified": hkg_dual_carrier_verified,
             "edge_region": edge_region,
             "tested_isps": tested_isps,
             "success_isps": success_isps,
