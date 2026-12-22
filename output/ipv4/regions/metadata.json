@@ -1,15 +1,26 @@
 {
   "ip_version": 4,
-  "qualification": "China Mobile + China Unicom",
+  "qualification": "China Mobile + China Unicom connectivity",
   "region_evidence": "Cloudflare colo observed by distinct mainland probes",
   "minimum_distinct_probe_observations_per_region": 2,
+  "hkg_minimum_distinct_probe_observations_per_carrier": 2,
+  "hkg_label_scope": "hk.txt is the union of per-carrier HKG evidence; suffix identifies CM, CU, or CM+CU",
+  "hkg_files": {
+    "union": "hk.txt",
+    "mobile": "hk-cm.txt",
+    "unicom": "hk-cu.txt",
+    "dual_carrier_hkg": "hk-dual.txt"
+  },
   "multi_region_membership": true,
   "counts": {
-    "hk": 1,
+    "hk": 86,
     "tw": 0,
     "jp": 1,
     "kr": 0,
     "sg": 67,
-    "us": 221
+    "us": 221,
+    "hk_cm": 74,
+    "hk_cu": 13,
+    "hk_dual": 1
   }
 }
