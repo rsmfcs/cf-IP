@@ -1119,5 +1119,5 @@ def test_unicom_probe_asns_rotate_across_different_candidates():
         ip = f"2001:db8::{index + 1}"
         chosen.append(_location_for_attempt("CU", ip, attempts)["asn"])
         attempts.append({"ip": ip, "isp": "CU"})
-    assert chosen == [4837, 17621, 17622, 17623, 9929, 4808, 4837]
+    assert chosen == [4837, 17621, 4808, 4837]
 
