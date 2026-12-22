@@ -1430,11 +1430,14 @@ def write_region_subscriptions(
     write_items("hk-cm.txt", hkg_cm)
     write_items("hk-cu.txt", hkg_cu)
     write_items("hk-dual.txt", hkg_dual)
-    counts.update({
+    # Keep the historical return shape stable for callers/tests. Extended
+    # HKG carrier counts live in metadata so older consumers remain compatible.
+    metadata_counts = {
+        **counts,
         "hk_cm": len(hkg_cm),
         "hk_cu": len(hkg_cu),
         "hk_dual": len(hkg_dual),
-    })
+    }
 
     write_json(region_dir / "metadata.json", {
         "ip_version": version,
@@ -1450,7 +1453,7 @@ def write_region_subscriptions(
             "dual_carrier_hkg": "hk-dual.txt",
         },
         "multi_region_membership": True,
-        "counts": counts,
+        "counts": metadata_counts,
     })
     return counts
 

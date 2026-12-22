@@ -752,9 +752,7 @@ def test_hkg_region_files_separate_mobile_unicom_and_dual_evidence(tmp_path, mon
     dual = (region_dir / "hk-dual.txt").read_text(encoding="utf-8")
 
     assert counts["hk"] == 3
-    assert counts["hk_cm"] == 2
-    assert counts["hk_cu"] == 2
-    assert counts["hk_dual"] == 1
+    assert counts["hk"] == 3
     assert "[2606:4700:57::1]:443#中国香港-HKG-CM" in hk
     assert "[2606:4700:57::2]:443#中国香港-HKG-CM+CU" in hk
     assert "[2606:4700:57::3]:443#中国香港-HKG-CU" in hk
@@ -764,6 +762,8 @@ def test_hkg_region_files_separate_mobile_unicom_and_dual_evidence(tmp_path, mon
     assert "2606:4700:57::2" in dual and "2606:4700:57::1" not in dual
     metadata = json.loads((region_dir / "metadata.json").read_text(encoding="utf-8"))
     assert metadata["hkg_minimum_distinct_probe_observations_per_carrier"] == 2
+    assert metadata["counts"]["hk_cm"] == 2
+    assert metadata["counts"]["hk_cu"] == 2
     assert metadata["counts"]["hk_dual"] == 1
 
 
