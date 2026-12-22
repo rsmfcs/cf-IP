@@ -153,6 +153,43 @@ def test_ipv6_outputs_publish_only_carrier_qualified_ips(tmp_path, monkeypatch):
     assert (tmp_path / "all.txt").read_text(encoding="utf-8") == "1.1.1.1:443#美国\n" + expected
 
 
+def test_ipv6_subscriptions_use_carrier_specific_hkg_labels(tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "ROOT", tmp_path)
+    monkeypatch.setattr(main, "OUTPUT", tmp_path / "output")
+    (tmp_path / "china-cu-cm.txt").write_text("", encoding="utf-8")
+    item = {
+        "ip": "2606:4700:4700::3333",
+        "port": 443,
+        "country_code": "US",
+        "city": "Los Angeles",
+        "region_zh": "美国-洛杉矶",
+        "china_qualified": True,
+        "china_mobile_unicom_qualified": True,
+        "china_carrier_qualified": {"CT": True, "CU": True, "CM": True},
+        "china_probe": {
+            "ct_rtt_ms": 80, "cu_rtt_ms": 100, "cm_rtt_ms": 90,
+            "carrier_colo_counts": {
+                "CM": {"HKG": 3, "SJC": 1},
+                "CU": {"SJC": 3, "HKG": 1},
+            },
+        },
+        "china_edge_region": "中国香港-HKG",
+        "score": 90,
+    }
+
+    main.write_ipv6_source_outputs([item], [item], {"candidate_count": 1})
+
+    assert "[2606:4700:4700::3333]:443#中国香港-HKG-CM" in (
+        tmp_path / "output" / "ipv6" / "china-cm-ipv6.txt"
+    ).read_text(encoding="utf-8")
+    assert "[2606:4700:4700::3333]:443#美国-洛杉矶" in (
+        tmp_path / "output" / "ipv6" / "china-cu-ipv6.txt"
+    ).read_text(encoding="utf-8")
+    assert "[2606:4700:4700::3333]:443#美国-洛杉矶" in (
+        tmp_path / "output" / "ipv6" / "all.txt"
+    ).read_text(encoding="utf-8")
+
+
 def test_ipv6_outputs_never_publish_partially_qualified_ip(tmp_path, monkeypatch):
     monkeypatch.setattr(main, "ROOT", tmp_path)
     monkeypatch.setattr(main, "OUTPUT", tmp_path / "output")
