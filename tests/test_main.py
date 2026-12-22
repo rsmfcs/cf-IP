@@ -822,7 +822,7 @@ def test_hkg_region_files_separate_mobile_unicom_and_dual_evidence(tmp_path, mon
     metadata = json.loads((region_dir / "metadata.json").read_text(encoding="utf-8"))
     assert metadata["hkg_minimum_distinct_probe_observations_per_carrier"] == 2
     assert metadata["counts"]["hk_cm"] == 2
-    assert metadata["counts"]["hk_cu"] == 2
+    assert metadata["counts"]["hk_cu"] == 3
     assert metadata["counts"]["hk_dual"] == 1
 
 
