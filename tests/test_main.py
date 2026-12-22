@@ -761,7 +761,7 @@ def test_hkg_region_label_uses_per_carrier_evidence_without_cross_carrier_borrow
                 "CU": {"HKG": 3, "SJC": 2},
             },
         }}, "hk"
-    ) == "中国香港-HKG-CM+CU"
+    ) == "中国香港-HKG-CM"
 
 
 def test_hkg_region_files_separate_mobile_unicom_and_dual_evidence(tmp_path, monkeypatch):
@@ -771,7 +771,7 @@ def test_hkg_region_files_separate_mobile_unicom_and_dual_evidence(tmp_path, mon
     items = [
         {
             "ip": "2606:4700:57::1", "port": 443,
-            "china_mobile_unicom_qualified": True, "china_median_rtt_ms": 80,
+            "china_mobile_unicom_qualified": True, "china_carrier_qualified": {"CM": True, "CU": True}, "china_median_rtt_ms": 80,
             "china_probe": {
                 "colo_counts": {"HKG": 3, "SJC": 7},
                 "carrier_colo_counts": {"CM": {"HKG": 3}, "CU": {"SJC": 7}},
@@ -779,7 +779,7 @@ def test_hkg_region_files_separate_mobile_unicom_and_dual_evidence(tmp_path, mon
         },
         {
             "ip": "2606:4700:57::2", "port": 443,
-            "china_mobile_unicom_qualified": True, "china_median_rtt_ms": 90,
+            "china_mobile_unicom_qualified": True, "china_carrier_qualified": {"CM": True, "CU": True}, "china_median_rtt_ms": 90,
             "china_probe": {
                 "colo_counts": {"HKG": 5, "SJC": 1},
                 "carrier_colo_counts": {"CM": {"HKG": 3}, "CU": {"HKG": 2}},
@@ -787,7 +787,7 @@ def test_hkg_region_files_separate_mobile_unicom_and_dual_evidence(tmp_path, mon
         },
         {
             "ip": "2606:4700:57::3", "port": 443,
-            "china_mobile_unicom_qualified": True, "china_median_rtt_ms": 100,
+            "china_mobile_unicom_qualified": True, "china_carrier_qualified": {"CM": True, "CU": True}, "china_median_rtt_ms": 100,
             "china_probe": {
                 "colo_counts": {"HKG": 2, "LAX": 2},
                 "carrier_colo_counts": {"CM": {"LAX": 2}, "CU": {"HKG": 2}},
@@ -795,7 +795,7 @@ def test_hkg_region_files_separate_mobile_unicom_and_dual_evidence(tmp_path, mon
         },
         {
             "ip": "2606:4700:57::4", "port": 443,
-            "china_mobile_unicom_qualified": False, "china_median_rtt_ms": 50,
+            "china_mobile_unicom_qualified": False, "china_carrier_qualified": {"CM": False, "CU": True}, "china_median_rtt_ms": 50,
             "china_probe": {
                 "colo_counts": {"HKG": 4},
                 "carrier_colo_counts": {"CM": {"HKG": 2}, "CU": {"HKG": 2}},
@@ -810,14 +810,14 @@ def test_hkg_region_files_separate_mobile_unicom_and_dual_evidence(tmp_path, mon
     cu = (region_dir / "hk-cu.txt").read_text(encoding="utf-8")
     dual = (region_dir / "hk-dual.txt").read_text(encoding="utf-8")
 
-    assert counts["hk"] == 3
-    assert counts["hk"] == 3
+    assert counts["hk"] == 2
     assert "[2606:4700:57::1]:443#中国香港-HKG-CM" in hk
-    assert "[2606:4700:57::2]:443#中国香港-HKG-CM+CU" in hk
-    assert "[2606:4700:57::3]:443#中国香港-HKG-CU" in hk
+    assert "[2606:4700:57::2]:443#中国香港-HKG-CM" in hk
+    assert "2606:4700:57::3" not in hk
     assert "2606:4700:57::4" not in hk
     assert "2606:4700:57::1" in cm and "2606:4700:57::3" not in cm
     assert "2606:4700:57::3" in cu and "2606:4700:57::1" not in cu
+    assert "2606:4700:57::4" in cu
     assert "2606:4700:57::2" in dual and "2606:4700:57::1" not in dual
     metadata = json.loads((region_dir / "metadata.json").read_text(encoding="utf-8"))
     assert metadata["hkg_minimum_distinct_probe_observations_per_carrier"] == 2

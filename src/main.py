@@ -2198,7 +2198,7 @@ def main() -> None:
                     )
                 },
             },
-            "note": "IPv6 uses up to 30 Globalping measurements per run when quota permits. With at least six eligible HKG candidates and a budget of at least 20, the selector targets a 60% local-benchmark share, reserves up to eight HKG-first regional probes, and keeps two broad-exploration slots; otherwise it retains the 75% local target. At least one probe from each of the 13 local /64s is preserved when budget allows. HKG is an edge hint only: every address still requires independent mainland CU+CM verification, and no source hint can bypass that gate.",
+            "note": "IPv6 uses up to 30 Globalping measurements per run when quota permits. Local benchmark prefixes are China Mobile-origin evidence and receive first priority. HKG is an edge hint only: every address must pass the independent China Mobile mainland verification gate to enter the primary subscription; China Unicom is verified separately and is required only for the dual-carrier subscription.",
         }
 
     write_json(OUTPUT / "summary.json", summary)

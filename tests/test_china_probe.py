@@ -187,8 +187,8 @@ def test_hkg_candidate_continues_probing_carrier_without_hkg_evidence():
 def test_next_carrier_probe_balances_mobile_and_unicom_before_telecom_bonus():
     from src.china_probe import _next_carrier_to_probe
 
-    # Fresh candidates alternate required carriers across a run.
-    assert _next_carrier_to_probe("198.51.100.1", []) == "CU"
+    # Fresh candidates start with the repository primary carrier, CM.
+    assert _next_carrier_to_probe("198.51.100.1", []) == "CM"
     assert _next_carrier_to_probe(
         "198.51.100.2", [], run_counts={"CU": 1}
     ) == "CM"
@@ -555,7 +555,7 @@ def test_region_subscriptions_require_qualified_mainland_observed_edge(tmp_path,
         "hk": 1, "tw": 0, "jp": 0, "kr": 0, "sg": 0, "us": 1,
     }
     assert (tmp_path / "output/ipv4/regions/hk.txt").read_text(encoding="utf-8") == (
-        "198.51.100.1:443#中国香港-HKG-CM+CU\n"
+        "198.51.100.1:443#中国香港-HKG-CM\n"
     )
     assert (tmp_path / "output/ipv4/regions/tw.txt").read_text(encoding="utf-8") == ""
     assert (tmp_path / "output/ipv4/regions/kr.txt").read_text(encoding="utf-8") == ""
@@ -794,7 +794,7 @@ def test_carrier_probe_allocation_balances_fresh_ips_across_mobile_and_unicom():
         selected.append(carrier)
         run_counts[carrier] = run_counts.get(carrier, 0) + 1
 
-    assert selected == ["CU", "CM", "CU", "CM", "CU", "CM"]
+    assert selected == ["CM", "CM", "CM", "CM", "CM", "CM"]
 
 
 def test_carrier_probe_allocation_switches_after_failed_attempt():
