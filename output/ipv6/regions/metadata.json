@@ -1,12 +1,13 @@
 {
   "ip_version": 6,
-  "qualification": "China Mobile + China Unicom connectivity",
+  "qualification": "general region files require CM; hk-cu requires CU; hk-dual requires both",
+  "primary_subscription_carrier": "CM",
   "region_evidence": "Cloudflare colo observed by distinct mainland probes",
   "minimum_distinct_probe_observations_per_region": 2,
   "hkg_minimum_distinct_probe_observations_per_carrier": 2,
-  "hkg_label_scope": "hk.txt is the union of per-carrier HKG evidence; suffix identifies CM, CU, or CM+CU",
+  "hkg_label_scope": "hk.txt and hk-cm.txt contain CM-qualified HKG nodes; hk-cu is CU-qualified; hk-dual requires both carriers",
   "hkg_files": {
-    "union": "hk.txt",
+    "mobile_primary": "hk.txt",
     "mobile": "hk-cm.txt",
     "unicom": "hk-cu.txt",
     "dual_carrier_hkg": "hk-dual.txt"
@@ -15,10 +16,10 @@
   "counts": {
     "hk": 4,
     "tw": 0,
-    "jp": 2,
+    "jp": 0,
     "kr": 0,
-    "sg": 4,
-    "us": 23,
+    "sg": 0,
+    "us": 15,
     "hk_cm": 4,
     "hk_cu": 0,
     "hk_dual": 0
