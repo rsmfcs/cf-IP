@@ -674,13 +674,13 @@ def test_local_benchmark_share_scales_up_with_a_larger_probe_budget():
         local + focus + broad, {},
         datetime.min.replace(tzinfo=timezone.utc), 30
     )
-    assert len(selected) == 24
-    # At a 24-slot budget, the local quota is capped at 75% of the
-    # available slots after the two-slot non-local floor: 18 local targets.
-    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 18
+    assert len(selected) == 30
+    # A 30-slot budget retains a broad exploration lane while giving
+    # locally measured neighborhoods the largest share.
+    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 20
     assert sum(bool(item.get("priority_focus_region")) for item in selected) == 4
     assert sum(not item.get("priority_local_benchmark") and not item.get("priority_focus_region")
-               for item in selected) == 2
+               for item in selected) == 6
 
 
 
@@ -916,9 +916,9 @@ def test_hkg_positive_prefix_samples_lead_generic_hkg_candidates_in_expanded_lan
     )
 
     assert len(selected) == 24
-    # A 30-slot budget keeps local-prefix coverage, expands HKG-first
-    # validation to eight candidates, and retains broad exploration.
-    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 18
+    # The 24-slot test budget keeps local-prefix coverage and expands
+    # HKG-first validation to eight candidates.
+    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 16
     assert sum(bool(item.get("priority_focus_region")) for item in selected) == 8
     assert sum(bool(item.get("priority_hkg_prefix_sample")) for item in selected) == 8
 
@@ -959,12 +959,12 @@ def test_hkg_partial_verification_is_prioritized_over_fresh_learned_prefixes():
         if item.get("priority_focus_region") and "HKG" in (item.get("source_colos") or [])
     ]
 
-    # The six HKG slots must first complete existing candidates, then admit
-    # fresh learned-prefix samples; new candidates must not starve verification.
-    assert len(selected_hkg) == 6
+    # The expanded eight-slot HKG lane must first complete existing
+    # candidates, then admit fresh learned-prefix samples.
+    assert len(selected_hkg) == 8
     assert all(item in selected_hkg for item in partially_verified)
     assert sum(bool(item.get("priority_continue_verification")) for item in selected_hkg) == 3
-    assert sum(bool(item.get("priority_hkg_prefix_sample")) for item in selected_hkg) == 3
+    assert sum(bool(item.get("priority_hkg_prefix_sample")) for item in selected_hkg) == 5
 
 
 def test_hkg_probe_selection_excludes_mainland_disproved_hints_and_keeps_learned_prefixes_first():
