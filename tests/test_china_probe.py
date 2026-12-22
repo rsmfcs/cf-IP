@@ -1149,3 +1149,33 @@ def test_unicom_probe_asns_rotate_across_different_candidates():
         attempts.append({"ip": ip, "isp": "CU"})
     assert chosen == [4837, 17621, 4808, 4837]
 
+
+
+
+def test_hkg_unicom_first_attempt_uses_confirmed_nanning_probe_then_nationwide_rotation():
+    from src.china_probe import (
+        HKG_CU_TARGETED_LOCATION, _location_for_attempt,
+    )
+
+    first = _location_for_attempt("CU", "2606:4700::1", [], target_colo="HKG")
+    assert first == HKG_CU_TARGETED_LOCATION
+    assert first["city"] == "Nanning"
+    assert first["asn"] == 4837
+
+    attempts = [{
+        "ip": "2606:4700::1", "isp": "CU", "target_colo": "HKG",
+        "requested_location": "CN/Nanning/AS4837",
+    }]
+    second = _location_for_attempt(
+        "CU", "2606:4700::1", attempts, target_colo="HKG"
+    )
+    assert second in __import__("src.china_probe", fromlist=["ISP_LOCATIONS_BY_CARRIER"]).ISP_LOCATIONS_BY_CARRIER["CU"]
+    assert second != HKG_CU_TARGETED_LOCATION
+
+
+def test_non_hkg_unicom_attempt_keeps_existing_nationwide_rotation():
+    from src.china_probe import ISP_LOCATIONS_BY_CARRIER, _location_for_attempt
+
+    attempts = [{"isp": "CU"}, {"isp": "CU"}]
+    selected = _location_for_attempt("CU", "2606:4700::2", attempts)
+    assert selected == ISP_LOCATIONS_BY_CARRIER["CU"][2]
