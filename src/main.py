@@ -2119,6 +2119,8 @@ def main() -> None:
                 "local_benchmark_minimum_prefix_coverage": 13,
                 "regional_focus_max_slots": 8,
                 "regional_focus_preferred_colos": ["HKG"],
+                "regional_focus_expansion_min_candidates": 6,
+                "regional_focus_expansion_min_budget": 20,
                 "broad_exploration_reserve_slots": 2,
             },
             "probe_selection": {
