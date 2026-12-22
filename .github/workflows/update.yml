@@ -23,13 +23,18 @@ on:
   workflow_dispatch:
     inputs:
       source:
-        description: "Use watchdog only for automatic overdue retries"
+        description: "Trigger source"
         required: false
         default: "manual"
         type: choice
         options:
           - manual
           - watchdog
+      force:
+        description: "Force a scan even when a recent result exists (never bypasses an active scan)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -49,32 +54,32 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Skip duplicate schedule/watchdog scan if a recent result was published
+      - name: Prevent duplicate scans across all triggers
         id: guard
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          TRIGGER_SOURCE: ${{ inputs.source || 'manual' }}
+          FORCE_SCAN: ${{ inputs.force || false }}
         run: |
           set -euo pipefail
-          # Manual runs always execute. Scheduled and watchdog runs are deduplicated.
-          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && "${TRIGGER_SOURCE}" != "watchdog" ]]; then
-            echo "skip=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
+          # Check active runs before considering force: force may bypass the
+          # recent-result window, but must never start alongside another scan.
           git fetch origin main --quiet
 
           ACTIVE_OTHER="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/update.yml/runs?per_page=30" --jq '[.workflow_runs[] | select((.status == "queued" or .status == "in_progress" or .status == "waiting" or .status == "requested") and (.id != (env.GITHUB_RUN_ID | tonumber)))] | length')"
           if (( ACTIVE_OTHER > 0 )); then
             echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "Another formal scan is already queued or running; skipping this duplicate trigger."
+            echo "Another formal scan is already queued or running; this trigger is skipped."
             exit 0
           fi
 
-          # All automatic triggers, including code pushes, share the same
-          # recent-result guard. A code push must not launch a second full scan
-          # immediately after a formal scan has already published fresh results.
+          # All triggers share the recent-result guard. Only an explicit
+          # workflow_dispatch force=true may bypass the 30-minute window.
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && "${FORCE_SCAN}" == "true" ]]; then
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "Explicit force requested; no other scan is active, proceeding."
+            exit 0
+          fi
           LAST_SCAN=""
           if git cat-file -e origin/main:output/scan-state.json 2>/dev/null; then
             git show origin/main:output/scan-state.json > /tmp/scan-state.json
@@ -83,7 +88,7 @@ jobs:
           NOW="$(date +%s)"
           if [[ "$LAST_SCAN" =~ ^[0-9]+$ ]] && (( NOW - LAST_SCAN >= 0 && NOW - LAST_SCAN < 1800 )); then
             echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "A formal scan completed within 30 minutes; skipping this duplicate scheduled/watchdog trigger."
+            echo "A formal scan completed within 30 minutes; skipping this duplicate trigger."
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
             echo "No recent completed formal scan marker or active scan; running the scan."
