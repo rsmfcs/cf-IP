@@ -69,7 +69,9 @@ ISP_LOCATIONS_BY_CARRIER = {
 
 # A real Globalping probe was confirmed in Nanning on China Unicom AS4837.
 # Use it as the first targeted route observation for HKG-hinted candidates;
-# subsequent attempts return to the nationwide Unicom ASN rotation.
+# subsequent attempts return to the nationwide Unicom ASN rotation. City
+# selection is best-effort, so a missing/empty city result remains non-evidence
+# and the normal carrier qualification gate continues to fail closed.
 HKG_CU_TARGETED_LOCATION = {
     "country": "CN", "city": "Nanning", "asn": 4837,
     "tags": ["eyeball-network"], "limit": 1,
