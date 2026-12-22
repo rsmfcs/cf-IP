@@ -1058,13 +1058,15 @@ def test_large_hkg_candidate_pool_expands_hong_kong_probe_share_without_losing_l
 def test_unicom_probe_asns_rotate_across_known_networks():
     from src.china_probe import ISP_LOCATIONS_BY_CARRIER, _location_for_attempt
     locations = ISP_LOCATIONS_BY_CARRIER["CU"]
-    assert [item["asn"] for item in locations] == [4837, 17621, 17622, 17623, 9929, 4808]
+    # Only ASNs with usable Globalping probe coverage belong in the rotation.
+    # Unsupported AS17622/AS17623/AS9929 repeatedly returned HTTP 422 in Actions.
+    assert [item["asn"] for item in locations] == [4837, 17621, 4808]
     attempts = []
     chosen = []
     for index in range(len(locations) + 1):
         chosen.append(_location_for_attempt("CU", "2001:db8::1", attempts)["asn"])
         attempts.append({"ip": "2001:db8::1", "isp": "CU"})
-    assert chosen == [4837, 17621, 17622, 17623, 9929, 4808, 4837]
+    assert chosen == [4837, 17621, 4808, 4837]
 
 
 def test_probe_parser_prefers_stable_globalping_probe_id():
