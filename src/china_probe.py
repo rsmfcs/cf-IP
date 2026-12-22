@@ -90,19 +90,23 @@ def _location_for_attempt(
     """
     rows = attempts or []
     if carrier == "CU" and str(target_colo or "").upper() == "HKG":
-        hkg_attempts = [
+        # HKG route validation is candidate-specific. A previous candidate's
+        # Nanning attempt must never consume this IP's targeted first check.
+        ip_rows = [
             row for row in rows
-            if str(row.get("isp") or "") == "CU"
+            if str(row.get("ip") or "") == str(ip)
+            and str(row.get("isp") or "") == "CU"
             and str(row.get("target_colo") or "").upper() == "HKG"
         ]
-        if not hkg_attempts:
+        if not ip_rows:
             return dict(HKG_CU_TARGETED_LOCATION)
         locations = ISP_LOCATIONS_BY_CARRIER["CU"]
-        # Do not count the targeted Nanning attempt as a nationwide rotation.
+        # After the targeted Nanning check, rotate only this candidate through
+        # the validated nationwide Unicom ASN pool. Failed/empty attempts count
+        # as attempts so one unavailable ASN does not trap the candidate.
         nationwide_prior = sum(
-            1 for row in rows
-            if str(row.get("isp") or "") == "CU"
-            and str(row.get("requested_location") or "") != "CN/Nanning/AS4837"
+            1 for row in ip_rows
+            if str(row.get("requested_location") or "") != "CN/Nanning/AS4837"
         )
         return locations[nationwide_prior % len(locations)]
 
@@ -1004,6 +1008,41 @@ def probe_and_rank(
         history["cursor"] = cursor + len(targets)
         selected_focus_count = sum(1 for item in targets if item.get("priority_focus_region"))
         print(f"China probe carrier allocation: {json.dumps(selected_carriers, sort_keys=True)}")
+        # Emit an auditable HKG-specific Unicom report: requested ASN/location
+        # is kept separate from the probe's observed ASN/city and Cloudflare POP.
+        current_hkg_cu_attempts = [
+            row for row in attempts
+            if row.get("at") == now.isoformat(timespec="seconds")
+            and str(row.get("isp") or "") == "CU"
+            and str(row.get("target_colo") or "").upper() == "HKG"
+        ]
+        current_hkg_cu_results = [
+            row for row in fresh
+            if str(row.get("isp") or "") == "CU"
+            and str(row.get("target_colo") or "").upper() == "HKG"
+        ]
+        if current_hkg_cu_attempts:
+            print("HKG Unicom requested attempts: " + json.dumps([
+                {
+                    "ip": row.get("ip"),
+                    "requested_location": row.get("requested_location"),
+                    "status": row.get("status"),
+                    "measurement_id": row.get("measurement_id"),
+                }
+                for row in current_hkg_cu_attempts
+            ], ensure_ascii=False, sort_keys=True))
+            print("HKG Unicom observed routes: " + json.dumps([
+                {
+                    "ip": row.get("ip"),
+                    "requested_location": row.get("requested_location"),
+                    "probe_city": row.get("probe_city"),
+                    "observed_asn": row.get("asn"),
+                    "actual_colo": row.get("colo"),
+                    "ok": row.get("ok"),
+                    "rtt_ms": row.get("rtt_ms"),
+                }
+                for row in current_hkg_cu_results
+            ], ensure_ascii=False, sort_keys=True))
         history["region_cursor"] = (
             region_cursor + max(1, selected_focus_count)
         ) % len(FOCUS_REGION_GROUPS)
