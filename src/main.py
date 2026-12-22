@@ -1326,6 +1326,19 @@ def _region_evidence_label(item: dict[str, Any], region_code: str) -> str:
         # a corroborated colo may appear in its region list even when another
         # region's colo has a higher count.
         if region_code == "hk":
+            # Hong Kong is a dual-carrier regional subscription, not merely a
+            # dual-carrier connectivity subscription. Require two distinct
+            # HKG observations from EACH required carrier; CM->HKG plus
+            # CU->LAX/SJC must never be combined into a Hong Kong label.
+            carrier_counts = probe.get("carrier_colo_counts")
+            if not isinstance(carrier_counts, dict):
+                return ""
+            for carrier in ("CU", "CM"):
+                per_carrier = carrier_counts.get(carrier)
+                if not isinstance(per_carrier, dict):
+                    return ""
+                if int(per_carrier.get("HKG") or 0) < 2:
+                    return ""
             other_region_max = max(
                 (count for colo, count in normalized.items() if colo not in colos),
                 default=0,
@@ -1334,7 +1347,11 @@ def _region_evidence_label(item: dict[str, Any], region_code: str) -> str:
                 return ""
         return f"{label}-{best_colo}"
 
-    # Compatibility for older records predating per-colo counters.
+    # Older records do not carry per-carrier colo evidence. Fail closed for
+    # Hong Kong rather than letting an aggregate legacy label bypass the
+    # carrier-specific regional gate.
+    if region_code == "hk":
+        return ""
     edge_region = str(item.get("china_edge_region") or "")
     return edge_region if edge_region.startswith(label) else ""
 
