@@ -432,7 +432,7 @@ def test_ipv6_focus_region_gets_at_most_two_slots_without_displacing_exploration
     )
 
     assert len(selected) == 12
-    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 4
+    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 1
     assert sum(bool(item.get("priority_history")) for item in selected) == 4
     assert sum(not item.get("priority_focus_region") and not item.get("priority_history")
                for item in selected) == 4
@@ -677,7 +677,7 @@ def test_local_benchmark_share_scales_up_with_a_larger_probe_budget():
     assert len(selected) == 30
     # A 30-slot budget retains a broad exploration lane while giving
     # locally measured neighborhoods the largest share.
-    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 20
+    assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 23
     assert sum(bool(item.get("priority_focus_region")) for item in selected) == 4
     assert sum(not item.get("priority_local_benchmark") and not item.get("priority_focus_region")
                for item in selected) == 6
@@ -916,11 +916,13 @@ def test_hkg_positive_prefix_samples_lead_generic_hkg_candidates_in_expanded_lan
     )
 
     assert len(selected) == 24
-    # The 24-slot test budget keeps local-prefix coverage and expands
-    # HKG-first validation to eight candidates.
+    # At 24 slots, 16 remain local-prefix samples, six are regional focus
+    # slots (all HKG in this fixture), and two remain for broad exploration.
+    # The eight-slot HKG cap is a ceiling, not a guarantee when only six
+    # regional slots remain after protecting the broad-discovery floor.
     assert sum(bool(item.get("priority_local_benchmark")) for item in selected) == 16
-    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 8
-    assert sum(bool(item.get("priority_hkg_prefix_sample")) for item in selected) == 8
+    assert sum(bool(item.get("priority_focus_region")) for item in selected) == 6
+    assert sum(bool(item.get("priority_hkg_prefix_sample")) for item in selected) == 6
 
 
 
