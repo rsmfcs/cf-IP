@@ -455,7 +455,8 @@ def collect_ipv6_candidates(
     result.sort(key=lambda row: (
         0 if "local-benchmark-prefix-sample" in row["source"] else
         1 if "previously_qualified" in row["source"] else
-        2 if "independent-multiregion-hkg" in row["source"] else 3,
+        2 if "previously_seen_hkg_candidate" in row["source"] else
+        3 if "independent-multiregion-hkg" in row["source"] else 4,
         row["ip"],
     ))
     result = result[:MAX_IPV6_CANDIDATES]
