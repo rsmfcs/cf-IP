@@ -306,6 +306,9 @@ def test_multiregion_hkg_bridge_preserves_positive_prefix_provenance(tmp_path, m
 
 
 def test_collect_ipv6_candidates_preserves_historical_hkg_candidate_and_colo_hint(monkeypatch):
+    # Model an overflowing pool: 400 local samples plus 120 fresh HKG
+    # discoveries leave room for only 100 more candidates in the 500-row cap.
+    # Historical HKG evidence must survive without displacing local samples.
     def fake_fetch(url, timeout=20):
         if url == ipv6_sources.CLOUDFLARE_IPV6_RANGES_URL:
             return "2606:4700::/32"
@@ -317,6 +320,28 @@ def test_collect_ipv6_candidates_preserves_historical_hkg_candidate_and_colo_hin
 
     monkeypatch.setattr(ipv6_sources, "_fetch_text", fake_fetch)
     monkeypatch.setattr(ipv6_sources, "_fetch_first", lambda urls: (_ for _ in ()).throw(OSError("offline")))
+    monkeypatch.setattr(
+        ipv6_sources,
+        "sample_benchmark_prefixes",
+        lambda networks, budget, seed: [
+            f"2606:4700:1::{index:x}" for index in range(1, budget + 1)
+        ],
+    )
+    fresh_hkg = [
+        {
+            "ip": f"2606:4700:100::{index:x}",
+            "source": "independent-multiregion-hkg",
+            "source_carrier": "",
+            "source_colo": "HKG",
+        }
+        for index in range(1, 121)
+    ]
+    monkeypatch.setattr(
+        ipv6_sources,
+        "load_multiregion_hk_ipv6_candidates",
+        lambda: (fresh_hkg, {"status": "isolated-test", "candidate_count": len(fresh_hkg)}),
+    )
+
     previous = [{
         "ip": "2606:4700:57::1234",
         "china_mobile_unicom_qualified": False,
@@ -325,7 +350,13 @@ def test_collect_ipv6_candidates_preserves_historical_hkg_candidate_and_colo_hin
         "china_probe": {"colo_counts": {"HKG": 1, "SJC": 1}},
     }]
     candidates, _ = ipv6_sources.collect_ipv6_candidates([], previous)
+
     row = next(item for item in candidates if item["ip"] == "2606:4700:57::1234")
     assert "previously_seen_hkg_candidate" in row["source"]
     assert "independent-multiregion-hkg" in row["source"]
     assert "HKG" in row["source_colos"]
+    assert candidates.index(row) == 400
+    assert all(
+        "local-benchmark-prefix-sample" in item["source"]
+        for item in candidates[:400]
+    )
