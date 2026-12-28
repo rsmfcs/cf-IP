@@ -73,7 +73,7 @@ def test_rejects_unknown_or_unterminated_inline_blocks():
 
 
 def test_rejects_external_auth_user_pass_file():
-    profile = SAFE_PROFILE.replace("nobind", "nobind\\nauth-user-pass /tmp/credentials")
+    profile = SAFE_PROFILE.replace("nobind", "nobind" + chr(10) + "auth-user-pass /tmp/credentials")
     with pytest.raises(UnsafeVPNConfig, match="external credential file"):
         validate_vpngate_config(profile, "203.0.113.8")
 
