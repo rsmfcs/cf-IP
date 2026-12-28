@@ -73,7 +73,7 @@ PSM 的公开实现提供了一个有用的筛选流程：从 VPN Gate CSV 按�
 
 本仓库不直接照搬 PSM 的 `hosting=false => home` 规则。该规则过于宽松：未被数据库标记为 hosting，不足以证明是固定家庭宽带。当前本仓库采用更保守的 ASN 归属提示，并始终将 `residential_status` 保持为 `unverified`。后续若加入多数据库交叉验证，也只会产生“高可信 ISP 候选”等级，不会仅凭单一字段认定真家宽。
 
-PSM 的另一个值得借鉴的点是：必须区分“VPNGate 公共中继节点 IP”和“中继隧道实际出口 IP”。本仓库目前只采集公开目录中的中继元数据，没有建立隧道，因此**尚未验证实际出口 IP**，不能把候选 IP 当成已确认的家宽出口地址。
+PSM 的另一个值得借鉴的点是：必须区分“VPNGate 公共中继节点 IP”和“中继隧道实际出口 IP”。本仓库目前只采集 VPN Gate 中继目录元数据和 Nym 公布的 Exit Gateway 主机地址，没有建立 VPN 隧道，因此**尚未验证实际出口 IP**，不能把候选 IP 当成已确认的家宽出口地址。
 
 ### Nym residential 节点
 
@@ -92,7 +92,7 @@ Nym 官方住宅 IP 文档引用了第三方脚本 `get_nym_residential_ip_nodes
 - `/history.json`：历史统计
 - `/openapi.json`：接口描述
 
-该仪表板说明数据以静态文件提供、约每 5 分钟刷新；它是**非官方 interim API**，不由 Nym Technologies 运营，也没有稳定性保证，且计划迁移至 Nym Node Status API。当前页面显示 40 个 residential 节点、覆盖 8 个国家。列表可见多条节点集中在比利时布鲁塞尔、ASN 为 VERIXI SA；也有日本东京、瑞士 Init7、美国 Cogent 等记录。节点名称中带有 JP/US 并不保证其目录国家就是 JP/US，必须以结构化 location 字段为准。
+该仪表板说明数据以静态文件提供、约每 5 分钟刷新；它是**非官方 interim API**，不由 Nym Technologies 运营，也没有稳定性保证，且计划迁移至 Nym Node Status API。该页面 2026-12-27 快照显示 40 个 residential 节点、覆盖 8 个国家。列表可见多条节点集中在比利时布鲁塞尔、ASN 为 VERIXI SA；也有日本东京、瑞士 Init7、美国 Cogent 等记录。节点名称中带有 JP/US 并不保证其目录国家就是 JP/US，必须以结构化 location 字段为准。
 
 Nym 官方明确解释，`location.asn.kind=residential` 是基于 IP 注册组织和 ASN 的网络分类，不证明设备物理上位于家庭。机房内服务器使用 ISP 注册地址，也可能被归为 residential。Nym 还指出，实际出口 IP 可从其网络 API 被公开枚举。因此，这批节点更准确的定义是“被 Nym/IP 情报标记为 residential 的公开 Exit Gateway”，不能直接称为真实家庭宽带。
 
@@ -103,7 +103,7 @@ Nym 官方 Node Status API 的结构和实现已完成审查。当前采集器�
 | 来源 | 是否直接提供 IP | 是否独立于 VPN Gate | 当前处理 |
 |---|---:|---:|---|
 | VPN Gate 官方志愿者目录 | 是，目录中继 IP | 是（基准来源） | 已接入；81 个候选，OpenASN 已交叉分类，仍未验证物理线路 |
-| Nym 官方 dVPN Exit Directory | 是，节点公布的主机 IP | 是 | 已接入；只采集 Nym ISP/residential 分类节点，并用 OpenASN 复核；不等同真实家宽 |
+| Nym 官方 dVPN Exit Directory | 是，节点公布的主机 IP | 是 | 已接入；当前快照 45 个 IP，OpenASN 仅 12 个分类相互印证，31 个冲突；不等同真实家宽 |
 | PSM residential exit | 底层仍是 VPN Gate | 否 | 仅参考筛选和实际出口验证流程 |
 | Mysterium Discovery | 否，仅国家/类型计数 | 是 | 已接入统计审计，不生成 IP 清单 |
 | Nym 第三方 residential.json / Gist | 第三方清单线索 | 是 | 不作为依赖；未执行远程脚本 |
