@@ -41,24 +41,39 @@ def resolve_probe_hosts(hosts: tuple[str, ...] = PROBE_HOSTS) -> dict[str, str]:
     return resolved
 
 
-def build_probe_profile(validated_profile: str, auth_file: str, probe_ips: list[str]) -> str:
-    """Add only local, host-specific probe routes and a private temporary auth-file reference."""
-    lines = []
+def build_probe_profile(validated_profile: str, auth_file: str | None, probe_ips: list[str]) -> str:
+    """Constrain routing and enforce server identity while preserving profile auth requirements."""
+    lines: list[str] = []
+    has_server_eku = False
     for line in validated_profile.splitlines():
         try:
             parts = shlex.split(line, comments=True, posix=True)
         except ValueError as exc:
             raise ValueError("validated profile unexpectedly contains invalid quoting") from exc
-        if parts and parts[0].lower() == "auth-user-pass":
+        if not parts:
+            lines.append(line)
             continue
+        directive = parts[0].lower()
+        if directive == "auth-user-pass":
+            continue
+        if directive == "remote-cert-tls" and parts[1:] == ["server"]:
+            has_server_eku = True
         lines.append(line)
+
+    if not has_server_eku:
+        lines.append("remote-cert-tls server")
+    # VPN Gate relay certificates use this common name; fail closed on a mismatch.
+    lines.append("verify-x509-name opengw.net name")
+
     for address in probe_ips:
         ip = ipaddress.ip_address(address)
         if ip.version != 4 or not ip.is_global:
             raise ValueError("probe route targets must be public IPv4 addresses")
         lines.append(f"route {ip} 255.255.255.255")
-    lines.extend(("route-nopull", "auth-nocache", f"auth-user-pass {auth_file}"))
-    return "\n".join(lines) + "\n"
+    lines.append("route-nopull")
+    if auth_file is not None:
+        lines.extend(("auth-nocache", f"auth-user-pass {auth_file}"))
+    return chr(10).join(lines) + chr(10)
 
 
 def _safe_openvpn_log_tail(path: Path, limit: int = 30) -> str:
@@ -109,6 +124,11 @@ def run_probe(candidate_ip: str, country: str | None = None) -> dict[str, Any]:
     if country:
         selected_ip = select_country_candidate(records, country)
     profile = extract_safe_profile(records, selected_ip)
+    auth_required = any(
+        shlex.split(line, comments=True, posix=True)[:1] == ["auth-user-pass"]
+        for line in profile.splitlines()
+        if line.strip() and not line.lstrip().startswith(("#", ";"))
+    )
     resolved = resolve_probe_hosts()
     default_routes_before = _run(["ip", "-4", "route", "show", "default"])
 
@@ -117,9 +137,12 @@ def run_probe(candidate_ip: str, country: str | None = None) -> dict[str, Any]:
         auth_path = root / "auth.txt"
         config_path = root / "client.ovpn"
         log_path = root / "openvpn.log"
-        auth_path.write_text("vpn\nvpn\n", encoding="ascii")
-        os.chmod(auth_path, 0o600)
-        config = build_probe_profile(profile, str(auth_path), list(resolved.values()))
+        auth_file: str | None = None
+        if auth_required:
+            auth_path.write_text("vpn\nvpn\n", encoding="ascii")
+            os.chmod(auth_path, 0o600)
+            auth_file = str(auth_path)
+        config = build_probe_profile(profile, auth_file, list(resolved.values()))
         config_path.write_text(config, encoding="utf-8")
         os.chmod(config_path, 0o600)
 
@@ -168,6 +191,7 @@ def run_probe(candidate_ip: str, country: str | None = None) -> dict[str, Any]:
 
                 return {
                     "status": "connected_and_verified",
+                    "auth_required_by_profile": auth_required,
                     "relay_ip": selected_ip,
                     "relay_port": next(
                         (part for line in profile.splitlines() if line.lower().startswith("remote ")
