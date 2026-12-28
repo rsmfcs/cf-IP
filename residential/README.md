@@ -109,3 +109,19 @@ Nym Node Status API：<https://nym.com/docs/apis/ns-api>，全量 gateway 目录
 | Nym 全量 Node Status API | 是，公开节点主机信息 | 是 | 不等同住宅清单，不作为住宅来源 |\n| OpenASN | 否，提供网络分类数据库 | 是 | 仅作为待评估的 IPv4/IPv6 分类交叉核验 |\n| NanoIP ASN Dataset | 否，仅 ASN 名录 | 是 | 仅作参考；JP/KR/HK 验证标记均为 0，不进入 IP 池 |
 
 **验收原则：** 一个来源必须能说明 IP 是什么角色（目录入口还是实际出口）、谁主动公开了它、国家/ASN 如何确定、是否有住宅分类证据、数据是否可重复更新。无法满足这些条件时，只登记为研究来源，不进入候选 IP 池。
+
+
+### OpenASN 离线交叉核验（已接入，非 IP 来源）
+
+工作流在 Team Cymru ASN enrichment 后，使用 OpenASN 官方 `openasn.sqlite.gz` 进行 IPv4/IPv6 前缀查询。采集器先读取同一发布版本的 `manifest.json`，验证压缩包大小和 SHA-256，再解压并验证数据库大小和 SHA-256；随后检查 SQLite `integrity_check`、schema/profile/policy 和数据库内 `build_id`。不符合预期时整项交叉核验降级为 best-effort，不会丢弃或阻断 VPN Gate 原始候选。
+
+每个候选增加独立的 `openasn` 分类字段，记录 core verdict、ASN、组织、分类、角色、信号和来源；未命中记录为 `unrouted`。仅处理公网地址，IPv4-mapped IPv6 会规范化为 IPv4。该步骤不更改 Team Cymru 原字段，也不改变候选的筛选/测速结果。
+
+**重要边界：** `residential_isp` 是网络/ASN 层面的分类，不等于具体节点由家庭宽带承载；VPN Gate 候选即使 OpenASN 命中 `residential_isp`，其 `residential_status` 仍保持 `unverified`。OpenASN 数据仅用于识别 hosting、VPN、mobile、ISP 等网络属性，不会把它当作出口 IP 来源或住宅真实性证明。
+
+- 项目与数据许可：<https://github.com/openasn/openasn>
+- SQLite schema / 导出规范：<https://github.com/openasn/openasn/blob/main/EXPORT_FORMATS.md>
+- 上游署名清单：<https://github.com/openasn/openasn/blob/main/ATTRIBUTION.md>
+- 动态发布清单：<https://github.com/openasn/openasn/releases/tag/latest>
+
+该模块使用 Python 标准库，不增加第三方 Python 依赖；数据库仅在 Actions 临时目录中使用，不提交解压后的数据库文件。
