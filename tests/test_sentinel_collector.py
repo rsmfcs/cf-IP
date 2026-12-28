@@ -42,7 +42,7 @@ def test_only_allowlisted_nodes_are_queried_and_public_ips_are_deduplicated():
 
     def fetcher(address):
         queried.append(address)
-        return ["203.0.113.8:443", "8.8.8.8:443", "[2606:4700::1]:443", "192.168.1.2:443"]
+        return ["9.9.9.9:443", "8.8.8.8:443", "[2606:4700::1]:443", "192.168.1.2:443"]
 
     result = collect_inventory(nodes, detail_fetcher=fetcher, fetched_at="2026-12-28T00:00:00Z")
     assert queried == ["sentnode1allowed"]
