@@ -151,6 +151,25 @@ Warren 让用户在自有设备上主动连接自建 Hub，Hub 通过设备隧�
 
 因此，OpenRung 的桌面志愿者路径可以作为“可能的家庭设备来源”研究，但只有在获得志愿者明确授权并能独立确认真实出口后才有资格标记为家宽。公开目录的 volunteer 标签仍不等于住宅属性。
 
+### Tor Snowflake：真实志愿者家用网络，但不是可用的住宅出口
+
+项目：[Tor Snowflake](https://snowflake.torproject.org/)；技术实现：[torproject/snowflake](https://gitlab.torproject.org/tpo/anti-censorship/pluggable-transports/snowflake)。
+
+Snowflake 确实有大量志愿者在浏览器、桌面端或手机端提供临时 WebRTC 代理，志愿者可以位于家庭 NAT 后。它因此能证明“分布式志愿者家庭网络接入”这一组织方式可行。
+
+但其流量角色必须准确区分：
+- Snowflake 志愿者只充当 Tor 网络的入口桥接/传输代理，将客户端流量送往 Tor bridge。
+- 志愿者不是 Tor circuit 的互联网出口；目标网站看到的是 Tor exit relay 的地址，而不是 Snowflake 志愿者的家庭公网地址。
+- Broker 分配临时代理用于建立连接，不是公开、长期稳定的家宽出口 IP 目录。
+- 志愿者节点是临时的，且 WebRTC 连接/NAT 路径不适合直接当作 CF-IP 的 TCP 443 目标候选。
+
+**处理决定：** 不把 Snowflake 节点纳入住宅出口候选池，也不通过 Snowflake broker 枚举志愿者地址。它只作为“如何低门槛招募志愿者、支持 NAT 穿透、让节点临时上线”的架构参考。不要把志愿者桥接 IP 误标为可供网站访问的家庭出口。
+
+参考：
+- [Tor Project 对 Snowflake 的说明](https://snowflake.torproject.org/)
+- [Tor Snowflake 架构说明](https://keroserene.net/snowflake/)
+- [Tor Project 讨论：Snowflake 是入口而非出口](https://forum.torproject.org/t/snowflake-proxy-volunteer-confusion/22045)
+
 ## 关键判定原则
 
 - 公共目录中的 relay 地址、Hub 地址、节点登记地址和隧道最终出口地址是不同概念。
