@@ -1251,3 +1251,12 @@ def test_hkg_continuation_ranks_candidates_by_both_carriers_progress():
     assert _probe_target_sort_key(
         cm_incomplete, last_tested, oldest
     ) < _probe_target_sort_key(cu_incomplete, last_tested, oldest)
+    # A real zero HKG count must not fall back to generic CM progress.
+    no_hkg_proof = {
+        **cu_incomplete,
+        "ip": "2606:4700::3",
+        "china_probe_hkg_success_progress": 0,
+    }
+    assert _probe_target_sort_key(
+        no_hkg_proof, last_tested, oldest
+    ) < _probe_target_sort_key(cu_incomplete, last_tested, oldest)
