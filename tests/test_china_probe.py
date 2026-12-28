@@ -1199,3 +1199,55 @@ def test_non_hkg_unicom_attempt_keeps_existing_nationwide_rotation():
     attempts = [{"isp": "CU"}, {"isp": "CU"}]
     selected = _location_for_attempt("CU", "2606:4700::2", attempts)
     assert selected == ISP_LOCATIONS_BY_CARRIER["CU"][2]
+
+
+def test_hkg_verification_remains_incomplete_until_both_carriers_prove_hkg():
+    from src.china_probe import _hkg_verification_incomplete
+
+    # CM has completed, but CU has not: the candidate must remain in the
+    # continuation queue so CU can receive its own HKG measurements.
+    assert _hkg_verification_incomplete(
+        {"HKG"}, {"CM": 2, "CU": 0}, False
+    ) is True
+    assert _hkg_verification_incomplete(
+        {"HKG"}, {"CM": 2, "CU": 1}, False
+    ) is True
+    assert _hkg_verification_incomplete(
+        {"HKG"}, {"CM": 2, "CU": 2}, False
+    ) is False
+    assert _hkg_verification_incomplete(
+        {"HKG"}, {"CM": 2, "CU": 0}, True
+    ) is False
+    assert _hkg_verification_incomplete(
+        {"SJC"}, {"CM": 0, "CU": 0}, False
+    ) is False
+
+
+def test_hkg_continuation_ranks_candidates_by_both_carriers_progress():
+    from datetime import datetime, timezone
+    from src.china_probe import _probe_target_sort_key
+
+    now = datetime(2026, 12, 28, tzinfo=timezone.utc)
+    oldest = datetime.min.replace(tzinfo=timezone.utc)
+    last_tested = {}
+    cu_incomplete = {
+        "ip": "2606:4700::1",
+        "priority_continue_verification": True,
+        "priority_focus_region": True,
+        "priority_hkg_prefix_sample": True,
+        "china_probe_success_progress": 2,
+        "china_probe_hkg_success_progress": 2,
+    }
+    cm_incomplete = {
+        "ip": "2606:4700::2",
+        "priority_continue_verification": True,
+        "priority_focus_region": True,
+        "priority_hkg_prefix_sample": True,
+        "china_probe_success_progress": 2,
+        "china_probe_hkg_success_progress": 3,
+    }
+    # The candidate with three of four carrier-specific HKG proofs should be
+    # selected before one with only two, even though both have CM qualified.
+    assert _probe_target_sort_key(
+        cm_incomplete, last_tested, oldest
+    ) < _probe_target_sort_key(cu_incomplete, last_tested, oldest)
