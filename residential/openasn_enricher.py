@@ -109,7 +109,8 @@ def lookup_ip(db: sqlite3.Connection, ip: str) -> dict[str, Any]:
         if row is None or bytes(row["end"]) < value:
             return {"lookup_status": "unrouted", "verdict": "unknown", "sources": ["unrouted"]}
     result = {key: row[key] for key in FIELDS if key != "core_sources"}
-    result["core_sources"] = json.loads(row["core_sources"])
+    result["sources"] = json.loads(row["core_sources"])
+    result["verdict"] = result.pop("core_verdict")
     result["lookup_status"] = "matched"
     return result
 
