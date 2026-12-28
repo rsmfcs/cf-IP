@@ -2181,12 +2181,16 @@ def main() -> None:
                     if item.get("china_probe_selected_this_run")
                     and item.get("china_probe_selection_reason") in ("focus_region", "hkg_prefix_sample")
                 ),
-                "hkg_candidate_selected_count": sum(
+                # Source-colo hints are discovery metadata, NOT proof that
+                # mainland carriers actually reach HKG. Keep the three counts
+                # separate so the report cannot confuse candidate selection
+                # with observed carrier routing.
+                "hkg_source_hint_selected_count": sum(
                     1 for item in ipv6_ranked
                     if item.get("china_probe_selected_this_run")
                     and "HKG" in {str(value).upper() for value in (item.get("source_colos") or [])}
                 ),
-                "hkg_carrier_selected_counts": {
+                "hkg_probe_scheduled_counts": {
                     isp: sum(
                         1 for item in ipv6_ranked
                         if item.get("china_probe_selected_this_run")
@@ -2195,6 +2199,17 @@ def main() -> None:
                     )
                     for isp in ("CU", "CM")
                 },
+                "hkg_mainland_observed_ip_counts": {
+                    isp: sum(
+                        1 for item in ipv6_ranked
+                        if int(((item.get("china_probe") or {}).get("carrier_colo_counts") or {}).get(isp, {}).get("HKG") or 0) >= 2
+                    )
+                    for isp in ("CU", "CM")
+                },
+                "hkg_dual_carrier_observed_ip_count": sum(
+                    1 for item in ipv6_ranked
+                    if bool((item.get("china_probe") or {}).get("hkg_dual_carrier_verified"))
+                ),
                 "regional_hint_candidates": sum(1 for item in ipv6_ranked if item.get("priority_focus_region")),
                 "selection_reasons": {
                     reason: sum(1 for item in ipv6_ranked if item.get("china_probe_selection_reason") == reason)
@@ -2205,7 +2220,7 @@ def main() -> None:
                     )
                 },
             },
-            "note": "IPv6 uses up to 30 Globalping measurements per run when quota permits. Local benchmark prefixes are China Mobile-origin evidence and receive first priority. HKG is an edge hint only: every address must pass the independent China Mobile mainland verification gate to enter the primary subscription; China Unicom is verified separately and is required only for the dual-carrier subscription.",
+            "note": "IPv6 uses up to 30 Globalping measurements per run when quota permits. Local benchmark prefixes are China Mobile-origin evidence and receive first priority. HKG source-colo metadata is discovery-only, not proof of mainland routing. Hong Kong carrier counts report independently observed mainland probe results; each carrier requires its own distinct successful HKG observations and normal quality gates.",
         }
 
     write_json(OUTPUT / "summary.json", summary)
