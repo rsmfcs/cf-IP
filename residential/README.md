@@ -72,10 +72,22 @@ Discovery API：<https://discovery.mysterium.network/api/v4>
 | PSM / Proxy Stack Manager、mygate、aimili-vpngate | 底层仍依赖 VPN Gate，属于同一上游的筛选/管理实现，不是独立 IP 来源 | 仅参考筛选流程；不重复计为来源 |
 | PSM 的 `hosting=false => home` | 非 hosting 不能证明家宽，可能包含企业、校园或其他 ISP 网络 | 不照搬 |
 | OpenRung | 有志愿者 Relay，也支持家用 NAT；公开目录限额，CGNAT 经 Hub 的真实出口不公开 | 暂不批量镜像或保存 IP，等待明确授权的研究数据接口 |
+| Globalping | 全球社区志愿者探针，可从多地区发起网络测试；探针可能位于家庭 NAT 后 | 公共 API 不向普通用户返回探针公网 IP（仅管理员响应含 ipAddress） | 作为候选连通性/路由验证网络，不作为 IP 来源 |
 | DeVPN | 白皮书声称 CGNAT 家庭出口，但公开 Explorer 无可用节点明细，当前方案 IPv4-only | 仅跟踪技术路线，不接入 |
 | BelNet | 公开目录目前标为 Dedicated，缺少可核验公网 IP 和家庭线路证据 | 不接入 |
 | Mass Mesh / People's Open Network | 存在真实社区家庭网络共享，但属于局部 mesh，没有全球公网出口目录 | 方法参考 |
 | OpenASN / NanoIP | 网络分类或 ASN 名录，不是 IP 来源 | 仅作交叉核验/参考 |
+
+
+### Globalping 社区探针（验证网络，不是 IP 来源）
+
+官方 API：<https://api.globalping.io/v1/probes>；公开 API 规范：<https://github.com/jsdelivr/globalping/blob/master/public/v1/spec.yaml>。
+
+Globalping 是社区志愿者提供的全球网络测量探针，适合从不同国家、城市和 ASN 对候选地址做 ping、traceroute、MTR、DNS 和 HTTP 测试。官方说明探针可以位于 NAT 后，不要求独立公网 IP；每个公网 IP 限制一个探针。
+
+但公开 `GET /v1/probes` 只返回位置、ASN、网络名称、标签等元数据。服务端实现明确将 `ipAddress`、`altIpAddresses` 等字段仅返回给管理员，普通公开响应不包含探针公网 IP。因此它不能作为公开家庭 IP 清单，也不能把测量探针的 IP 反推出口候选。
+
+**处理决定：** 不采集或尝试反查 Globalping 探针 IP；将其保留为候选 IP 的跨地区连通性与路由验证工具。公开测量结果可帮助判断一个候选从不同网络是否可达，但不能证明候选本身是家宽。
 
 ## 数据准入与安全原则
 
