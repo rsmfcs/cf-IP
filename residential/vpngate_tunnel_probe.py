@@ -247,7 +247,7 @@ def main(argv: list[str] | None = None) -> int:
     result["validated_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     result["validation_level"] = "tunnel_verified"
     result["residential_status"] = "unverified"
-    rendered = json.dumps(result, ensure_ascii=False, indent=2) + "\\n"
+    rendered = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
     if args.output:
         output_path = Path(args.output)
         output_path.parent.mkdir(parents=True, exist_ok=True)
