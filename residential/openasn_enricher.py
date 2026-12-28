@@ -118,6 +118,8 @@ def lookup_ip(db: sqlite3.Connection, ip: str) -> dict[str, Any]:
 def enrich_inventory(inventory: dict[str, Any], db: sqlite3.Connection, build_id: str) -> dict[str, Any]:
     result = dict(inventory)
     candidates = []
+    verdict_counts: dict[str, int] = {}
+    crosscheck_counts = {"corroborated": 0, "conflict": 0, "inconclusive": 0, "not_checked": 0}
     for original in inventory.get("candidates", []):
         item = dict(original)
         try:
@@ -127,6 +129,26 @@ def enrich_inventory(inventory: dict[str, Any], db: sqlite3.Connection, build_id
             item["openasn"] = {"lookup_status": "error", "verdict": "unknown", "sources": []}
             item["openasn_lookup_status"] = "error"
             item["openasn_lookup_error"] = str(exc)[:200]
+        if item.get("openasn_lookup_status") == "matched":
+            verdict = str(item["openasn"].get("verdict") or "unknown")
+            verdict_counts[verdict] = verdict_counts.get(verdict, 0) + 1
+        if item.get("network_type_hint") == "isp_classified":
+            verdict = item.get("openasn", {}).get("verdict")
+            if item.get("openasn_lookup_status") != "matched":
+                status = "not_checked"
+            elif verdict == "residential_isp":
+                status = "corroborated"
+            elif verdict in {"hosting", "business", "vpn", "mobile"}:
+                status = "conflict"
+            else:
+                status = "inconclusive"
+            item["classification_crosscheck"] = {
+                "nym_claim": "isp_classified_residential",
+                "openasn_verdict": verdict or "unknown",
+                "status": status,
+                "warning": "Conflicting network databases require review; neither classification proves a physical home connection."
+            }
+            crosscheck_counts[status] += 1
         item["residential_status"] = "unverified"
         candidates.append(item)
     result["candidates"] = candidates
@@ -136,6 +158,8 @@ def enrich_inventory(inventory: dict[str, Any], db: sqlite3.Connection, build_id
         "matched_count": sum(x.get("openasn_lookup_status") == "matched" for x in candidates),
         "unrouted_count": sum(x.get("openasn_lookup_status") == "unrouted" for x in candidates),
         "error_count": sum(x.get("openasn_lookup_status") == "error" for x in candidates),
+        "verdict_counts": verdict_counts,
+        "nym_crosscheck_counts": crosscheck_counts,
         "attribution": "https://github.com/openasn/openasn/blob/main/ATTRIBUTION.md",
         "warning": "Network/ASN classification is not proof of a home broadband connection."
     }
