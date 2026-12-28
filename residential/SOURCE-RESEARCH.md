@@ -82,6 +82,40 @@ Globalping 是社区志愿者提供的全球网络测量探针，适合从不同
 
 **处理决定：** 这些网络列为“商业化、用户主动加入的住宅带宽池”，不作为免费公共来源采集，不抓取或推断其动态出口 IP，也不将付费代理出口转存为 CF-IP 候选。它们可证明全球住宅带宽共享存在成熟的运营模式，但要把出口用于本项目，必须另行取得供应商明确许可，并确认允许自动化低频连通性测试、长期保存 IP 和再分发；当前没有满足这些条件的公开 API 或公开 IP 库证据。
 
+### OpenRung：公开志愿者中继目录，适合作为“待核验节点发现源”，不是家宽 IP 库
+
+官方项目：[OpenRung 源码](https://github.com/openrung/openrung)、[Broker API 文档](https://github.com/openrung/openrung/blob/main/docs/api.md)、[志愿者桌面端说明](https://github.com/openrung/openrung/blob/main/desktop-volunteer/README.md)、[安全与滥用说明](https://github.com/openrung/openrung/blob/main/docs/security-abuse.md)。
+
+**确认的能力与数据：**
+- 项目由非营利基金会运营，网络由基金会节点和社区志愿者节点共同组成。
+- 志愿者可使用家用电脑运行桌面志愿者程序；文档明确支持 NAT/CGNAT 场景。
+- 客户端目录接口为 `GET /api/v1/relays?limit=5`，无需账户；API 文档说明返回的中继目录带 Ed25519 detached signature、有效期和候选描述符。
+- 公开描述符含 `public_host`、`public_port`、`country_code`、`node_class`、`exit_mode`、注册/心跳/到期时间等字段。目录按近期连接成功/失败、会话数、客户端延迟和 TCP 握手重传情况排序。
+- `node_class=volunteer` 是经 Broker 证明的运营者类别，但只代表社区志愿者运营，不代表家庭宽带、住宅 ASN 或非数据中心网络。
+
+**关键限制：**
+1. 项目同时明确允许 Linux VPS 运行志愿者中继，因此 volunteer 不能作为住宅属性。
+2. 桌面志愿者可在家用 NAT 后运行，但直连出口需要公网可达；CGNAT/无入站端口时可经 RelayHub 或 NAT punching。经 Hub 的节点，其公开 `public_host` 是 Hub 的地址，不是家庭公网出口。
+3. API 文档明确指出，tunnel 模式的真实 `exit_host` 仅供 Broker 内部地理定位，不通过公共端点暴露。因此不能从公开目录还原或猜测真实家庭出口 IP。
+4. 官方安全文档指出当前志愿者中继作为 direct exit，目标网站会看到志愿者公网 IP；志愿者承担相应滥用、隐私和法律风险。不得把这些节点当作无风险测速代理。
+5. Broker 对匿名目录接口设有速率限制；客户端应遵守 `429` 和 `Retry-After`，不能高频轮询、批量扫描或绕过限制。
+6. 本轮只核实了 API 文档和字段定义，未成功读取生产 Broker 的实时目录；因此没有声称已经取得任何 OpenRung 实际节点或出口 IP。
+
+**本项目处理决定：**
+- 将 OpenRung 标记为“公开、志愿者授权网络；住宅属性未证实”的高价值研究来源。
+- 当前不接入 CF-IP 正式候选、不抓取或批量扫描生产节点、不尝试还原隐藏的 tunnel exit_host。
+- 后续如要做只读低频目录评估，必须先确认其服务条款/运营方允许第三方研究使用，并实现签名验证、有效期检查、遵守速率限制、去重和来源留档。
+- 即使获得公开目录，也只可把 direct volunteer 节点作为“志愿者出口候选”；只有独立证据能证明家庭线路，才可升级为“家宽已验证”。tunnel/Hub 节点不得把 Hub IP 标成家宽出口。
+
+### 其他开源项目的边界
+
+| 项目 | 研究结论 | 本项目用途 |
+|---|---|---|
+| [BentoProxy](https://github.com/bentoproxy/bentoproxy) | ESP32 家庭 Wi-Fi 节点住宅代理的开源原型；仓库自述仍处 Alpha/早期开发，支付系统和移动/桌面节点尚未完成 | 研究设备端与用户授权机制；当前没有成熟公开在线节点池，不接入候选源 |
+| [People's Open Network](https://peoplesopen.net/learn/build/) / [sudomesh](https://github.com/sudomesh) | 社区 Mesh 网络，包含 OpenWrt 家庭 Home Node、隧道和独立 Exit Node；Exit Node 不一定是家庭出口 | 研究社区网络拓扑，不把 Home Node 地址当作公网出口 |
+| [Warren](https://github.com/doedja/warren) | 用户自有设备组成的私有住宅代理池，设备主动连到用户自己的 Hub | 适合个人设备自测；不是陌生用户可访问的公共节点目录 |
+| [TetherProxy](https://github.com/xhusnain/tetherproxy) | Android 设备通过自建 Relay 将家中 Wi-Fi 或移动网络作为个人出口 | 适合设备所有者授权的单点出口验证，不是全球公共 IP 池 |
+
 ## 关键判定原则
 
 - 公共目录中的 relay 地址、Hub 地址、节点登记地址和隧道最终出口地址是不同概念。
