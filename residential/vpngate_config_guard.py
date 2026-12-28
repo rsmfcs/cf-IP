@@ -30,21 +30,14 @@ class UnsafeVPNConfig(ValueError):
 
 
 def validate_vpngate_config(config: str, expected_ip: str) -> str:
-    """Validate a VPN Gate profile without executing or rewriting its directives.
-
-    Only a narrow OpenVPN client subset and standard inline certificate blocks
-    are accepted. In particular, scripts, plugins, external files, management
-    sockets, arbitrary routes, and hostname-based remotes are rejected.
-    """
+    """Validate a narrow OpenVPN client subset without executing profile directives."""
     try:
         expected = str(ipaddress.ip_address(expected_ip))
     except ValueError as exc:
         raise UnsafeVPNConfig("expected_ip must be a literal IP address") from exc
 
     active_block: str | None = None
-    seen_remote = False
-    seen_client = False
-    seen_tun = False
+    seen_remote = seen_client = seen_tun = False
     normalized_lines: list[str] = []
 
     for line_number, raw_line in enumerate(config.splitlines(), start=1):
@@ -92,8 +85,9 @@ def validate_vpngate_config(config: str, expected_ip: str) -> str:
                 raise UnsafeVPNConfig("remote must be the selected literal IP, not a hostname") from exc
             if remote_ip != expected:
                 raise UnsafeVPNConfig("remote IP does not match the selected candidate")
-            if len(args) >= 2 and not args[1].isdigit():
-                raise UnsafeVPNConfig("remote port must be numeric")
+            if len(args) >= 2:
+                if not args[1].isdigit() or not 1 <= int(args[1]) <= 65535:
+                    raise UnsafeVPNConfig("remote port must be between 1 and 65535")
             if len(args) == 3 and args[2].lower() not in {"tcp", "udp", "tcp-client"}:
                 raise UnsafeVPNConfig("unsupported remote transport")
             seen_remote = True
@@ -114,6 +108,9 @@ def validate_vpngate_config(config: str, expected_ip: str) -> str:
         elif directive in {"persist-key", "persist-tun", "nobind"}:
             if args:
                 raise UnsafeVPNConfig(f"{directive} takes no arguments")
+        elif directive == "auth-user-pass":
+            if args:
+                raise UnsafeVPNConfig("auth-user-pass must not reference an external credential file")
         elif directive in {"resolv-retry", "verb", "mute", "auth", "cipher", "data-ciphers", "key-direction"}:
             if not args:
                 raise UnsafeVPNConfig(f"{directive} requires an argument")
