@@ -241,9 +241,20 @@ def main(argv: list[str] | None = None) -> int:
     selection = parser.add_mutually_exclusive_group(required=True)
     selection.add_argument("--ip", help="Exact current VPN Gate candidate IP")
     selection.add_argument("--country", help="Choose one highest-scoring current candidate by ISO country code")
+    parser.add_argument("--output", help="Optional path for a machine-readable validation result")
     args = parser.parse_args(argv)
     result = run_probe(args.ip or "", args.country)
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    result["validated_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    result["validation_level"] = "tunnel_verified"
+    result["residential_status"] = "unverified"
+    rendered = json.dumps(result, ensure_ascii=False, indent=2) + "\\n"
+    if args.output:
+        output_path = Path(args.output)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        temporary_path = output_path.with_suffix(output_path.suffix + ".tmp")
+        temporary_path.write_text(rendered, encoding="utf-8")
+        temporary_path.replace(output_path)
+    print(rendered, end="")
     print("Temporary profile and credentials were removed after the probe.")
     return 0
 
