@@ -1,0 +1,198 @@
+from __future__ import annotations
+
+import argparse
+import ipaddress
+import json
+import os
+import re
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+from typing import Any
+
+from residential.vpngate_collector import fetch_payload, parse_vpngate_csv
+from residential.vpngate_profile_preflight import (
+    extract_safe_profile,
+    select_country_candidate,
+)
+
+
+PROBE_HOSTS = ("api.ipify.org", "ipinfo.io")
+
+
+def resolve_probe_hosts(hosts: tuple[str, ...] = PROBE_HOSTS) -> dict[str, str]:
+    """Resolve fixed HTTPS probe hosts before connecting; only their /32 routes enter the tunnel."""
+    resolved: dict[str, str] = {}
+    for host in hosts:
+        addresses = sorted({
+            str(ipaddress.ip_address(item[4][0]))
+            for item in socket.getaddrinfo(host, 443, socket.AF_INET, socket.SOCK_STREAM)
+            if ipaddress.ip_address(item[4][0]).version == 4
+        })
+        if not addresses:
+            raise RuntimeError(f"no IPv4 address resolved for probe host {host}")
+        resolved[host] = addresses[0]
+    return resolved
+
+
+def build_probe_profile(validated_profile: str, auth_file: str, probe_ips: list[str]) -> str:
+    """Add only local, host-specific probe routes and a private temporary auth-file reference."""
+    lines = [
+        line for line in validated_profile.splitlines()
+        if line.strip().lower() != "auth-user-pass"
+    ]
+    for address in probe_ips:
+        ip = ipaddress.ip_address(address)
+        if ip.version != 4 or not ip.is_global:
+            raise ValueError("probe route targets must be public IPv4 addresses")
+        lines.append(f"route {ip} 255.255.255.255")
+    lines.extend(("route-nopull", f"auth-user-pass {auth_file}"))
+    return "\n".join(lines) + "\n"
+
+
+def _run(command: list[str], timeout: int = 15) -> str:
+    result = subprocess.run(
+        command, check=True, capture_output=True, text=True, timeout=timeout
+    )
+    return result.stdout.strip()
+
+
+def _route_device(address: str) -> str:
+    output = _run(["ip", "-4", "route", "get", address])
+    match = re.search(r"\bdev\s+(\S+)", output)
+    if not match:
+        raise RuntimeError(f"no route device found for probe target {address}")
+    return match.group(1)
+
+
+def _curl_json(host: str, address: str, interface: str) -> dict[str, Any]:
+    raw = _run([
+        "curl", "--fail", "--silent", "--show-error",
+        "--connect-timeout", "8", "--max-time", "18",
+        "--interface", interface,
+        "--resolve", f"{host}:443:{address}",
+        f"https://{host}/json" if host == "ipinfo.io" else f"https://{host}",
+    ], timeout=22)
+    if host == "api.ipify.org":
+        return {"ip": str(ipaddress.ip_address(raw))}
+    data = json.loads(raw)
+    data["ip"] = str(ipaddress.ip_address(data["ip"]))
+    return data
+
+
+def run_probe(candidate_ip: str, country: str | None = None) -> dict[str, Any]:
+    if os.geteuid() != 0:
+        raise RuntimeError("tunnel probe must run as root on the isolated GitHub-hosted runner")
+    if not shutil.which("openvpn") or not shutil.which("curl") or not shutil.which("ip"):
+        raise RuntimeError("openvpn, curl, and iproute2 must be installed")
+
+    records = parse_vpngate_csv(fetch_payload())
+    selected_ip = candidate_ip
+    if country:
+        selected_ip = select_country_candidate(records, country)
+    profile = extract_safe_profile(records, selected_ip)
+    resolved = resolve_probe_hosts()
+    default_routes_before = _run(["ip", "-4", "route", "show", "default"])
+
+    with tempfile.TemporaryDirectory(prefix="vpngate-probe-") as temp_dir:
+        root = Path(temp_dir)
+        auth_path = root / "auth.txt"
+        config_path = root / "client.ovpn"
+        log_path = root / "openvpn.log"
+        auth_path.write_text("vpn\nvpn\n", encoding="ascii")
+        os.chmod(auth_path, 0o600)
+        config = build_probe_profile(profile, str(auth_path), list(resolved.values()))
+        config_path.write_text(config, encoding="utf-8")
+        os.chmod(config_path, 0o600)
+
+        with log_path.open("w+", encoding="utf-8") as log:
+            process = subprocess.Popen(
+                ["openvpn", "--config", str(config_path), "--verb", "3"],
+                stdout=log, stderr=subprocess.STDOUT, text=True,
+            )
+            interface: str | None = None
+            try:
+                deadline = time.monotonic() + 75
+                while time.monotonic() < deadline:
+                    if process.poll() is not None:
+                        log.flush()
+                        raise RuntimeError("OpenVPN exited before tunnel initialization")
+                    log.flush()
+                    contents = log_path.read_text(encoding="utf-8", errors="replace")
+                    device_match = re.search(r"TUN/TAP device (tun\d+) opened", contents)
+                    if "Initialization Sequence Completed" in contents and device_match:
+                        interface = device_match.group(1)
+                        break
+                    time.sleep(1)
+                if not interface:
+                    raise RuntimeError("timed out waiting for OpenVPN tunnel initialization")
+
+                default_routes_after = _run(["ip", "-4", "route", "show", "default"])
+                if default_routes_after != default_routes_before:
+                    raise RuntimeError("default route changed; refusing to send probe traffic")
+
+                devices = {
+                    host: _route_device(address) for host, address in resolved.items()
+                }
+                if any(device != interface for device in devices.values()):
+                    raise RuntimeError(f"probe route escaped tunnel interface: {devices}")
+
+                ipify = _curl_json("api.ipify.org", resolved["api.ipify.org"], interface)
+                ipinfo = _curl_json("ipinfo.io", resolved["ipinfo.io"], interface)
+                if ipify["ip"] != ipinfo["ip"]:
+                    raise RuntimeError("independent exit-IP checks disagreed")
+
+                return {
+                    "status": "connected_and_verified",
+                    "relay_ip": selected_ip,
+                    "relay_port": next(
+                        (part for line in profile.splitlines() if line.lower().startswith("remote ")
+                         for part in line.split()[2:3]), None
+                    ),
+                    "tunnel_interface": interface,
+                    "exit_ip": ipify["ip"],
+                    "exit_matches_relay": ipify["ip"] == selected_ip,
+                    "country": ipinfo.get("country"),
+                    "region": ipinfo.get("region"),
+                    "city": ipinfo.get("city"),
+                    "network_org": ipinfo.get("org"),
+                    "hostname": ipinfo.get("hostname"),
+                    "probe_routes": devices,
+                    "default_route_unchanged": True,
+                }
+            finally:
+                if process.poll() is None:
+                    process.send_signal(signal.SIGTERM)
+                    try:
+                        process.wait(timeout=8)
+                    except subprocess.TimeoutExpired:
+                        process.kill()
+                        process.wait(timeout=5)
+                log.flush()
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Connect to one VPN Gate volunteer relay and verify its real tunnel egress."
+    )
+    selection = parser.add_mutually_exclusive_group(required=True)
+    selection.add_argument("--ip", help="Exact current VPN Gate candidate IP")
+    selection.add_argument("--country", help="Choose one highest-scoring current candidate by ISO country code")
+    args = parser.parse_args(argv)
+    result = run_probe(args.ip or "", args.country)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    print("Temporary profile and credentials were removed after the probe.")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except Exception as exc:
+        print(f"VPN Gate tunnel probe failed: {exc}", file=sys.stderr)
+        raise SystemExit(1)
