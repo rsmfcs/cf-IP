@@ -17,7 +17,7 @@ OpenASN 只提供 IPv4/IPv6 网络分类，不产生 IP。最新快照结果：
 
 - **Nym 45 个 IP：** 12 residential_isp、31 hosting、2 unknown；与 Nym 标签相互印证 12 个、冲突 31 个、无法判断 2 个。
 - **Sentinel 31 个 IP：** 13 residential_isp、13 hosting、5 business；与 SentNodes Residential 标签相互印证 13 个、冲突 18 个。
-- **VPN Gate：** 上次运行对 81 条记录全部完成查询，74 residential_isp、6 business、1 vpn；但当前快照数组和计数字段不一致，已修复 enrichment 计数逻辑，需等待下一轮采集确认最终数量。
+- **VPN Gate：** 当前 82 条记录全部完成 ASN 与 OpenASN 查询，77 residential_isp、2 business、2 hosting、1 vpn。它们仍是志愿者中继，不等于 82 条已验证家宽。
 
 即使两个分类来源都判定为 ISP/residential，也只能说明网络分类相互印证，不能证明设备位于家庭。OpenASN 的 `residential_isp` 不等于真实家庭用户，也无法检测 residential proxy。
 
@@ -51,14 +51,14 @@ Mysterium 当前 residential proposal 计数中，US 13,960、KR 304、SG 253、
 
 官方目录：<https://mainnet-node-status-api.nymtech.cc/dvpn/v1/directory/gateways/exit>
 
-只采集官方 Exit Directory 中 `location.asn.kind=residential` 的可用节点及其公开 `ip_addresses)。不执行 Nym 文档引用的第三方 Gist Shell 脚本，也不依赖第三方临时 residential JSON API。Nym 官方区分 ISP-classified gateway 与 home-hosted node：前者是网络归属分类，后者才涉及节点实际运行在家庭线路上；目前没有发现可公开、稳定、全球化的 home-hosted IP 清单。
+只采集官方 Exit Directory 中 `location.asn.kind=residential` 的可用节点及其公开 `ip_addresses`。不执行 Nym 文档引用的第三方 Gist Shell 脚本，也不依赖第三方临时 residential JSON API。Nym 官方区分 ISP-classified gateway 与 home-hosted node：前者是网络归属分类，后者才涉及节点实际运行在家庭线路上；目前没有发现可公开、稳定、全球化的 home-hosted IP 清单。
 
 ### Sentinel / SentNodes
 
 SentNodes API：<https://api.sentnodes.com/v2/nodes>  
 Sentinel LCD：<https://lcd.sentinel.co/sentinel/node/v3/nodes>
 
-采集器先从 SentNodes 分页目录筛选 `isResidential=true`、`isActive=true`、`isHealthy=true` 且非重复节点，再查询对应 Sentinel 链上 v3 节点详情中的 `remote_addrs)。只提取字面公网 IPv4/IPv6，不解析主机名、不扫描端口、不建立 VPN 会话、不读取凭据。全部链上查询失败时拒绝写入空快照。
+采集器先从 SentNodes 分页目录筛选 `isResidential=true`、`isActive=true`、`isHealthy=true` 且非重复节点，再查询对应 Sentinel 链上 v3 节点详情中的 `remote_addrs`。只提取字面公网 IPv4/IPv6，不解析主机名、不扫描端口、不建立 VPN 会话、不读取凭据。全部链上查询失败时拒绝写入空快照。
 
 SentNodes 的 Residential 分类来源、判定规则和误报率没有得到独立证明。Sentinel 节点可运行在 VPS 或家庭设备；链上登记地址用于客户端连接，不代表实际家庭宽带出口。当前 OpenASN 已显示 18/31 个候选与 hosting/business 分类冲突，不能直接当成家宽池。
 
@@ -75,7 +75,7 @@ Discovery API：<https://discovery.mysterium.network/api/v4>
 | PSM / Proxy Stack Manager、mygate、aimili-vpngate | 底层仍依赖 VPN Gate，属于同一上游的筛选/管理实现，不是独立 IP 来源 | 仅参考筛选流程；不重复计为来源 |
 | PSM 的 `hosting=false => home` | 非 hosting 不能证明家宽，可能包含企业、校园或其他 ISP 网络 | 不照搬 |
 | OpenRung | 有志愿者 Relay，也支持家用 NAT；公开目录限额，CGNAT 经 Hub 的真实出口不公开 | 暂不批量镜像或保存 IP，等待明确授权的研究数据接口 |
-| Globalping | 全球社区志愿者探针，可从多地区发起网络测试；探针可能位于家庭 NAT 后 | 公共 API 不向普通用户返回探针公网 IP（仅管理员响应含 ipAddress） | 作为候选连通性/路由验证网络，不作为 IP 来源 |
+| Globalping | 全球社区志愿者探针，可从多地区发起网络测试；探针可能位于家庭 NAT 后。公开 API 不向普通用户返回探针公网 IP（仅管理员响应含 ipAddress） | 作为候选连通性/路由验证网络，不作为 IP 来源 |
 | DeVPN | 白皮书声称 CGNAT 家庭出口，但公开 Explorer 无可用节点明细，当前方案 IPv4-only | 仅跟踪技术路线，不接入 |
 | BelNet | 公开目录目前标为 Dedicated，缺少可核验公网 IP 和家庭线路证据 | 不接入 |
 | Mass Mesh / People's Open Network | 存在真实社区家庭网络共享，但属于局部 mesh，没有全球公网出口目录 | 方法参考 |
