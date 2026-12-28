@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import signal
+import shlex
 import socket
 import subprocess
 import sys
@@ -42,10 +43,15 @@ def resolve_probe_hosts(hosts: tuple[str, ...] = PROBE_HOSTS) -> dict[str, str]:
 
 def build_probe_profile(validated_profile: str, auth_file: str, probe_ips: list[str]) -> str:
     """Add only local, host-specific probe routes and a private temporary auth-file reference."""
-    lines = [
-        line for line in validated_profile.splitlines()
-        if line.strip().lower() != "auth-user-pass"
-    ]
+    lines = []
+    for line in validated_profile.splitlines():
+        try:
+            parts = shlex.split(line, comments=True, posix=True)
+        except ValueError as exc:
+            raise ValueError("validated profile unexpectedly contains invalid quoting") from exc
+        if parts and parts[0].lower() == "auth-user-pass":
+            continue
+        lines.append(line)
     for address in probe_ips:
         ip = ipaddress.ip_address(address)
         if ip.version != 4 or not ip.is_global:
