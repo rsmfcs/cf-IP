@@ -31,7 +31,11 @@ IPDB_IPV6_URLS = (
     "https://cdn.jsdelivr.net/gh/ymyuuu/IPDB@main/BestCF/bestcfv6.txt",
     "https://raw.githubusercontent.com/ymyuuu/IPDB/main/BestCF/bestcfv6.txt",
 )
-MAX_IPV6_CANDIDATES = 500
+# Keep the 400 locally benchmarked IPv6 candidates intact, while expanding
+# the shared pool so historical and independently observed HKG candidates
+# are not truncated before the rotating mainland carrier-verification stage.
+MAX_IPV6_CANDIDATES = 650
+LOCAL_BENCHMARK_CANDIDATE_BUDGET = 400
 CMLIU_MOBILE_IPV6_URL = "https://addressesapi.090227.xyz/cmcc-ipv6"
 CLOUDFLARE_IPV6_RANGES_URL = "https://www.cloudflare.com/ips-v6"
 USER_AGENT = "Cloudflare-IP-Auto/3.9"
@@ -403,7 +407,7 @@ def collect_ipv6_candidates(
     # The user's measured /64 neighborhoods are a primary IPv6 discovery pool,
     # not trusted results. Only sample neighborhoods covered by official CF
     # prefixes, then subject every address to the normal China carrier gates.
-    local_budget = min(MAX_IPV6_CANDIDATES, int(MAX_IPV6_CANDIDATES * 0.80))
+    local_budget = min(MAX_IPV6_CANDIDATES, LOCAL_BENCHMARK_CANDIDATE_BUDGET)
     local_samples = sample_benchmark_prefixes(networks, local_budget, seed=20261217)
     for ip in local_samples:
         candidates.append({"ip": ip, "source": "local-benchmark-prefix-sample",
@@ -472,7 +476,9 @@ def collect_ipv6_candidates(
         "local_benchmark_prefixes_configured": len(BENCHMARK_PREFIXES[6]),
         "local_benchmark_samples_generated": len(local_samples),
         "local_benchmark_candidates_retained": sum(1 for row in result if "local-benchmark-prefix-sample" in row["source"]),
-        "local_benchmark_sampling_ratio": 0.80,
+        "local_benchmark_candidate_budget": local_budget,
+        "local_benchmark_sampling_ratio": round(local_budget / MAX_IPV6_CANDIDATES, 4),
+        "candidate_pool_policy": "retain up to 400 China-Mobile local benchmark IPv6 candidates, with remaining capacity reserved for previously qualified and HKG-observed candidates",
         "quality_status": "source_candidate_unverified",
         "note": "Local benchmark prefixes are from China Mobile tests and receive CM-first priority. Every address remains an unverified candidate until China Mobile Globalping evidence meets the two-distinct-probe and 300ms rules; China Unicom is verified independently and is required only for the dual-carrier subscription.",
     }

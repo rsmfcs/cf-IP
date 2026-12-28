@@ -69,7 +69,9 @@ def test_collect_ipv6_candidates_enforces_official_cloudflare_ranges(monkeypatch
         "2606:4700:4700::1111",
     }.issubset({item["ip"] for item in candidates})
     assert metadata["local_benchmark_candidates_retained"] > 0
-    assert metadata["local_benchmark_sampling_ratio"] == 0.80
+    assert metadata["local_benchmark_candidate_budget"] == 400
+    assert metadata["local_benchmark_sampling_ratio"] == round(400 / 650, 4)
+    assert metadata["candidate_count"] <= 650
     assert metadata["local_benchmark_samples_generated"] == 400
     assert all(ipaddress.ip_address(item["ip"]) not in ipaddress.ip_network("2001:db8::/32")
                for item in candidates)
@@ -306,9 +308,8 @@ def test_multiregion_hkg_bridge_preserves_positive_prefix_provenance(tmp_path, m
 
 
 def test_collect_ipv6_candidates_preserves_historical_hkg_candidate_and_colo_hint(monkeypatch):
-    # Model an overflowing pool: 400 local samples plus 120 fresh HKG
-    # discoveries leave room for only 100 more candidates in the 500-row cap.
-    # Historical HKG evidence must survive without displacing local samples.
+    # Model an expanded pool: keep all 400 local samples and admit fresh
+    # HKG discoveries plus history without truncating them at the old 500-row cap.
     def fake_fetch(url, timeout=20):
         if url == ipv6_sources.CLOUDFLARE_IPV6_RANGES_URL:
             return "2606:4700::/32"
@@ -356,6 +357,8 @@ def test_collect_ipv6_candidates_preserves_historical_hkg_candidate_and_colo_hin
     assert "independent-multiregion-hkg" in row["source"]
     assert "HKG" in row["source_colos"]
     assert candidates.index(row) == 400
+    assert len(candidates) == 521
+    assert sum("independent-multiregion-hkg" in item["source"] for item in candidates) == 121
     assert all(
         "local-benchmark-prefix-sample" in item["source"]
         for item in candidates[:400]
