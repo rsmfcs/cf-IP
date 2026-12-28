@@ -264,6 +264,20 @@ Mysterium 的节点运营者主动分享 IP，网络面向全球消费者提供�
 
 参考：[Discovery API 文档](https://discovery.testnet.mysterium.network/swagger/index.html)；[Mysterium proposal filter 类型](https://pkg.go.dev/github.com/mysteriumnetwork/node/core/discovery/proposal)。
 
+### 2026 年 nodewatcher 状态复核：出现重启信号，但不能据此认定 WLAN Slovenija 公共节点目录已恢复
+
+本轮发现一条 2026-01-05 的公开邮件列表记录：曾参与 wlan slovenija 和克罗地亚 Otvorena mreža 的 Valent Turkovic 表示，他们正在重启 nodewatcher，用于克罗地亚和斯洛文尼亚社区网络的节点监控及固件生成。这是值得继续跟踪的新进展，但邮件内容没有提供已上线的公共节点目录、可查询 API 或任何可验证的公网出口列表。
+
+同时核对了原始项目的维护状态：
+- [wlanslovenija/nodewatcher](https://github.com/wlanslovenija/nodewatcher) 最新提交记录仍停留在 2018 年；development 分支 README 还注明 3.0 仍在开发中，稳定 2.0 在 master。
+- [wlanslovenija/nodewatcher-agent](https://github.com/wlanslovenija/nodewatcher-agent) 仓库没有归档，但 GitHub API 显示最近更新在 2024 年；这不能证明生产网络仍在运行。
+- 官方 nodewatcher 2.0 schema 描述的节点字段包括 UUID、维护者、位置、节点类型、是否 border router、last_seen、状态、peer 数、RTT、丢包等。这些数据用于管理 mesh 节点，不是公网出口 IP 目录。
+- 旧 nodewatcher 状态中的 Up/Visible/Down 描述 mesh 路由可见性和 ICMP 响应，不等同于互联网出口可用性。telemetry 还包括无线接口、VPN 接口和客户端统计，说明一个 mesh 节点可能是接入点、中继或 VPN 节点，不能直接推断为独立家庭出口。
+
+**结论修正：** WLAN Slovenija 的历史网络是居民共享带宽的真实案例；nodewatcher 有重启讨论，但原始软件仓库较旧，且没有找到足够证据确认 2026 年公共目录已恢复。现阶段将其状态标记为“社区项目重启信号，目录/出口不可验证”，不采集旧地图 IP、不扫描节点、不纳入候选池。
+
+**下一步验证路径：** 只跟踪公开维护者公告和公开发布的目录/API。如果项目方重新开放数据，应先确认数据许可、节点在线时间、节点角色、border-router/出口网关归属，再请求明确授权的出口验证。不得从 mesh 节点 IP 推测家庭公网出口。
+
 ## 关键判定原则
 
 - 公共目录中的 relay 地址、Hub 地址、节点登记地址和隧道最终出口地址是不同概念。
