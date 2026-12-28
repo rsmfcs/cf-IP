@@ -398,3 +398,11 @@ Nym 官方还提出与小型固定宽带 ISP 合作、由 ISP 保留其地址块
 - SentNodes 网络统计与分类：<https://sentnodes.com/>
 
 **对之前结论的更正：** Sentinel 并非没有公开出口地址。公开 IP 并不在 SentNodes 页面直接显示，而是在官方链上 `remote_addrs` 字段中。它已经从“仅观察网络规模”升级为“可做有限、合规的公开地址候选采集”，但仍不是已经验证的全球家宽 IP 库。
+
+#### SentNodes 样本复核：Residential 标签仍不能独立复现
+
+对 SentNodes 列表中的 `FASTNET-RESIDENTIAL-HU`（节点地址 `sentnode1r60pnygh6ty968qhqzwgv5tjwf32wr68gm3ur2`）打开详情页后，页面显示 Budapest、Hungary，ISP 为 AS20845 / 2Connect Telecommunications Infrastructure & Network Services Ltd.，但 Network Type 字段显示 `—`，详情页也没有单独的 Residential 状态徽标。节点名含有 `RESIDENTIAL`，不构成家庭线路证明。
+
+因此，虽然 SentNodes 总览和列表有 Residential 统计/筛选入口，但单个节点详情尚不能稳定复现该分类的判定来源。不能把节点名称、ISP 名称或页面筛选数量当作住宅证明。正式采集前，必须先弄清楚 SentNodes 的筛选条件是否基于 OpenASN、第三方 IP intelligence、人工标注还是运营者自填，并确认其 API/页面数据是否授权研究使用。
+
+样本：<https://sentnodes.com/node/sentnode1r60pnygh6ty968qhqzwgv5tjwf32wr68gm3ur2>
