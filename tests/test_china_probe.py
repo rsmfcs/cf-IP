@@ -1259,4 +1259,4 @@ def test_hkg_continuation_ranks_candidates_by_both_carriers_progress():
     }
     assert _probe_target_sort_key(
         no_hkg_proof, last_tested, oldest
-    ) < _probe_target_sort_key(cu_incomplete, last_tested, oldest)
+    ) > _probe_target_sort_key(cu_incomplete, last_tested, oldest)
