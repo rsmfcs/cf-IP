@@ -7,6 +7,7 @@ on:
     paths:
       - "residential/vpngate_collector.py"
       - "residential/asn_enricher.py"
+      - "residential/mysterium_audit.py"
       - "residential/README.md"
       - ".github/workflows/residential-candidates.yml"
   workflow_dispatch:
@@ -33,6 +34,8 @@ jobs:
         run: python -m residential.vpngate_collector
       - name: Enrich candidates with BGP ASN metadata
         run: python -m residential.asn_enricher
+      - name: Audit Mysterium residential availability by country
+        run: python -m residential.mysterium_audit
       - name: Commit candidate inventory when changed
         run: |
           if [ -z "$(git status --porcelain -- residential/data/vpngate-candidates.json)" ]; then
