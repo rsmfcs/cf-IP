@@ -61,6 +61,13 @@ def build_probe_profile(validated_profile: str, auth_file: str, probe_ips: list[
     return "\n".join(lines) + "\n"
 
 
+def _safe_openvpn_log_tail(path: Path, limit: int = 30) -> str:
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    blocked = ("password", "username", "auth-user-pass", "-----begin", "private key")
+    safe = [line for line in lines if not any(token in line.lower() for token in blocked)]
+    return "\\n".join(safe[-limit:]) or "(no non-sensitive OpenVPN diagnostics)"
+
+
 def _run(command: list[str], timeout: int = 15) -> str:
     result = subprocess.run(
         command, check=True, capture_output=True, text=True, timeout=timeout
@@ -127,7 +134,10 @@ def run_probe(candidate_ip: str, country: str | None = None) -> dict[str, Any]:
                 while time.monotonic() < deadline:
                     if process.poll() is not None:
                         log.flush()
-                        raise RuntimeError("OpenVPN exited before tunnel initialization")
+                        diagnostic = _safe_openvpn_log_tail(log_path)
+                        raise RuntimeError(
+                            f"OpenVPN exited before tunnel initialization; sanitized log tail:\\n{diagnostic}"
+                        )
                     log.flush()
                     contents = log_path.read_text(encoding="utf-8", errors="replace")
                     device_match = re.search(r"TUN/TAP device (tun\d+) opened", contents)
@@ -136,7 +146,10 @@ def run_probe(candidate_ip: str, country: str | None = None) -> dict[str, Any]:
                         break
                     time.sleep(1)
                 if not interface:
-                    raise RuntimeError("timed out waiting for OpenVPN tunnel initialization")
+                    diagnostic = _safe_openvpn_log_tail(log_path)
+                    raise RuntimeError(
+                        f"timed out waiting for OpenVPN tunnel initialization; sanitized log tail:\\n{diagnostic}"
+                    )
 
                 default_routes_after = _run(["ip", "-4", "route", "show", "default"])
                 if default_routes_after != default_routes_before:
