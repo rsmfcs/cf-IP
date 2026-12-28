@@ -19,7 +19,11 @@ on:
       - "requirements.txt"
   # Regional discovery runs as the first stage of this single scan workflow.
   schedule:
+    # Primary scan every four hours.
     - cron: "17 3-23/4 * * *"
+    # Backup trigger 20 minutes later; the shared 30-minute result guard
+    # makes this a no-op when the primary scan has already completed.
+    - cron: "37 3-23/4 * * *"
   workflow_dispatch:
     inputs:
       source:
