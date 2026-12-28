@@ -74,13 +74,21 @@ Discovery API：<https://discovery.mysterium.network/api/v4>
 |---|---|---|
 | PSM / Proxy Stack Manager、mygate、aimili-vpngate | 底层仍依赖 VPN Gate，属于同一上游的筛选/管理实现，不是独立 IP 来源 | 仅参考筛选流程；不重复计为来源 |
 | PSM 的 `hosting=false => home` | 非 hosting 不能证明家宽，可能包含企业、校园或其他 ISP 网络 | 不照搬 |
-| OpenRung | 有志愿者 Relay，也支持家用 NAT；公开目录限额，CGNAT 经 Hub 的真实出口不公开 | 暂不批量镜像或保存 IP，等待明确授权的研究数据接口 |
+| OpenRung | Volunteer 可由 VPS 或家庭设备运行；CGNAT 节点通过 Hub 转发，公开目录中的 `public_host` 是 Hub 入口，真实 `exit_host` 不对公众公开 | 不把 `public_host` 当家庭出口 IP；暂不采集目录 IP，保留为未来授权验证渠道 |
 | Globalping | 全球社区志愿者探针，可从多地区发起网络测试；探针可能位于家庭 NAT 后。公开 API 不向普通用户返回探针公网 IP（仅管理员响应含 ipAddress） | 作为候选连通性/路由验证网络，不作为 IP 来源 |
 | DeVPN | 白皮书声称 CGNAT 家庭出口，但公开 Explorer 无可用节点明细，当前方案 IPv4-only | 仅跟踪技术路线，不接入 |
 | BelNet | 公开目录目前标为 Dedicated，缺少可核验公网 IP 和家庭线路证据 | 不接入 |
 | Mass Mesh / People's Open Network | 存在真实社区家庭网络共享，但属于局部 mesh，没有全球公网出口目录 | 方法参考 |
 | OpenASN / NanoIP | 网络分类或 ASN 名录，不是 IP 来源 | 仅作交叉核验/参考 |
 
+
+### OpenRung 志愿者 Relay：家庭节点与公开地址的区别
+
+官方志愿者说明允许使用 Linux VPS，也提供可在 Windows、macOS、Linux 家庭设备运行的桌面 Relay；因此 `node_class=volunteer` 只说明志愿者来源，不代表家宽。对直连 Relay，`public_host` 就是客户端访问的出口地址；对 CGNAT/tunnel Relay，`public_host` 指向 Hub 分配的公开入口，注册时提交的 `exit_host` 是 Hub 观察到的志愿者真实出口地址，但 Broker 文档明确说明该字段仅用于定位，不会通过公开接口暴露。公开目录因此不能还原 CGNAT 家庭节点的真实出口 IP。
+
+当前不接入 OpenRung 公共目录作为家宽来源：它会混入 VPS 直连节点，而家庭 NAT 节点的真实出口又不可公开获取。只有在取得运营方明确授权、并提供家庭志愿者明确标记及出口地址用途许可后，才考虑建立独立的验证接入；不尝试反查或绕过隐藏字段。
+
+参考：[志愿者运行说明](https://openrung.org/volunteer/)、[Broker API](https://github.com/openrung/openrung/blob/main/docs/api.md)、[Relay Hub 架构](https://github.com/openrung/openrung/blob/main/docs/architecture.md)。
 
 ### Globalping 社区探针（验证网络，不是 IP 来源）
 
