@@ -63,6 +63,25 @@ Globalping 是社区志愿者提供的全球网络测量探针，适合从不同
 
 **处理决定：** 记录为“商业化、明确家庭宽带来源”的参考案例，不采集账户仪表板、试用凭据或代理出口 IP，不把它混入公共志愿者来源，也不接入 CF-IP。它证明专用家庭设备 + 运营者明确授权 + 真实出口检查是一种可行模式，但当前不满足本项目需要的免费、公开、全球化候选源条件。
 
+### 商业化 P2P 家宽代理池：来源模式真实，但不等于可公开采集的 IP 清单
+
+本轮补充核查了 PacketStream、IPRoyal/Pawns.app、ProxyRack Peer Program 和 LuminaProxy Peer Network。它们比单纯 ASN/Residential 标签更接近“用户主动分享家庭网络”的来源模式，但都不是可直接导入的公共 IP 目录。
+
+| 网络 | 官方披露的来源模式 | 对本项目的限制 |
+|---|---|---|
+| PacketStream | 用户运行 Packeter 客户端并主动分享带宽；代理客户流量经用户家庭连接出口，用户按流量获得报酬 | 通过账户购买代理流量并使用代理网关；官方公开资料未提供可匿名下载的出口 IP 清单。客户看到的出口 IP 不能因此自动获得批量复用或订阅分发许可 |
+| IPRoyal / Pawns.app | Pawns.app 用户通过应用明确同意分享带宽并获得奖励；IPRoyal 提供自有 IP Transparency 页面核对当前访问 IP 近 30 天是否出现在其网络 | Transparency 页面用于检查访问者自己的 IP，不是查询任意 IP 或导出节点目录；商业代理池需账户访问，且来源 IP 会随用户连接变化 |
+| ProxyRack Peer Program | 用户安装 Peer app 并分享网络，按代理客户实际使用的流量获得报酬 | 属于商业代理接入，不公开可复用的住宅出口 IP 列表；需要注册和使用其代理服务 |
+| LuminaProxy Peer Network | 官方称设备所有者自行安装公开 agent、主动加入并按流量获酬；限制转发 Web 流量 | 通过认证代理网关和按 GB 计费的流量使用；没有公开的节点 IP 清单或独立公开出口目录 |
+
+官方资料：
+- [PacketStream FAQ](https://packetstream.io/faq/) 与 [Residential Proxies](https://packetstream.io/residential-proxies)
+- [IPRoyal IP Transparency](https://iproyal.com/ip-transparency/) 与 [住宅代理来源说明](https://help.iproyal.com/en/articles/7959923-how-do-you-source-your-residential-proxies)
+- [ProxyRack Peer Program](https://www.proxyrack.com/become-a-peer/)
+- [LuminaProxy Peer Network](https://www.luminaproxy.com/products/p2p)
+
+**处理决定：** 这些网络列为“商业化、用户主动加入的住宅带宽池”，不作为免费公共来源采集，不抓取或推断其动态出口 IP，也不将付费代理出口转存为 CF-IP 候选。它们可证明全球住宅带宽共享存在成熟的运营模式，但要把出口用于本项目，必须另行取得供应商明确许可，并确认允许自动化低频连通性测试、长期保存 IP 和再分发；当前没有满足这些条件的公开 API 或公开 IP 库证据。
+
 ## 关键判定原则
 
 - 公共目录中的 relay 地址、Hub 地址、节点登记地址和隧道最终出口地址是不同概念。
