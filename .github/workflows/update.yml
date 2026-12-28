@@ -99,7 +99,7 @@ jobs:
           LAST_SCAN=""
           if git cat-file -e origin/main:output/scan-state.json 2>/dev/null; then
             git show origin/main:output/scan-state.json > /tmp/scan-state.json
-            LAST_SCAN="$(python -c 'import json,datetime,sys; d=json.load(open(sys.argv[1], encoding="utf-8")); print(int(datetime.datetime.fromisoformat(d["completed_at"].replace("Z","+00:00")).timestamp()))' /tmp/scan-state.json 2>/dev/null || true)"
+            LAST_SCAN="$(python -c 'import json,datetime,sys; raw=open(sys.argv[1], encoding="utf-8").read().strip(); raw=raw.removesuffix("\\n"); d=json.loads(raw); print(int(datetime.datetime.fromisoformat(d["completed_at"].replace("Z","+00:00")).timestamp()))' /tmp/scan-state.json 2>/dev/null || true)"
           fi
           NOW="$(date +%s)"
           if [[ "$LAST_SCAN" =~ ^[0-9]+$ ]] && (( NOW - LAST_SCAN >= 0 && NOW - LAST_SCAN < 1800 )); then
