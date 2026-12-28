@@ -82,6 +82,10 @@ Discovery API：<https://discovery.mysterium.network/api/v4>
 | OpenASN / NanoIP | 网络分类或 ASN 名录，不是 IP 来源 | 仅作交叉核验/参考 |
 
 
+### VPN Gate 配置安全预检
+
+新增手动工作流 `.github/workflows/vpngate-profile-preflight.yml`：输入一个当前 VPN Gate 候选 IP，读取官方 API 中对应的 OpenVPN 配置，仅做严格指令白名单检查，不建立连接、不写入配置或凭据。脚本/插件、外部配置文件、管理接口、任意路由和非目标远端地址均会被拒绝。预检通过只表示配置结构符合当前白名单，**不代表隧道可连接，也不代表实际出口或家庭宽带属性已验证**。
+
 ## 外部项目调查
 
 已核查 OpenRung、VPN Gate 派生项目、HY2 SCALE、OrbMesh/Hylon 和 Globalping。它们目前没有提供可直接接入的独立、公开、可授权全球家宽 IP 清单：有的与 VPN Gate 共用上游，有的是自托管 Mesh，有的只提供验证探针或尚未启用 VPN 转发。详细核查、技术边界和后续准入条件见 [来源调查补充](SOURCE-RESEARCH.md)。
