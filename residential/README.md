@@ -244,3 +244,32 @@ Nym 最新成功快照为 434 个可用 Exit Gateway，其中 38 个被 Nym 标�
 - <https://github.com/mysteriumnetwork/node/blob/master/core/discovery/apidiscovery/repository.go>
 
 **处理决定：** 保留 Mysterium 国家统计审计，不新增 IP 抓取器。除非其公开 Discovery API 明确提供可验证的出口主机地址，并能区分 broker/relay 地址与真正的流量出口，否则不导入 IP 候选。
+
+
+### Mysterium Discovery API 字段级审计（2026-12-28）
+
+本轮进一步检查了 Mysterium Discovery 服务端源码 `mysteriumnetwork/discovery` 的 `proposal/v3/proposal.go`、`proposal/api.go` 和 Swagger schema，并与公开节点公告样例交叉核对。
+
+**结论：公开 Discovery API 能提供住宅分类的服务提案及节点身份，但没有直接提供节点公网主机 IP 或隧道实际出口 IP。**
+
+Proposal 的公开字段包括：
+- `provider_id`：提供者身份标识；
+- `service_type`：服务类型；
+- `location`：国家、城市、ASN、ISP、`ip_type` 等位置/网络分类；
+- `contacts`：联系协议类型及其定义；
+- `quality`：质量、延迟、带宽、在线时间等指标。
+
+公开样例中的 `contacts.type=nats/p2p/v1`，其 `definition.broker_addresses` 是 NATS/P2P rendezvous broker 地址，不是提供者节点的公网出口地址。不能把这些 broker IP 错当成 residential provider IP。Provider ID 也不是 IP 地址；从公开字段不能可靠地将身份直接还原为节点公网地址。
+
+因此，Mysterium 当前公开接口适合做**国家覆盖、服务提案数量、网络分类和质量指标研究**，但不适合作为可导出的公网 IP 来源。若要获得真实节点连接地址，需要通过其客户端协议建立服务会话并验证连接后的出口 IP；本项目目前不具备这套会话流程，也不应尝试从 P2P 网络反查或枚举节点地址。
+
+另外，`/countries?ip_type=residential` 的数字是服务提案计数，不应描述成独立节点数或独立家庭宽带数。一个 provider 可以发布多个 service proposal。当前统计快照中 22,403 是 residential proposal count，不是 22,403 个不同 IP/节点。
+
+**处理决定：** 保留 Mysterium country/IP-type audit；不增加 `/proposals` 大列表抓取，不保存 provider identity/contact broker 列表，不将 broker 地址或 provider ID 转成 IP 候选。这样可以避免将控制平面基础设施误收集为用户出口地址，也避免采集与目标无关的节点身份数据。
+
+源码与说明：
+- Discovery proposal schema：<https://github.com/mysteriumnetwork/discovery/blob/master/proposal/v3/proposal.go>
+- Discovery API implementation：<https://github.com/mysteriumnetwork/discovery/blob/master/proposal/api.go>
+- Mysterium 官方 FAQ 的公开 provider proposal 查询示例：<https://docs.mysterium.network/faq>
+- Mysterium API 的 proposal 数量与国家统计接口：<https://discovery.mysterium.network/api/v4/countries?ip_type=residential>
+
