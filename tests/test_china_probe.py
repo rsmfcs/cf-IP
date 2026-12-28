@@ -1260,3 +1260,22 @@ def test_hkg_continuation_ranks_candidates_by_both_carriers_progress():
     assert _probe_target_sort_key(
         no_hkg_proof, last_tested, oldest
     ) > _probe_target_sort_key(cu_incomplete, last_tested, oldest)
+
+
+
+def test_hkg_verification_stops_after_repeated_non_hkg_carrier_observations():
+    from src.china_probe import _hkg_verification_incomplete, HKG_NONMATCH_PROBE_LIMIT
+
+    assert _hkg_verification_incomplete(
+        {"HKG"}, {"CM": 2, "CU": 0}, False,
+        {"CM": 0, "CU": HKG_NONMATCH_PROBE_LIMIT},
+    ) is False
+    assert _hkg_verification_incomplete(
+        {"HKG"}, {"CM": 2, "CU": 0}, False,
+        {"CM": 0, "CU": HKG_NONMATCH_PROBE_LIMIT - 1},
+    ) is True
+    # Existing HKG proof remains meaningful even if later probes see other POPs.
+    assert _hkg_verification_incomplete(
+        {"HKG"}, {"CM": 2, "CU": 1}, False,
+        {"CM": 0, "CU": HKG_NONMATCH_PROBE_LIMIT},
+    ) is True
