@@ -1,0 +1,34 @@
+from residential.vpngate_tunnel_probe import build_probe_profile
+
+
+def test_probe_profile_routes_only_fixed_public_probe_ips_and_uses_temp_auth_file():
+    source = """client
+dev tun
+proto udp
+remote 198.51.100.25 1194
+auth-user-pass
+"""
+    result = build_probe_profile(
+        source,
+        "/tmp/private-auth.txt",
+        ["1.1.1.1", "8.8.8.8"],
+    )
+    assert "route 1.1.1.1 255.255.255.255" in result
+    assert "route 8.8.8.8 255.255.255.255" in result
+    assert "route-nopull" in result
+    assert "auth-user-pass /tmp/private-auth.txt" in result
+    assert result.count("auth-user-pass") == 1
+
+
+def test_probe_profile_rejects_non_public_or_ipv6_probe_routes():
+    import pytest
+
+    source = """client
+dev tun
+proto udp
+remote 198.51.100.25 1194
+"""
+    with pytest.raises(ValueError, match="public IPv4"):
+        build_probe_profile(source, "/tmp/auth.txt", ["127.0.0.1"])
+    with pytest.raises(ValueError, match="public IPv4"):
+        build_probe_profile(source, "/tmp/auth.txt", ["2001:4860:4860::8888"])
