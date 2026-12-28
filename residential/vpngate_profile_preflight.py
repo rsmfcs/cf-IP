@@ -14,6 +14,28 @@ from residential.vpngate_collector import (
 from residential.vpngate_config_guard import validate_vpngate_config
 
 
+def select_country_candidate(records: list[dict[str, str]], country_code: str) -> str:
+    country = country_code.strip().upper()
+    if len(country) != 2 or not country.isalpha():
+        raise ValueError("country code must be a two-letter ISO code")
+    eligible = [
+        row for row in records
+        if row.get("CountryShort", "").upper() == country
+        and not is_known_official_relay(row)
+        and row.get("OpenVPN_ConfigData_Base64")
+    ]
+    if not eligible:
+        raise ValueError(f"no eligible VPN Gate candidate with a profile for country {country}")
+    eligible.sort(
+        key=lambda row: (
+            int(float(row.get("Score") or 0)),
+            int(float(row.get("Speed") or 0)),
+        ),
+        reverse=True,
+    )
+    return str(ipaddress.ip_address(eligible[0]["IP"]))
+
+
 def extract_safe_profile(records: list[dict[str, str]], candidate_ip: str) -> str:
     try:
         expected_ip = str(ipaddress.ip_address(candidate_ip))
@@ -40,13 +62,16 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Preflight one VPN Gate profile against a strict, non-executing directive allowlist."
     )
-    parser.add_argument("--ip", required=True, help="Exact candidate IP from the current inventory")
+    selection = parser.add_mutually_exclusive_group(required=True)
+    selection.add_argument("--ip", help="Exact candidate IP from the current inventory")
+    selection.add_argument("--country", help="Select the highest-scoring live candidate in a country")
     args = parser.parse_args(argv)
 
     records = parse_vpngate_csv(fetch_payload())
-    safe_profile = extract_safe_profile(records, args.ip)
+    candidate_ip = args.ip or select_country_candidate(records, args.country)
+    safe_profile = extract_safe_profile(records, candidate_ip)
     remote_line = next(line for line in safe_profile.splitlines() if line.lower().startswith("remote "))
-    print(f"Profile preflight passed for {args.ip}")
+    print(f"Profile preflight passed for {candidate_ip}")
     print(f"Validated endpoint: {remote_line}")
     print("No VPN connection was made; no profile or credentials were written to disk.")
     return 0
