@@ -1,0 +1,50 @@
+name: VPN Gate single-relay tunnel probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_ip:
+        description: Optional exact current VPN Gate candidate IP
+        required: false
+        type: string
+      country_code:
+        description: Used only when candidate_ip is empty
+        required: false
+        default: JP
+        type: string
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/vpngate-tunnel-probe.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vpngate-single-relay-tunnel-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install OpenVPN and network utilities
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends openvpn curl iproute2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Connect to one relay and verify the actual tunnel egress
+        env:
+          CANDIDATE_IP: ${{ inputs.candidate_ip }}
+          COUNTRY_CODE: ${{ inputs.country_code || 'JP' }}
+        run: |
+          if [ -n "$CANDIDATE_IP" ]; then
+            sudo python -m residential.vpngate_tunnel_probe --ip "$CANDIDATE_IP"
+          else
+            sudo python -m residential.vpngate_tunnel_probe --country "$COUNTRY_CODE"
+          fi
