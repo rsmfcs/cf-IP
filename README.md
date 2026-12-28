@@ -76,3 +76,13 @@
 3. `output/summary.json` 是判断最近一轮扫描情况的首要入口。需要确认是否真正扫描，应同时检查 Actions 中的 scan job 是否执行、`scan-state.json` 的完成时间和结果提交；仅有绿色的保护检查或被跳过的 scan job，不代表产生了新结果。
 
 检测结果受 Globalping 额度、在线探针、探针所在城市与 ASN、运营商路由及 Cloudflare Anycast 调度影响。两次不同探针的观测也不等于覆盖全国网络。订阅用于筛选参考，不保证所有地区、所有时段和所有接入网络都获得相同体验。
+
+
+## 独立的全球志愿者出口实验
+
+全球志愿者出口采集与 Cloudflare 优选扫描完全隔离，不会把 VPN Gate 节点混入 Cloudflare IP 订阅。当前实验模块只采集 VPN Gate 公开 API 的节点元数据，明确将结果标记为“未验证家宽”，不保存 OpenVPN 配置，也不自动建立隧道。
+
+- 模块说明：[`residential/README.md`](residential/README.md)
+- 数据采集：每日 UTC 04:23，亦可在 Actions 中手动运行。
+- 输出：`residential/data/vpngate-candidates.json`，只包含候选元数据，不代表已验证可连接或已确认住宅属性。
+- 后续阶段：ASN/网络类型交叉核验、实际连接与出口 IP 核对、连续可用性测试。完成这些验证前，不发布“已验证家宽”结论。
