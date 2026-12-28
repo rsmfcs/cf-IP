@@ -406,3 +406,24 @@ Nym 官方还提出与小型固定宽带 ISP 合作、由 ISP 保留其地址块
 因此，虽然 SentNodes 总览和列表有 Residential 统计/筛选入口，但单个节点详情尚不能稳定复现该分类的判定来源。不能把节点名称、ISP 名称或页面筛选数量当作住宅证明。正式采集前，必须先弄清楚 SentNodes 的筛选条件是否基于 OpenASN、第三方 IP intelligence、人工标注还是运营者自填，并确认其 API/页面数据是否授权研究使用。
 
 样本：<https://sentnodes.com/node/sentnode1r60pnygh6ty968qhqzwgv5tjwf32wr68gm3ur2>
+
+
+### Sentinel / SentNodes Residential 候选采集（新增，有限范围）
+
+SentNodes 官方公开 API 文档：<https://docs.sentinel.co/dvpn-nodes/health-check/busurnode>。其 `GET https://api.sentnodes.com/v2/nodes` 返回分页目录（每页 200 条），节点记录包含 `address`、`country`、`city`、`asn`、`isResidential`、`isActive`、`isHealthy` 和 `isDuplicate`。单节点 API 也公开同类状态字段。此处的 `isResidential` 是 Busurnode/SentNodes 第三方监测标签，不是设备物理位置证明。
+
+本仓库新增 `residential/sentinel_collector.py`，处理流程为：
+
+1. 按页读取 SentNodes 公开目录，校验分页连续性并设置最多 20 页的安全上限。
+2. 仅挑选 `isResidential=true`、`isActive=true`、`isHealthy=true` 且非重复的节点。
+3. 对上述小集合逐个查询 Sentinel 官方 LCD v3 单节点接口：`https://lcd.sentinel.co/sentinel/node/v3/nodes/{sentnode_address}`。
+4. 只从链上 `remote_addrs` 提取字面公网 IPv4/IPv6；不解析主机名、不扫描端口、不建立 VPN 会话、不读取节点凭据。
+5. 使用 OpenASN 对候选网络类型进行交叉核验，单独标记分类相互印证、冲突或无法判断的情况。
+
+Sentinel LCD v3 的节点查询路径与分页规则见官方 REST 文档：<https://docs.sentinel.co/apis/interact-rest>。官方文档说明节点服务使用 v3 路径，列表支持 Cosmos 分页参数；本采集器只查选中节点的详情，不遍历全链节点清单。
+
+输出文件：`residential/data/sentinel-residential-candidates.json`。
+
+**重要限制：** SentNodes 的 Residential 标签不代表真实家宽；链上 `remote_addrs` 是节点运营者公开登记的连接地址，不是已验证的隧道最终出口 IP。即使 OpenASN 也判定为 `residential_isp`，仍只能说明网络分类相互印证，不能证明设备位于家庭。所有记录继续保持 `residential_status=unverified`、`actual_exit_ip_status=not_verified`、`validation_status=candidate_only`。若 LCD 查询全部失败，采集器拒绝写入空快照，保留上次成功数据。
+
+该采集器只运行在独立 Residential 研究工作流，不接入 CF-IP 主扫描、测速或订阅生成。
