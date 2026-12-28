@@ -11,6 +11,7 @@ on:
       - "residential/openasn_enricher.py"
       - "residential/nym_collector.py"
       - "residential/sentinel_collector.py"
+      - "residential/validate_inventory.py"
       - ".github/workflows/residential-candidates.yml"
   workflow_dispatch:
   schedule:
@@ -54,6 +55,8 @@ jobs:
           --output residential/data/sentinel-residential-candidates.json
       - name: Audit Mysterium residential availability by country
         run: python -m residential.mysterium_audit
+      - name: Validate generated candidate inventory counts
+        run: python -m residential.validate_inventory
       - name: Commit candidate inventory when changed
         run: |
           if [ -z "$(git status --porcelain -- residential/data/)" ]; then
@@ -64,16 +67,23 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add residential/data/
           git commit -m "data: refresh volunteer exit candidates"
+          snapshot_commit=$(git rev-parse HEAD)
 
-          # Another collection run may have updated the same generated JSON
-          # while this run was collecting. Prefer this run's fresh snapshot
-          # when replaying its data commit, and retry if main advances again.
+          # Git's text merge can combine JSON array entries from two complete
+          # snapshots while keeping the count metadata from only one run.
+          # After every rebase, restore the entire generated data directory
+          # from this run's original snapshot commit to keep it atomic.
           for attempt in 1 2 3; do
             git fetch origin main
             if ! git rebase -X theirs origin/main; then
               git rebase --abort
               echo "Unable to rebase generated candidate data onto origin/main."
               exit 1
+            fi
+            git restore --source="$snapshot_commit" --staged --worktree -- residential/data/
+            python -m residential.validate_inventory
+            if ! git diff --cached --quiet; then
+              git commit --amend --no-edit
             fi
             if git push origin HEAD:main; then
               echo "Candidate inventory committed successfully."
