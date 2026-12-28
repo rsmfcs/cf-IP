@@ -94,6 +94,7 @@ def enrich_inventory(inventory: dict[str, Any], workers: int = 6) -> dict[str, A
     candidates = [item for item in enriched if item is not None]
     result["schema_version"] = max(2, int(result.get("schema_version", 1)))
     result["candidates"] = candidates
+    result["candidate_count"] = len(candidates)
     result["asn_enrichment"] = {
         "source": SOURCE,
         "lookup_count": len(candidates),
