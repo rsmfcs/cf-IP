@@ -57,7 +57,7 @@ def build_probe_profile(validated_profile: str, auth_file: str, probe_ips: list[
         if ip.version != 4 or not ip.is_global:
             raise ValueError("probe route targets must be public IPv4 addresses")
         lines.append(f"route {ip} 255.255.255.255")
-    lines.extend(("route-nopull", f"auth-user-pass {auth_file}"))
+    lines.extend(("route-nopull", "auth-nocache", f"auth-user-pass {auth_file}"))
     return "\n".join(lines) + "\n"
 
 
