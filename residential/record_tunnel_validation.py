@@ -72,7 +72,7 @@ def main() -> int:
         os.environ.get("GITHUB_RUN_ATTEMPT", "1"),
     )
     temporary = ledger_path.with_suffix(ledger_path.suffix + ".tmp")
-    temporary.write_text(json.dumps(updated, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    temporary.write_text(json.dumps(updated, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     temporary.replace(ledger_path)
     print(f"Recorded tunnel verification for {result['relay_ip']}; physical residential status remains unverified.")
     return 0
