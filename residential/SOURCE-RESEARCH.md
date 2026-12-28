@@ -170,6 +170,52 @@ Snowflake 确实有大量志愿者在浏览器、桌面端或手机端提供临�
 - [Tor Snowflake 架构说明](https://keroserene.net/snowflake/)
 - [Tor Project 讨论：Snowflake 是入口而非出口](https://forum.torproject.org/t/snowflake-proxy-volunteer-confusion/22045)
 
+### VPN Gate + PSM：当前最有操作价值的公开志愿者候选源
+
+来源：
+- [VPN Gate 官方志愿者中继列表](https://www.vpngate.net/en/)
+- [VPN Gate 官方 CSV/API](https://www.vpngate.net/api/iphone/)
+- [PSM 的 VPN Gate 家宽出口说明](https://psm-docs.pages.dev/en/features/residential)
+- [PSM 开源实现](https://github.com/jinqians/proxy-stack/tree/main/lib/vpngate)
+
+VPN Gate 是筑波大学运营的公开志愿者 VPN 中继项目。官方 CSV 提供主机名、IP、国家、评分、Ping、速度、在线时长、会话数、运营者信息及 OpenVPN 配置。它不是纯家宽目录：志愿者可以自行部署中继，可能使用家宽、移动网络、企业线路或 VPS。
+
+PSM 的实现值得借鉴，但必须准确理解它的“家宽判定”：
+1. 从官方 CSV 取按国家和评分排序的候选，默认最多送 100 个 IP 做归属查询。
+2. 使用 ip-api.com 批量接口，读取 hosting、mobile、isp、as、proxy 等字段。
+3. hosting=true 或 ISP/AS 含 SoftEther 的节点归为机房；mobile=true 单独标记；hosting=false 且非 SoftEther 的归为 home。
+4. home_only 实际保留 home 和 mobile，因此它并不是严格意义上的“仅家宽”。proxy=true 也不直接作为剔除条件，因为 VPN Gate 节点天然会被代理库标记。
+
+**本项目应采用更严格的分类，不照搬 PSM 的命名：**
+- hosting=true：排除数据中心候选。
+- mobile=true：标为蜂窝网络，不能混入家宽。
+- hosting=false：只标记“非托管网络候选”，不能单凭此字段证明住宅。
+- ISP/ASN、反向 DNS、线路行为和志愿者运营信息作为佐证，不单独作为定论。
+- 成功建立隧道后，必须从隧道内读取实际出口 IP，并与公开清单 IP 比对；出口不一致则不能归因于该志愿者节点。
+- 只有多个独立证据一致时才升级为“家宽高置信候选”；否则保留“志愿者 VPN 出口/住宅待核验”。
+
+**对 CF-IP 的价值：** VPN Gate 有公开清单和实际连接能力，是当前能低成本复核的志愿者出口发现源；但它提供的是 VPN 隧道入口候选，不是原生 TCP 443 Cloudflare anycast 优选 IP。必须把“隧道出口核验”和“用户本地直接连接 Cloudflare IP 测速”分成两个独立实验，不能把 VPN Gate 服务器 IP 填入 Cloudflare IP 订阅。
+
+**风险与边界：** 官方项目公开提供志愿者列表和配置，仍应遵守项目使用政策；低频读取官方 CSV，避免全网端口扫描。测试流量只用于验证连通性和出口归属，不转发敏感流量，不把第三方志愿者出口包装成自有/稳定家宽资源。
+
+### Mysterium：公开发现服务提供 IP 类型字段，但属于付费 P2P 市场
+
+来源：
+- [Mysterium 官方网络说明](https://docs.mysterium.network/general-information/about-mysterium-network)
+- [Mysterium 官方 FAQ](https://docs.mysterium.network/faq)
+- [Discovery 服务源码](https://github.com/mysteriumnetwork/discovery)
+- [官方 API 查询示例](https://discovery.mysterium.network/api/v3/proposals?include_monitoring_failed=true)
+
+Mysterium 的节点运营者主动分享 IP，网络面向全球消费者提供付费 VPN/代理服务。其客户端发现接口支持按 ip_type、国家、服务类型、带宽、质量等字段筛选 proposal；官方 FAQ 也说明 residential 与 non-residential 节点在定价中有区别。
+
+**限制：**
+- 它是有偿使用的商业化 P2P 市场，不是免费公开家宽 IP 下载库。
+- ip_type=residential 是平台分类，不等于用户独立证明了物理线路一定是家庭宽带。
+- 节点连接需要通过其网络协议和付费/身份机制，不能仅凭公开 proposal 元数据就认定可自由使用。
+- 当前未能从本轮公开网页工具读取生产 Discovery API 的实时列表，因此不报告实时节点数量，也不宣称已经验证任何 Mysterium 节点。
+
+**处理决定：** 列为“可研究的商业志愿者节点市场”，不纳入免费来源、不批量连接、不采集其付费节点为 CF-IP 候选。若以后要评估，必须先确认条款、测试权限和实际出口核验方式。
+
 ## 关键判定原则
 
 - 公共目录中的 relay 地址、Hub 地址、节点登记地址和隧道最终出口地址是不同概念。
