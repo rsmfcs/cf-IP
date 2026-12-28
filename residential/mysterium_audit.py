@@ -42,13 +42,15 @@ def build_summary(fetcher=fetch_country_counts) -> dict[str, Any]:
     return {
         "source": SOURCE,
         "source_url": API_BASE,
+        "count_unit": "public_service_proposals_not_unique_nodes_or_exit_ips",
         "collected_at": datetime.now(timezone.utc).isoformat(),
         "status": "ok" if not errors else ("partial" if counts else "error"),
         "ip_type_country_counts": counts,
         "country_totals": {ip_type: sum(country_counts.values()) for ip_type, country_counts in counts.items()},
         "errors": errors,
         "limitations": [
-            "This API returns proposal counts by country and IP classification, not public exit IP addresses.",
+            "This API returns public service-proposal counts by country and IP classification, not unique node counts or public exit IP addresses.",
+            "Proposal records expose provider_id, approximate location, quality, and contact definitions; nats/p2p contact broker_addresses are rendezvous brokers, not provider exit IPs.",
             "The residential label is the network's own classification and does not prove a consumer household line.",
             "This summary is for source evaluation only; it is not an IP candidate inventory and cannot be used as a list of connection targets.",
         ],
