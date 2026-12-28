@@ -79,6 +79,10 @@ Discovery API：<https://discovery.mysterium.network/api/v4>
 | DeVPN | 白皮书声称 CGNAT 家庭出口，但公开 Explorer 无可用节点明细，当前方案 IPv4-only | 仅跟踪技术路线，不接入 |
 | BelNet | 公开目录目前标为 Dedicated，缺少可核验公网 IP 和家庭线路证据 | 不接入 |
 | Mass Mesh / People's Open Network | 存在真实社区家庭网络共享，但属于局部 mesh，没有全球公网出口目录 | 方法参考 |
+| Freifunk / Meshviewer | 有地方社区 API、节点拓扑和在线统计；社区 API 不是节点库，mesh 节点地址不是公网出口 | 发现地方社区与联系入口，不导入 IP |
+| Guifi.net / Network Commons | 管理社区基础设施、参与者、设备和链路；未发现公开授权的家庭公网出口目录 | 基础设施登记模式参考 |
+| FunkFeuer Wien | 有节点监控和拓扑数据；完整节点 IP/身份数据需要 Redeemer 登录，公开地图匿名化 | 不绕过访问控制，不导入节点地址 |
+| Ninux / AWMN / AlterMundi / Coolab | 已确认社区网络组织入口，尚未核实逐户公网出口 API | 待逐一联系，不计入可用 IP 来源 |
 | OpenASN / NanoIP | 网络分类或 ASN 名录，不是 IP 来源 | 仅作交叉核验/参考 |
 
 
@@ -98,7 +102,7 @@ Discovery API：<https://discovery.mysterium.network/api/v4>
 
 ## 外部项目调查
 
-已核查 OpenRung、VPN Gate 派生项目、HY2 SCALE、OrbMesh/Hylon 和 Globalping。它们目前没有提供可直接接入的独立、公开、可授权全球家宽 IP 清单：有的与 VPN Gate 共用上游，有的是自托管 Mesh，有的只提供验证探针或尚未启用 VPN 转发。详细核查、技术边界和后续准入条件见 [来源调查补充](SOURCE-RESEARCH.md)。
+已核查 OpenRung、VPN Gate 派生项目、HY2 SCALE、OrbMesh/Hylon、Globalping，以及 Freifunk、Guifi Network Commons、FunkFeuer、Ninux、AWMN、AlterMundi 和 Coolab。新核查的社区目录主要发布社区元数据、mesh 拓扑或基础设施登记，不是可直接接入的家庭公网出口 IP 清单。详细核查、技术边界和后续准入条件见 [来源调查补充](SOURCE-RESEARCH.md)。
 
 ## 数据准入与安全原则
 
