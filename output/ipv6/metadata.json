@@ -12,7 +12,7 @@
     "CMLiu",
     "previously_qualified"
   ],
-  "fetched_at": "2026-12-27T23:03:04+00:00",
+  "fetched_at": "2026-12-28T02:55:47+00:00",
   "source_counts": {
     "WeTest": 15,
     "CFnew": 15,
@@ -20,21 +20,20 @@
     "Termux": 8,
     "BestCFip": 41,
     "IPDB": 10,
-    "independent-multiregion-hkg": 318,
+    "CMLiu": 6,
+    "independent-multiregion-hkg": 325,
     "previously_qualified": 58,
     "previously_seen_hkg_candidate": 54,
     "local-benchmark-prefix-sample": 400
   },
-  "source_errors": {
-    "CMLiu": "HTTPError: HTTP Error 404: Not Found"
-  },
+  "source_errors": {},
   "hong_kong_multiregion": {
     "source": "independent-multiregion-hkg",
     "status": "ok",
-    "candidate_count": 318,
+    "candidate_count": 325,
     "max_age_hours": 36,
-    "generated_at": "2026-12-27T22:55:49+00:00",
-    "age_hours": 0.12,
+    "generated_at": "2026-12-28T02:53:36+00:00",
+    "age_hours": 0.04,
     "evidence": "Globalping probe in Hong Kong received HTTP 200 and Cloudflare colo=HKG",
     "qualification": "discovery-only; primary mainland CU+CM probes remain mandatory"
   },
@@ -51,16 +50,10 @@
   "note": "Local benchmark prefixes are from China Mobile tests and receive CM-first priority. Every address remains an unverified candidate until China Mobile Globalping evidence meets the two-distinct-probe and 300ms rules; China Unicom is verified independently and is required only for the dual-carrier subscription.",
   "hostmonit": {
     "source": "HostMonit",
-    "api": "https://api.hostmonit.com/get_optimization_ip",
-    "fetched_at": "2026-12-27T23:03:03+00:00",
-    "source_counts": {
-      "CM": 0,
-      "CT": 0,
-      "CU": 0
+    "source_errors": {
+      "HostMonit": "URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'api.hostmonit.com'. (_ssl.c:1018)>"
     },
-    "candidate_count": 0,
-    "quality_status": "source_candidate_unverified",
-    "note": "Collected and validated from HostMonit; not connectivity-tested by this GitHub Actions runner."
+    "candidate_count": 0
   },
   "source_colo_hint_counts": {
     "ATL": 0,
@@ -126,19 +119,29 @@
   "focus_region_candidate_count": 100,
   "country_top_n": 50,
   "country_candidate_counts": {
-    "ZZ": 500
+    "CA": 138,
+    "CR": 26,
+    "FR": 237,
+    "GB": 22,
+    "IN": 63,
+    "US": 14
   },
   "country_selected_counts": {
-    "ZZ": 500
+    "CA": 138,
+    "CR": 26,
+    "FR": 237,
+    "GB": 22,
+    "IN": 63,
+    "US": 14
   },
   "qualified_count": 81,
   "mobile_qualified_count": 81,
-  "unicom_qualified_count": 55,
-  "dual_carrier_qualified_count": 51,
+  "unicom_qualified_count": 56,
+  "dual_carrier_qualified_count": 52,
   "primary_subscription_carrier": "CM",
   "carrier_qualified_counts": {
-    "CT": 27,
-    "CU": 55,
+    "CT": 28,
+    "CU": 56,
     "CM": 81
   },
   "region_subscription_counts": {
