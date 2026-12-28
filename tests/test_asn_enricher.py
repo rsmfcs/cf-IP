@@ -9,7 +9,7 @@ def test_ipv6_origin_query_name_uses_reversed_full_nibbles():
     name = _origin_query_name("2001:4860:4860::8888")
     assert name.endswith(".origin6.asn.cymru.com")
     assert len(name.split(".")[0]) == 1
-    assert name.count(".") == 32
+    assert name.count(".") == 35\n    assert len(name.split(".")[:32]) == 32
 
 
 def test_network_hints_are_conservative():
