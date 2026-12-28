@@ -7,6 +7,11 @@ on:
         description: Exact candidate IP from residential/data/vpngate-candidates.json
         required: true
         type: string
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/vpngate-profile-preflight.yml
 
 permissions:
   contents: read
@@ -26,5 +31,5 @@ jobs:
           python-version: "3.11"
       - name: Validate one public VPN Gate profile without connecting
         env:
-          CANDIDATE_IP: ${{ inputs.candidate_ip }}
+          CANDIDATE_IP: ${{ inputs.candidate_ip || '180.198.151.58' }}
         run: python -m residential.vpngate_profile_preflight --ip "$CANDIDATE_IP"
