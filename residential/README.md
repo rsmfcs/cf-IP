@@ -144,3 +144,25 @@ Nym Node Status API：<https://nym.com/docs/apis/ns-api>，全量 gateway 目录
 - Nym Node Status API：<https://nym.com/docs/apis/ns-api>
 - Nym 官方 gateway directory：<https://mainnet-node-status-api.nymtech.cc/dvpn/v1/directory/gateways>
 - 第三方 residential 节点观察页：<https://load.nymte.ch/residential.html>
+
+
+### Nym 官方 ISP 分类出口 IP 采集器（已接入）
+
+已审查 Nym 官方 Node Status API 的实现和数据结构，确认可以直接使用：
+
+`GET https://mainnet-node-status-api.nymtech.cc/dvpn/v1/directory/gateways/exit`
+
+该端点返回已通过 Nym Exit Gateway 探测的出口节点数组。每条 `DVpnGateway` 记录包含：
+- `identity_key`、`name`、`performance`
+- `ip_addresses`：节点公开声明的 IPv4/IPv6 主机地址
+- `location.two_letter_iso_country_code`、`city`、`region`
+- `location.asn.asn/name/domain/route/kind`
+
+官方实现中的 `get_exit_dvpn_gateways` 会对目录再执行 `can_route_exit` 筛选；`location.asn.kind` 则由 ASN 类型映射为 `residential` 或 `other`。采集器只保留 `kind=residential` 的节点和公网 IP，并按 IP 去重。它不调用第三方 residential proxy，也不执行 Gist Shell 脚本。
+
+独立输出：`residential/data/nym-exit-candidates.json`，与 VPN Gate 清单分开保存。字段明确标记：
+- `network_type_hint=isp_classified`
+- `residential_status=unverified`
+- `actual_exit_ip_status=not_verified`
+
+这里的 `ip_addresses` 是 Nym 节点公布的主机地址。虽然它来自可路由 Exit Gateway 目录，但不能在没有隧道出口验证的情况下断言它就是用户流量最终 NAT 出口，也不能证明设备在家庭物理位置。采集失败时保留上一份成功快照，不覆盖旧数据。
