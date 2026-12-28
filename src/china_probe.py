@@ -183,15 +183,26 @@ def _hkg_hint_disproved_by_mainland_probes(ip: str, records: list[dict]) -> bool
     return len(non_hkg_probe_keys) >= 2 and not hkg_probe_keys
 
 
+HKG_NONMATCH_PROBE_LIMIT = 3
+
+
 def _hkg_verification_incomplete(
     source_hints: set[str], hkg_probe_counts: dict[str, int],
     hint_disproved: bool = False,
+    non_hkg_probe_counts: dict[str, int] | None = None,
 ) -> bool:
-    """Keep HKG candidates in the continuation queue until CM and CU each prove HKG."""
+    """Continue HKG checks only while a carrier has not repeatedly seen other POPs.
+
+    Two distinct HKG observations qualify the HKG route. Three distinct
+    successful observations at other POPs stop HKG-specific retries for that
+    carrier, without affecting its ordinary carrier qualification.
+    """
     if hint_disproved or "HKG" not in source_hints:
         return False
+    non_hkg_probe_counts = non_hkg_probe_counts or {}
     return any(
         int(hkg_probe_counts.get(carrier, 0) or 0) < MIN_PROBES_PER_ISP
+        and int(non_hkg_probe_counts.get(carrier, 0) or 0) < HKG_NONMATCH_PROBE_LIMIT
         for carrier in REQUIRED_SUBSCRIPTION_CARRIERS
     )
 
@@ -426,7 +437,25 @@ def _next_carrier_to_probe(
                 probe_key = str(row.get("probe_key") or "legacy-single-probe")
                 latest_hkg_by_probe.setdefault(probe_key, row)
             hkg_successes[isp] = len(latest_hkg_by_probe)
-        missing_hkg = [isp for isp in required if hkg_successes[isp] < MIN_PROBES_PER_ISP]
+        non_hkg_successes: dict[str, int] = {}
+        for isp in required:
+            latest_by_probe: dict[str, dict] = {}
+            for row in sorted(rows, key=lambda x: str(x.get("at") or ""), reverse=True):
+                if str(row.get("isp") or "") != isp or not row.get("ok"):
+                    continue
+                if not str(row.get("colo") or "").strip():
+                    continue
+                probe_key = str(row.get("probe_key") or "legacy-single-probe")
+                latest_by_probe.setdefault(probe_key, row)
+            non_hkg_successes[isp] = sum(
+                1 for row in latest_by_probe.values()
+                if str(row.get("colo") or "").upper() != "HKG"
+            )
+        missing_hkg = [
+            isp for isp in required
+            if hkg_successes[isp] < MIN_PROBES_PER_ISP
+            and non_hkg_successes[isp] < HKG_NONMATCH_PROBE_LIMIT
+        ]
         if missing_hkg:
             return min(
                 missing_hkg,
@@ -894,12 +923,22 @@ def probe_and_rank(
                 })
                 for isp in REQUIRED_SUBSCRIPTION_CARRIERS
             }
-            # Continue an HKG candidate until BOTH subscription carriers
-            # have two distinct HKG observations. CM remains the primary
-            # subscription gate, but CU must not lose its verification slot
-            # after CM completes.
+            non_hkg_probe_counts = {
+                isp: len({
+                    str(row.get("probe_key") or "legacy-single-probe")
+                    for row in ip_records
+                    if str(row.get("isp") or "") == isp
+                    and str(row.get("colo") or "").strip()
+                    and str(row.get("colo") or "").upper() != "HKG"
+                    and row.get("ok")
+                })
+                for isp in REQUIRED_SUBSCRIPTION_CARRIERS
+            }
+            # Stop HKG-only retries after three distinct successful non-HKG
+            # observations for that carrier; ordinary qualification is untouched.
             hkg_verification_incomplete = _hkg_verification_incomplete(
-                effective_source_hints, hkg_probe_counts, hkg_hint_disproved
+                effective_source_hints, hkg_probe_counts, hkg_hint_disproved,
+                non_hkg_probe_counts,
             )
             candidate["china_probe_hkg_success_progress"] = sum(
                 min(hkg_probe_counts.get(isp, 0), MIN_PROBES_PER_ISP)
