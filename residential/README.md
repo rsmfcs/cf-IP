@@ -224,3 +224,23 @@ Nym 最新成功快照为 434 个可用 Exit Gateway，其中 38 个被 Nym 标�
 
 **重要运行安全提示：** Nym 官方说明 Exit Gateway 地址可从主网 API 枚举，聚合公开地址也可能方便第三方建立出口封锁列表。仓库只将其作为研究候选并明确标注来源与未验证状态；不得把它宣传成稳定、匿名或长期不被识别的住宅出口池。当前采集器不连接节点、不转发用户流量。
 
+
+
+### Mysterium Discovery API：字段级复核（2026-12-28）
+
+本轮进一步对照了 Mysterium 官方节点实现，而不只依赖 Swagger 摘要：
+
+- 官方 `market.ServiceProposal` 的顶层字段包括 `id`、`provider_id`、`service_type`、`location`、`contacts`、`quality`；没有顶层 `ip` 或 `exit_ip` 字段。
+- `location` 只包含 continent、country、region、city、ASN、ISP、IP type 等地理/网络分类元数据。
+- `contacts` 是按类型反序列化的多态连接信息；官方 P2P contact 定义包含 `broker_addresses`，它是连接 broker 的地址，不应直接当作节点实际出口 IP。
+- 官方节点客户端另有 `connectionIp()`，这是节点建立连接后查询连接实际出口 IP 的本地 TequilAPI 能力；它不是 Discovery 的公开匿名节点清单字段。
+
+因此，Discovery 的国家/IP 类型计数可以做来源规模审计，proposal 可以提供服务定位与连接元数据，但当前不能据此把所有 residential proposal 转换成一份可靠的实际公网出口 IP 池。尤其不能把 broker 地址或 proposal 的 ISP 分类字段误当成隧道出口地址。
+
+代码依据：
+- <https://github.com/mysteriumnetwork/node/blob/master/market/service_proposal.go>
+- <https://github.com/mysteriumnetwork/node/blob/master/market/location.go>
+- <https://github.com/mysteriumnetwork/node/blob/master/p2p/contact.go>
+- <https://github.com/mysteriumnetwork/node/blob/master/core/discovery/apidiscovery/repository.go>
+
+**处理决定：** 保留 Mysterium 国家统计审计，不新增 IP 抓取器。除非其公开 Discovery API 明确提供可验证的出口主机地址，并能区分 broker/relay 地址与真正的流量出口，否则不导入 IP 候选。
