@@ -125,3 +125,22 @@ Nym Node Status API：<https://nym.com/docs/apis/ns-api>，全量 gateway 目录
 - 动态发布清单：<https://github.com/openasn/openasn/releases/tag/latest>
 
 该模块使用 Python 标准库，不增加第三方 Python 依赖；数据库仅在 Actions 临时目录中使用，不提交解压后的数据库文件。
+
+
+### Nym 来源再评估（2026-12-28）
+
+补充核对 Nym 官方 Residential IP 与 Home-hosted Nym Nodes 文档后，需要进一步区分两个概念：
+
+1. **Nym residential gateway**：Nym API 的 `location.asn.kind=residential` 来自 IP 注册组织/ASN 的 ISP 类型判断（官方说明其映射自 ipinfo 的 `as_type=isp`）。这说明出口 IP 所属网络被识别为 ISP，不证明设备物理上位于家庭；Nym 官方明确承认，机房服务器只要使用 ISP 注册并公告的地址，也可能得到 residential 分类。
+2. **Home-hosted node**：官方另有独立的家庭线路运行说明，要求 ISP 提供可用的静态公网 IP、允许服务器和相关端口；官方将其称为不易规模化的方案，并以瑞士 Init7 AS13030 的 Fiber7 家宽作为可行案例。这才更接近“真实家庭宽带出口”的目标，但目前没有证据显示全球存在一个公开、持续更新的 home-hosted IP 清单。
+
+官方 Node Status API 文档说明其提供节点身份、角色和主机信息，并公开 dVPN gateway directory；官方还明确指出 Nym Exit Gateway IP 可从主网 API 枚举。第三方 residential 仪表板当前展示约 40 个 ISP-classified 节点、8 个国家（页面快照日期 2026-12-27），可作为独立于 VPN Gate 的 ISP 出口候选线索，但不能当作 40 个已验证家宽节点。
+
+**下一步处理：** 优先审查官方 gateway directory 的实际 JSON schema，确认 identity、host/IP、exit role、location 和 `location.asn.kind` 是否在同一条记录中；若需要与第三方 `/residential.json` 按 identity 合并，也必须先核对其原始字段和更新机制。未完成字段审计前不接入采集器、不导入 IP、不执行 Gist 中的远程 Shell 脚本。
+
+参考：
+- Nym Residential IP 分类机制：<https://nym.com/docs/operators/residential-ip>
+- Nym Home-hosted Nodes：<https://nym.com/docs/operators/residential-ip/home>
+- Nym Node Status API：<https://nym.com/docs/apis/ns-api>
+- Nym 官方 gateway directory：<https://mainnet-node-status-api.nymtech.cc/dvpn/v1/directory/gateways>
+- 第三方 residential 节点观察页：<https://load.nymte.ch/residential.html>
