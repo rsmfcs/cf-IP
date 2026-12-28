@@ -16,8 +16,23 @@ auth-user-pass
     assert "route 1.1.1.1 255.255.255.255" in result
     assert "route 8.8.8.8 255.255.255.255" in result
     assert "route-nopull" in result
+    assert "auth-nocache" in result
     assert "auth-user-pass /tmp/private-auth.txt" in result
+    assert "remote-cert-tls server" in result
+    assert "verify-x509-name opengw.net name" in result
     assert result.count("auth-user-pass") == 1
+
+
+def test_probe_profile_does_not_invent_credentials_when_profile_has_no_auth():
+    source = """client
+dev tun
+proto udp
+remote 198.51.100.25 1194
+"""
+    result = build_probe_profile(source, None, ["1.1.1.1"])
+    assert "auth-user-pass" not in result
+    assert "auth-nocache" not in result
+    assert "verify-x509-name opengw.net name" in result
 
 
 def test_probe_profile_rejects_non_public_or_ipv6_probe_routes():
@@ -29,6 +44,6 @@ proto udp
 remote 198.51.100.25 1194
 """
     with pytest.raises(ValueError, match="public IPv4"):
-        build_probe_profile(source, "/tmp/auth.txt", ["127.0.0.1"])
+        build_probe_profile(source, None, ["127.0.0.1"])
     with pytest.raises(ValueError, match="public IPv4"):
-        build_probe_profile(source, "/tmp/auth.txt", ["2001:4860:4860::8888"])
+        build_probe_profile(source, None, ["2001:4860:4860::8888"])
