@@ -4,9 +4,8 @@ on:
   push:
     branches:
       - main
-    # Code, test, and scanner configuration changes trigger a verification run.
-    # Workflow-file edits do not: the next scheduled run verifies workflow changes
-    # without creating a redundant scan immediately after an existing result.
+    # Scanner and workflow changes trigger an immediate verification scan.
+    # Result-only commits do not match these paths, so publishing cannot loop.
     paths:
       - "src/main.py"
       - "src/china_probe.py"
@@ -22,8 +21,8 @@ on:
   schedule:
     # Primary scan every four hours.
     - cron: "17 3-23/4 * * *"
-    # Backup trigger 20 minutes later; the shared 30-minute result guard
-    # makes this a no-op when the primary scan has already completed.
+    # Backup trigger 20 minutes later. The shared recent-result guard prevents
+    # this backup from repeating a scan that the primary trigger just completed.
     - cron: "37 3-23/4 * * *"
   workflow_dispatch:
     inputs:
@@ -50,13 +49,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  scan:
+  prepare:
+    name: Check whether a formal scan should start
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 10
+    outputs:
+      should_scan: ${{ steps.guard.outputs.should_scan }}
     steps:
-      - name: Checkout triggering branch
+      - name: Checkout latest published state
         uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
 
       - name: Prevent duplicate scans across all triggers
@@ -67,24 +70,30 @@ jobs:
           FORCE_SCAN: ${{ inputs.force || false }}
         run: |
           set -euo pipefail
-          # Check active runs before considering force: force may bypass the
-          # recent-result window, but must never start alongside another scan.
-          git fetch origin main --quiet
 
+          # Active-run protection always takes precedence, including force=true.
           ACTIVE_OTHER="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/update.yml/runs?per_page=30" --jq '[.workflow_runs[] | select((.status == "queued" or .status == "in_progress" or .status == "waiting" or .status == "requested") and (.id != (env.GITHUB_RUN_ID | tonumber)))] | length')"
           if (( ACTIVE_OTHER > 0 )); then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "Another formal scan is already queued or running; this trigger is skipped."
+            echo "should_scan=false" >> "$GITHUB_OUTPUT"
+            echo "Another formal scan is already queued or running; the formal-scan job will be skipped."
             exit 0
           fi
 
-          # All triggers share the recent-result guard. Only an explicit
-          # workflow_dispatch force=true may bypass the 30-minute window.
+          # A source-code or workflow push is an explicit request to verify the
+          # changed implementation. Result-only commits do not match push.paths.
+          if [[ "${GITHUB_EVENT_NAME}" == "push" ]]; then
+            echo "should_scan=true" >> "$GITHUB_OUTPUT"
+            echo "Scanner/workflow change detected; proceeding with immediate verification."
+            exit 0
+          fi
+
+          # Explicit manual force bypasses only the recent-result window.
           if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && "${FORCE_SCAN}" == "true" ]]; then
-            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "should_scan=true" >> "$GITHUB_OUTPUT"
             echo "Explicit force requested; no other scan is active, proceeding."
             exit 0
           fi
+
           LAST_SCAN=""
           if git cat-file -e origin/main:output/scan-state.json 2>/dev/null; then
             git show origin/main:output/scan-state.json > /tmp/scan-state.json
@@ -92,31 +101,56 @@ jobs:
           fi
           NOW="$(date +%s)"
           if [[ "$LAST_SCAN" =~ ^[0-9]+$ ]] && (( NOW - LAST_SCAN >= 0 && NOW - LAST_SCAN < 1800 )); then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "A formal scan completed within 30 minutes; skipping this duplicate trigger."
+            echo "should_scan=false" >> "$GITHUB_OUTPUT"
+            echo "A formal scan completed within 30 minutes; the formal-scan job will be skipped."
           else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "should_scan=true" >> "$GITHUB_OUTPUT"
             echo "No recent completed formal scan marker or active scan; running the scan."
           fi
 
+      - name: Keep latest 20 workflow run records
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          RUNS_JSON="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/workflows/update.yml/runs?per_page=100" | jq -s '[.[].workflow_runs[]]')"
+          RUN_IDS="$(jq -r '[.[] | select(.status == "completed")] | sort_by(.created_at) | reverse | .[20:][] | .id' <<< "${RUNS_JSON}")"
+          while IFS= read -r run_id; do
+            [[ -z "${run_id}" ]] && continue
+            echo "Deleting completed workflow run outside the latest twenty: ${run_id}"
+            gh api --method DELETE "repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}" || echo "Could not delete run ${run_id}; continuing."
+          done <<< "${RUN_IDS}"
+
+  scan:
+    name: Execute formal IPv4/IPv6 scan and publish results
+    needs: prepare
+    if: needs.prepare.outputs.should_scan == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout triggering branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
       - name: Set up Python
-        if: steps.guard.outputs.skip != 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
 
       - name: Install dependencies
-        if: steps.guard.outputs.skip != 'true'
         run: pip install -r requirements.txt
 
       - name: Run tests
-        if: steps.guard.outputs.skip != 'true'
         id: tests
         run: pytest -q
 
       - name: Run independent multi-region candidate discovery
-        if: steps.guard.outputs.skip != 'true'
         id: multiregion
         run: python -m src.multiregion
         env:
@@ -128,7 +162,6 @@ jobs:
           RIPE_ATLAS_API_KEY: ${{ secrets.RIPE_ATLAS_API_KEY }}
 
       - name: Run IPv4/IPv6 scans and China carrier verification
-        if: steps.guard.outputs.skip != 'true'
         id: scan
         run: python -m src.main
         env:
@@ -138,7 +171,7 @@ jobs:
           CHINA_IPV6_PROBE_BUDGET: "30"
 
       - name: Record successful formal scan completion
-        if: steps.guard.outputs.skip != 'true' && steps.scan.outcome == 'success'
+        if: steps.scan.outcome == 'success'
         shell: bash
         run: |
           set -euo pipefail
@@ -154,13 +187,12 @@ jobs:
               "head_sha": "${{ github.sha }}",
           }
           Path("output/scan-state.json").write_text(
-              json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+              json.dumps(payload, ensure_ascii=False, indent=2) + "\\n",
               encoding="utf-8",
           )
           PY
 
       - name: Commit and push results (retry safely)
-        if: steps.guard.outputs.skip != 'true'
         id: publish
         shell: bash
         run: |
@@ -176,7 +208,7 @@ jobs:
 
           git diff --cached --name-only -z > /tmp/result-files.list
           tar --null --files-from=/tmp/result-files.list -czf /tmp/ipv4-results.tar.gz
-          TARGET_BRANCH="${GITHUB_REF_NAME}"
+          TARGET_BRANCH="main"
 
           for attempt in 1 2 3; do
             echo "Push attempt ${attempt}/3"
@@ -201,19 +233,3 @@ jobs:
 
           echo "Failed to push IPv4 results after 3 attempts."
           exit 1
-
-      - name: Keep latest 20 workflow run records
-        if: always()
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          RUNS_JSON="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/workflows/update.yml/runs?per_page=100" | jq -s '[.[].workflow_runs[]]')"
-          RUN_IDS="$(jq -r '[.[] | select(.status == "completed")] | sort_by(.created_at) | reverse | .[20:][] | .id' <<< "${RUNS_JSON}")"
-          while IFS= read -r run_id; do
-            [[ -z "${run_id}" ]] && continue
-            echo "Deleting completed workflow run outside the latest twenty: ${run_id}"
-            gh api --method DELETE "repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}" || echo "Could not delete run ${run_id}; continuing."
-          done <<< "${RUN_IDS}"
