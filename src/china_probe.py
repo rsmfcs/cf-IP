@@ -183,6 +183,19 @@ def _hkg_hint_disproved_by_mainland_probes(ip: str, records: list[dict]) -> bool
     return len(non_hkg_probe_keys) >= 2 and not hkg_probe_keys
 
 
+def _hkg_verification_incomplete(
+    source_hints: set[str], hkg_probe_counts: dict[str, int],
+    hint_disproved: bool = False,
+) -> bool:
+    """Keep HKG candidates in the continuation queue until CM and CU each prove HKG."""
+    if hint_disproved or "HKG" not in source_hints:
+        return False
+    return any(
+        int(hkg_probe_counts.get(carrier, 0) or 0) < MIN_PROBES_PER_ISP
+        for carrier in REQUIRED_SUBSCRIPTION_CARRIERS
+    )
+
+
 def _edge_region_from_colos(colo_counts: dict[str, int]) -> str:
     """Return the dominant corroborated region for the legacy single-label field."""
     counts = {str(code).upper(): int(count) for code, count in colo_counts.items()}
@@ -481,7 +494,7 @@ def _probe_target_sort_key(item: dict, last_tested: dict, oldest: datetime) -> t
     ip = str(item.get("ip") or "")
     return (
         0 if item.get("priority_continue_verification") else 1,
-        -int(item.get("china_probe_success_progress") or 0),
+        -int(item.get("china_probe_hkg_success_progress") or item.get("china_probe_success_progress") or 0),
         0 if item.get("priority_local_benchmark") else 1,
         0 if item.get("priority_history") else 1,
         0 if item.get("priority_focus_region") and not (
@@ -668,7 +681,7 @@ def select_probe_targets(
         # ahead of generic/stale source hints.
         key=lambda item: (
             0 if item.get("priority_continue_verification") else 1,
-            -int(item.get("china_probe_success_progress") or 0),
+            -int(item.get("china_probe_hkg_success_progress") or item.get("china_probe_success_progress") or 0),
             0 if item.get("priority_hkg_prefix_sample") else 1,
             key(item),
         ),
@@ -881,14 +894,16 @@ def probe_and_rank(
                 })
                 for isp in REQUIRED_SUBSCRIPTION_CARRIERS
             }
-            # Keep the HKG priority lane focused on proving the primary CM
-            # route. CU HKG verification remains separate and lower priority.
-            hkg_verification_incomplete = (
-                "HKG" in effective_source_hints
-                and hkg_probe_counts["CM"] < MIN_PROBES_PER_ISP
+            # Continue an HKG candidate until BOTH subscription carriers
+            # have two distinct HKG observations. CM remains the primary
+            # subscription gate, but CU must not lose its verification slot
+            # after CM completes.
+            hkg_verification_incomplete = _hkg_verification_incomplete(
+                effective_source_hints, hkg_probe_counts, hkg_hint_disproved
             )
             candidate["china_probe_hkg_success_progress"] = sum(
-                min(count, MIN_PROBES_PER_ISP) for count in hkg_probe_counts.values()
+                min(hkg_probe_counts.get(isp, 0), MIN_PROBES_PER_ISP)
+                for isp in REQUIRED_SUBSCRIPTION_CARRIERS
             )
             candidate["priority_continue_verification"] = (
                 (
