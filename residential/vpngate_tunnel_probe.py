@@ -140,7 +140,7 @@ def run_probe(candidate_ip: str, country: str | None = None) -> dict[str, Any]:
         for attempt_index, use_auth in enumerate(auth_modes):
             auth_file: str | None = None
             if use_auth:
-                auth_path.write_text("vpn\\nvpn\\n", encoding="ascii")
+                auth_path.write_text(chr(10).join(("vpn", "vpn")) + chr(10), encoding="ascii")
                 os.chmod(auth_path, 0o600)
                 auth_file = str(auth_path)
             config = build_probe_profile(profile, auth_file, list(resolved.values()))
@@ -170,7 +170,7 @@ def run_probe(candidate_ip: str, country: str | None = None) -> dict[str, Any]:
                             )
                         log.flush()
                         contents = log_path.read_text(encoding="utf-8", errors="replace")
-                        device_match = re.search(r"TUN/TAP device (tun\\d+) opened", contents)
+                        device_match = re.search(r"TUN/TAP device (tun[0-9]+) opened", contents)
                         if "Initialization Sequence Completed" in contents and device_match:
                             interface = device_match.group(1)
                             break
