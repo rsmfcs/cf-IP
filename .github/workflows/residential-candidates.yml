@@ -1,6 +1,13 @@
 name: Collect residential-exit candidates
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "residential/vpngate_collector.py"
+      - "residential/README.md"
+      - ".github/workflows/residential-candidates.yml"
   workflow_dispatch:
   schedule:
     - cron: "23 4 * * *"
