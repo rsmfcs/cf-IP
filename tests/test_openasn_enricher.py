@@ -39,5 +39,6 @@ def test_openasn_never_verifies_residential_status():
     result = enrich_inventory({"candidates": [{"ip": "8.8.8.8", "residential_status": "verified"}]},
                               db, "2026-12-27T00:00:00Z")
     assert result["candidates"][0]["openasn"]["verdict"] == "hosting"
+    assert result["candidates"][0]["openasn"]["sources"] == ["x4b_dc"]
     assert result["candidates"][0]["residential_status"] == "unverified"
     db.close()
