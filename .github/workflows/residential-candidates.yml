@@ -40,6 +40,11 @@ jobs:
         run: python -m residential.openasn_enricher
       - name: Collect Nym ISP-classified exit IP candidates (best effort)
         run: python -m residential.nym_collector
+      - name: Cross-check Nym exit candidates with OpenASN
+        run: >-
+          python -m residential.openasn_enricher
+          --input residential/data/nym-exit-candidates.json
+          --output residential/data/nym-exit-candidates.json
       - name: Audit Mysterium residential availability by country
         run: python -m residential.mysterium_audit
       - name: Commit candidate inventory when changed
