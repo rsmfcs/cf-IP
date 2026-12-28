@@ -317,3 +317,50 @@ Nym 官方还提出与小型固定宽带 ISP 合作、由 ISP 保留其地址块
 - Nym Home-hosted Nodes：<https://nym.com/docs/operators/residential-ip/home>
 - Nym Residential IP classification：<https://nym.com/docs/operators/residential-ip>
 - Nym ISP partnership route：<https://nym.com/docs/operators/residential-ip/isp>
+
+### Sentinel dVPN / SentNodes 第三方节点监测（2026-12-28 审查）
+
+监测站：<https://sentnodes.com/>，运营方标注为 Busurnode；它是 Sentinel dVPN 的第三方节点监测服务，不是 Sentinel 官方节点目录。
+
+本次页面快照显示全网 1,286 个节点、1,188 个健康节点、48 个标记为 Residential（约 3.7%）、414 个网络类型 Unknown（约 32.2%）。监测站展示节点的链上地址、国家/城市、ASN/ISP、协议、健康状态、会话与流量统计；节点详情中的 Operator Address 是 Sentinel 链上地址，不是公网 IP。页面没有直接提供可供本仓库长期导入的公开公网 IP 清单。
+
+**分类可靠性限制：** 页面将网络类型分为 Cloud / Datacenter、Residential、Unknown，但未在公开页面说明分类数据库、判定规则、更新周期或误报率。抽样检索到的日本节点 `DumbleDumble-WG` 被标为 Residential，但页面同时显示 ASN AS132203、组织为 Shenzhen Tencent Computer Systems Company Limited。这种 ASN/地理位置/网络类型组合至少需要复核，不能仅凭 Residential 标签认定为日本家宽。另有 Singapore 节点被标为 Residential，但其 ASN 为 AKILE LTD；这同样只是线索，不是家庭线路证明。
+
+**处理决定：** 将 SentNodes 列为高价值的 Sentinel 网络规模与候选覆盖观察来源；只记录国家、ASN、节点健康和网络类型统计，不抓取/归档节点公网 IP，不把节点链上地址误当成 IP。若未来需要接入，先向 SentNodes / Busurnode 确认其 Residential 分类方法、数据许可及是否能提供明确授权的匿名汇总或研究接口。
+
+参考：
+- SentNodes 网络总览与更新时间：<https://sentnodes.com/>
+- SentNodes 全节点列表：<https://sentnodes.com/node>
+- Sentinel 官方文档与链上节点查询说明：<https://docs.sentinel.co/>
+- 公开样本：<https://sentnodes.com/node/sentnode10geksjrpyrem3qqyrs0lgzw5hxdyr63gsekh8e>
+- 公开样本：<https://sentnodes.com/node/sentnode1xdzszkj3nxj3nlagzrwrp7tg44axtylmu2pa32>
+
+### DeVPN CGNAT 家庭出口方案（2026-12-28 审查）
+
+项目：<https://devpn.org/>。DeVPN 白皮书声称其 CGNAT Relay System 可让位于运营商级 NAT 后面的家庭节点成为 VPN 出口：家庭节点主动建立 WireGuard 隧道到中继节点，再由控制面分配会话。白皮书称 2026-04-03 已完成 Athens（Greece）经 Lynbrook（New York）中继的首次生产验证，并自述网络有 34 个 provider、覆盖 12 个国家。这是项目方自述，尚未取得独立验证。
+
+该方案在技术方向上值得关注，因为它试图绕开家庭宽带没有公网 IPv4/端口映射的问题。但本次审查发现以下限制：
+
+1. DeVPN 白皮书明确写明当前连接仅支持 IPv4，Agent 会剥除 IPv6 地址；因此它不满足本项目 IPv4/IPv6 双栈候选来源的要求。
+2. 官方 Network Explorer 当前公开页面的 Providers、Countries、Verified 等关键统计显示为空/短横线，没有可用的公开节点明细或可下载清单。
+3. 隐私政策说明平台收集 provider node 的公网 IP、端口、城市/国家、速度、在线状态、版本和 uptime；公开展示节点城市和网络运营商，但没有承诺向第三方公开原始 IP 列表。
+4. 白皮书所称的 CGNAT 住宅出口架构、生产状态、节点数量均属于运营方自述；本次未找到独立审计报告、公开可重复的匿名节点数据集或无需账号即可使用的授权 API。
+5. 该项目采用商业订阅、硬件销售和 DVPN token 奖励模式。服务条款将节点软件 OTA 更新列为运营要求，并明确节点提供者需承担所在地法律义务；这不是一个可直接镜像其 IP 的开放社区数据集。
+
+**处理决定：** DeVPN 作为 CGNAT 家庭节点技术方案登记为重点研究对象，但不注册账号、不购买硬件、不执行个性化安装脚本、不调用未公开 API，也不导入节点 IP。后续只有在项目方提供明确授权的公开数据接口、说明节点真实出口与中继的对应关系、允许研究用途且能提供 IPv6 计划时，才重新评估。
+
+参考：
+- DeVPN Whitepaper（CGNAT Relay、IPv4 限制、网络规模自述）：<https://devpn.org/whitepaper>
+- DeVPN Network Explorer：<https://devpn.org/network>
+- DeVPN Privacy Policy（provider IP 与 telemetry 字段）：<https://devpn.org/privacy>
+- DeVPN Terms of Service：<https://devpn.org/terms>
+
+### 当前新增来源结论
+
+| 来源 | 是否支持真实家庭/CGNAT 节点 | 是否公开可用 IP 清单 | 当前处理 |
+|---|---|---|---|
+| Sentinel / SentNodes | 网络有 48 个 Residential 标签节点，但分类方法未公开且有 ASN/地区疑点 | 否；展示链上节点地址和网络元数据，不展示可直接导入的 IP 清单 | 仅观察规模与候选覆盖，不采集 IP |
+| DeVPN | 白皮书声称支持 CGNAT 家庭出口，尚待独立验证 | 否；公开 Explorer 当前无可用节点数据，隐私政策只说明平台持有 IP telemetry | 技术路线重点跟踪，不接入 |
+| Mass Mesh / People's Open Network | 有真实家庭网络共享和社区 mesh 节点 | 否；以局部社区网络建设为目标，没有全球公开出口 IP 目录 | 社区网络方法参考 |
+
+这些项目说明“家庭用户愿意共享带宽”并非不存在；真正缺失的是：经许可公开的全球节点数据、家庭线路真实性证明、可持续更新接口，以及真实出口 IP 的可核验映射。
