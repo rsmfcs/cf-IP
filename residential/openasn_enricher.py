@@ -132,7 +132,7 @@ def enrich_inventory(inventory: dict[str, Any], db: sqlite3.Connection, build_id
         if item.get("openasn_lookup_status") == "matched":
             verdict = str(item["openasn"].get("verdict") or "unknown")
             verdict_counts[verdict] = verdict_counts.get(verdict, 0) + 1
-        if item.get("network_type_hint") == "isp_classified":
+        if item.get("network_type_hint") in {"isp_classified", "sentnodes_residential_label"}:
             verdict = item.get("openasn", {}).get("verdict")
             if item.get("openasn_lookup_status") != "matched":
                 status = "not_checked"
@@ -142,11 +142,16 @@ def enrich_inventory(inventory: dict[str, Any], db: sqlite3.Connection, build_id
                 status = "conflict"
             else:
                 status = "inconclusive"
+            claim = (
+                "sentnodes_isResidential_third_party_label"
+                if item.get("network_type_hint") == "sentnodes_residential_label"
+                else "nym_asn_residential_classification"
+            )
             item["classification_crosscheck"] = {
-                "nym_claim": "isp_classified_residential",
+                "source_claim": claim,
                 "openasn_verdict": verdict or "unknown",
                 "status": status,
-                "warning": "Conflicting network databases require review; neither classification proves a physical home connection."
+                "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
             }
             crosscheck_counts[status] += 1
         item["residential_status"] = "unverified"
@@ -159,7 +164,10 @@ def enrich_inventory(inventory: dict[str, Any], db: sqlite3.Connection, build_id
         "unrouted_count": sum(x.get("openasn_lookup_status") == "unrouted" for x in candidates),
         "error_count": sum(x.get("openasn_lookup_status") == "error" for x in candidates),
         "verdict_counts": verdict_counts,
-        "nym_crosscheck_counts": crosscheck_counts,
+        "classification_crosscheck_counts": crosscheck_counts,
+        "nym_crosscheck_counts": crosscheck_counts if any(
+            x.get("network_type_hint") == "isp_classified" for x in candidates
+        ) else {"corroborated": 0, "conflict": 0, "inconclusive": 0, "not_checked": 0},
         "attribution": "https://github.com/openasn/openasn/blob/main/ATTRIBUTION.md",
         "warning": "Network/ASN classification is not proof of a home broadband connection."
     }
