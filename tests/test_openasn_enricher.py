@@ -73,3 +73,17 @@ def test_sentnodes_residential_label_is_crosschecked_without_claiming_home_statu
     assert candidate["residential_status"] == "unverified"
     assert result["openasn_enrichment"]["classification_crosscheck_counts"]["conflict"] == 1
     db.close()
+
+
+def test_enrichment_recomputes_stale_candidate_count():
+    db = make_db()
+    result = enrich_inventory(
+        {"candidate_count": 1, "candidates": [
+            {"ip": "8.8.8.8"},
+            {"ip": "2606:4700::1"},
+        ]},
+        db, "2026-12-27T00:00:00Z"
+    )
+    assert result["candidate_count"] == 2
+    assert result["candidate_count"] == len(result["candidates"])
+    db.close()
