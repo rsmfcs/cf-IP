@@ -1,0 +1,57 @@
+# Residential 来源调查补充
+
+本文记录公开志愿者网络、住宅出口验证项目和社区 Mesh 项目的核查结论。它是 `residential/README.md` 的详细附录，不代表这些项目均为可直接接入的 IP 来源。
+
+### OpenRung 志愿者 Relay：家庭节点与公开地址的区别
+
+官方志愿者说明允许使用 Linux VPS，也提供可在 Windows、macOS、Linux 家庭设备运行的桌面 Relay；因此 `node_class=volunteer` 只说明志愿者来源，不代表家宽。对直连 Relay，`public_host` 就是客户端访问的出口地址；对 CGNAT/tunnel Relay，`public_host` 指向 Hub 分配的公开入口，注册时提交的 `exit_host` 是 Hub 观察到的志愿者真实出口地址，但 Broker 文档明确说明该字段仅用于定位，不会通过公开接口暴露。公开目录因此不能还原 CGNAT 家庭节点的真实出口 IP。
+
+当前不接入 OpenRung 公共目录作为家宽来源：它会混入 VPS 直连节点，而家庭 NAT 节点的真实出口又不可公开获取。只有在取得运营方明确授权、并提供家庭志愿者明确标记及出口地址用途许可后，才考虑建立独立的验证接入；不尝试反查或绕过隐藏字段。
+
+参考：[志愿者运行说明](https://openrung.org/volunteer/)、[Broker API](https://github.com/openrung/openrung/blob/main/docs/api.md)、[Relay Hub 架构](https://github.com/openrung/openrung/blob/main/docs/architecture.md)。
+
+### cf-sstp-home-broadband-skill：有价值的是验证链路，不是新增来源
+
+参考仓库：[free-dam-man/cf-sstp-home-broadband-skill](https://github.com/free-dam-man/cf-sstp-home-broadband-skill)。
+
+**来源核实：** 该项目 README 明确说明常驻版和 Worker 版的出口均来自 VPN Gate 公共志愿者网关；其自动刷新脚本也直接读取 VPN Gate 官方 API。因此它宣称的 13 国/22 国覆盖不是第二个独立家宽来源，不能与本模块 VPN Gate 候选相加。README 中不同版本的覆盖数字和测试批次并不一致（常驻版 13 国、Worker 版 22 国、另有 2026-12-19 的 16 条/6 国实测描述），应视为作者自述的不同版本结果，不应当成当前可复现的稳定目录。
+
+**值得借鉴的验证思路：**
+1. 先做协议级实拨：TCP/TLS → SSTP → PPP LCP/PAP/IPCP，确认服务端不只是端口开放，而是真的能分配隧道地址。
+2. 再经隧道发起实际 HTTPS 请求，检查真实出口 IP、出口国家和运营商；仅有 SSTP 握手成功仍不够。
+3. 对出口 IP 做独立网络分类交叉检查，并保留测试时间、出口 IP、国家、ASN、HTTP 成功状态和失败原因。
+
+**必须保留的限制：** 该仓库使用的 IPPure `/v1/info` 是“当前调用者出口信息”接口，不是输入任意候选 IP 的查询 API。只有请求确实经候选隧道发出时，返回信息才对应候选出口。IPPure 官方将接口标注为 beta；`isResidential=true` 和 fraud score 是第三方分类信号，不是家庭住址、物理线路或志愿者身份的证明。该项目的 TCP 可达性筛选也不能代替端到端出口核验。
+
+**本模块的处理决定：** 暂不把自动 VPN 拨号和第三方出口服务接入每日采集工作流，避免在无人值守情况下反复占用志愿者带宽、增加外部依赖或把第三方分类误当事实。保留分层验证设计：目录候选 → 协议可用性 → 实际出口一致性 → ASN/住宅分类交叉检查 → 多时段稳定性。只有取得明确授权并确定安全、低频的测试策略后，才启用端到端拨测。
+
+### HY2 SCALE / hy2scale：自托管 Mesh 软件，不是公共家宽 IP 目录
+
+参考仓库：[FrankoonG/hy2scale](https://github.com/FrankoonG/hy2scale)。
+
+它是用户自行部署的 Hysteria 2 Mesh/中继管理软件，支持 NAT 打洞、多跳转发和多种 VPN/代理服务。README 截图展示了一个新加坡 home 节点及东京、大阪、首尔、香港等对等节点，但没有公开、可授权批量使用的全球家庭出口 IP 目录或公共节点发现 API。节点地图和截图只能说明作者部署过相应拓扑，不能证明这些地址对公众开放，也不能证明其为可共享家宽。
+
+**处理决定：** 不采集截图、节点地址或用户私有 Mesh 信息；仅参考其 NAT 穿透、节点健康状态和多跳拓扑的设计思路。若未来出现由节点所有者主动公开、明确允许研究使用的目录，再单独评估。
+
+### OrbMesh / Hylon：目前不能作为出口来源
+
+OrbVPN 文档把 Hylon 社区节点描述为 beta 阶段的验证/基准任务节点，并明确说明当前不转发 VPN 流量；OrbMesh 的带宽共享和全球用户节点仍属于规划/产品路线描述。没有可供本模块使用的公开家庭出口 IP API。
+
+**处理决定：** 仅列入观察名单，不接入、不从宣传页推算节点数或国家覆盖。
+
+### Globalping 社区探针（验证网络，不是 IP 来源）
+
+官方 API：<https://api.globalping.io/v1/probes>；公开 API 规范：<https://github.com/jsdelivr/globalping/blob/master/public/v1/spec.yaml>。
+
+Globalping 是社区志愿者提供的全球网络测量探针，适合从不同国家、城市和 ASN 对候选地址做 ping、traceroute、MTR、DNS 和 HTTP 测试。官方说明探针可以位于 NAT 后，不要求独立公网 IP；每个公网 IP 限制一个探针。
+
+但公开 `GET /v1/probes` 只返回位置、ASN、网络名称、标签等元数据。服务端实现明确将 `ipAddress`、`altIpAddresses` 等字段仅返回给管理员，普通公开响应不包含探针公网 IP。因此它不能作为公开家庭 IP 清单，也不能把测量探针的 IP 反推出口候选。
+
+**处理决定：** 不采集或尝试反查 Globalping 探针 IP；将其保留为候选 IP 的跨地区连通性与路由验证工具。公开测量结果可帮助判断一个候选从不同网络是否可达，但不能证明候选本身是家宽。
+
+## 关键判定原则
+
+- 公共目录中的 relay 地址、Hub 地址、节点登记地址和隧道最终出口地址是不同概念。
+- ASN/住宅标签、第三方风险分数、国家标记和节点截图均不能单独证明真实家庭宽带。
+- 只评估公开且有明确使用许可的数据；不反查隐藏地址、不扫描 ISP 地址段、不执行未经审查的远程脚本。
+- 当前没有新增独立、可公开批量获取的真实家宽 IP 来源。
