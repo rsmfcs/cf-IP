@@ -12,28 +12,27 @@
     "CMLiu",
     "previously_qualified"
   ],
-  "fetched_at": "2026-12-28T03:39:38+00:00",
+  "fetched_at": "2026-12-28T06:22:37+00:00",
   "source_counts": {
     "WeTest": 15,
     "CFnew": 15,
-    "4ce": 9,
     "Termux": 8,
-    "BestCFip": 41,
+    "BestCFip": 35,
     "IPDB": 10,
     "CMLiu": 6,
-    "independent-multiregion-hkg": 331,
+    "independent-multiregion-hkg": 337,
     "previously_qualified": 58,
-    "previously_seen_hkg_candidate": 54,
+    "previously_seen_hkg_candidate": 204,
     "local-benchmark-prefix-sample": 400
   },
   "source_errors": {},
   "hong_kong_multiregion": {
     "source": "independent-multiregion-hkg",
     "status": "ok",
-    "candidate_count": 331,
+    "candidate_count": 337,
     "max_age_hours": 36,
-    "generated_at": "2026-12-28T03:36:48+00:00",
-    "age_hours": 0.05,
+    "generated_at": "2026-12-28T06:20:08+00:00",
+    "age_hours": 0.04,
     "evidence": "Globalping probe in Hong Kong received HTTP 200 and Cloudflare colo=HKG",
     "qualification": "discovery-only; primary mainland CU+CM probes remain mandatory"
   },
@@ -52,10 +51,16 @@
   "note": "Local benchmark prefixes are from China Mobile tests and receive CM-first priority. Every address remains an unverified candidate until China Mobile Globalping evidence meets the two-distinct-probe and 300ms rules; China Unicom is verified independently and is required only for the dual-carrier subscription.",
   "hostmonit": {
     "source": "HostMonit",
-    "source_errors": {
-      "HostMonit": "HTTPError: HTTP Error 522: <none>"
+    "api": "https://api.hostmonit.com/get_optimization_ip",
+    "fetched_at": "2026-12-28T06:22:35+00:00",
+    "source_counts": {
+      "CM": 0,
+      "CT": 0,
+      "CU": 0
     },
-    "candidate_count": 0
+    "candidate_count": 0,
+    "quality_status": "source_candidate_unverified",
+    "note": "Collected and validated from HostMonit; not connectivity-tested by this GitHub Actions runner."
   },
   "source_colo_hint_counts": {
     "ATL": 0,
@@ -138,12 +143,12 @@
   },
   "qualified_count": 81,
   "mobile_qualified_count": 81,
-  "unicom_qualified_count": 58,
-  "dual_carrier_qualified_count": 54,
+  "unicom_qualified_count": 59,
+  "dual_carrier_qualified_count": 55,
   "primary_subscription_carrier": "CM",
   "carrier_qualified_counts": {
-    "CT": 28,
-    "CU": 58,
+    "CT": 29,
+    "CU": 59,
     "CM": 81
   },
   "region_subscription_counts": {
