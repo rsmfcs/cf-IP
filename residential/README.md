@@ -364,3 +364,37 @@ Nym 官方还提出与小型固定宽带 ISP 合作、由 ISP 保留其地址块
 | Mass Mesh / People's Open Network | 有真实家庭网络共享和社区 mesh 节点 | 否；以局部社区网络建设为目标，没有全球公开出口 IP 目录 | 社区网络方法参考 |
 
 这些项目说明“家庭用户愿意共享带宽”并非不存在；真正缺失的是：经许可公开的全球节点数据、家庭线路真实性证明、可持续更新接口，以及真实出口 IP 的可核验映射。
+
+### Sentinel 官方链上节点目录：发现可查询的公开出口地址（2026-12-28 重要补充）
+
+此前将 Sentinel / SentNodes 归为“没有可用公网 IP 清单”过于保守，需要修正。SentNodes 页面本身主要展示 `sentnode1...` 链上节点地址、国家/城市、健康状态、会话和网络类型，并不直接展示节点公网 IP；但 Sentinel 官方链上 v3 节点记录包含 `remote_addrs` 数组，记录节点运营者主动发布给客户端连接的地址。该字段可通过官方只读 LCD 查询：
+
+- 官方 REST endpoint：`GET https://lcd.sentinel.co/sentinel/node/v3/nodes?status=1`
+- 节点详情：`GET https://lcd.sentinel.co/sentinel/node/v3/nodes/{sentnode_address}`
+- 字段定义：`sentinelhub/proto/sentinel/node/v3/node.proto` 中 `Node.remote_addrs` 为 repeated string。
+- 分页：使用 `pagination.limit`、`pagination.key` 等 Cosmos 标准参数；必须按 `next_key` 遍历，不能依赖 `count_total`。公开文档记录过 `count_total` 可能返回不准确计数。
+- 运营者配置文档明确要求节点初始化时检测并登记公网 IPv4/IPv6，并将它们写入 `remote_addrs`；家庭节点需要在路由器上为 API 和服务端口设置端口转发。
+
+这意味着 Sentinel 是目前发现的少数同时具备 **公开节点目录、链上登记的实际连接地址、IPv4/IPv6 字段、官方健康检查** 的全球 dVPN 网络。节点运营者本来就将 `remote_addrs` 公布给客户端使用，因此从官方只读链上接口读取少量必要元数据，与从第三方页面猜测 IP 不同。
+
+**但不能把 Sentinel 所有节点都当成家宽：**
+
+1. 官方部署文档同时支持家庭设备和 VPS；端口转发说明证明“家庭可以运行”，不证明某个已登记节点实际在家庭。
+2. SentNodes 当前（2026-12-28 页面快照）显示 1,286 个 active nodes、1,188 个 healthy、48 个 Residential（3.7%）、824 个 Cloud/Datacenter、414 个 Unknown。该 Residential 分类由第三方 SentNodes / Busurnode 展示，公开页面没有披露分类数据源、判定规则或误报率。
+3. SentNodes 页面只展示链上 `sentnode` 地址，不展示 `remote_addrs`；需要通过 Sentinel 官方 LCD 的节点详情接口将链上身份映射到运营者公开的连接地址。只应查询被明确列为 Residential 的少量节点，避免无必要地镜像全网所有出口地址。
+4. 官方节点健康检查验证 endpoint、配置、价格和连通性，不能证明物理设备在家庭。官方还设置 subnet / ASN / city 的节点分布限制，Residential 节点可豁免 /24 数量限制；这进一步说明“Residential”是其网络准入/分类维度，但不是家庭设备远程证明。
+5. 对每个候选仍需独立做 OpenASN、BGP ASN、地理位置和真实出口验证。即使 OpenASN 给出 `residential_isp`，也只能说明 ISP 网络属性，不能证明家庭物理位置。
+
+**本项目处理决定：** 将 Sentinel 链上 v3 `remote_addrs` 列为一个真正可查询的公开节点地址来源，并将 SentNodes 的 Residential 标签作为低置信度筛选线索；暂不全量采集 1,286 个节点。下一步应先确认 SentNodes 的 Residential 筛选是否可通过公开页面/API稳定获得，再只对该小集合查询官方 LCD，保存最少字段（IP、IP 版本、国家、ASN、节点健康、来源和时间），不保存钱包密钥、会话凭据或无关运营者身份信息。所有记录仍标记 `residential_status=unverified`、`validation_status=candidate_only`，直到有真实家庭线路证据。
+
+参考：
+- Sentinel 官方节点配置（自动检测并登记公网 IPv4/IPv6）：<https://docs.sentinel.co/dvpn-nodes/setup/manual/node-config>
+- Sentinel 官方家庭节点端口转发要求：<https://docs.sentinel.co/dvpn-nodes/setup/manual/node-config>
+- Sentinel 官方 REST 查询与分页说明：<https://docs.sentinel.co/apis/interact-rest>
+- Sentinel 官方 LCD 节点 API：<https://docs.sentinel.co/api?v=LCD>
+- 官方 v3 节点字段定义：<https://github.com/sentinel-official/sentinelhub/blob/development/proto/sentinel/node/v3/node.proto>
+- 官方 v3 节点查询定义：<https://github.com/sentinel-official/sentinelhub/blob/development/proto/sentinel/node/v3/querier.proto>
+- Sentinel 官方节点健康检查：<https://docs.sentinel.co/dvpn-nodes/health-check/overview>
+- SentNodes 网络统计与分类：<https://sentnodes.com/>
+
+**对之前结论的更正：** Sentinel 并非没有公开出口地址。公开 IP 并不在 SentNodes 页面直接显示，而是在官方链上 `remote_addrs` 字段中。它已经从“仅观察网络规模”升级为“可做有限、合规的公开地址候选采集”，但仍不是已经验证的全球家宽 IP 库。
