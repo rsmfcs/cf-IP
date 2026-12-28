@@ -1274,8 +1274,15 @@ def test_hkg_verification_stops_after_repeated_non_hkg_carrier_observations():
         {"HKG"}, {"CM": 2, "CU": 0}, False,
         {"CM": 0, "CU": HKG_NONMATCH_PROBE_LIMIT - 1},
     ) is True
-    # Existing HKG proof remains meaningful even if later probes see other POPs.
+    # Once the non-HKG limit is reached, further HKG-only retries stop
+    # even if the carrier had one earlier HKG observation; that observation
+    # remains in history but does not justify unbounded retries.
     assert _hkg_verification_incomplete(
         {"HKG"}, {"CM": 2, "CU": 1}, False,
         {"CM": 0, "CU": HKG_NONMATCH_PROBE_LIMIT},
+    ) is False
+    # Below the limit, an incomplete HKG qualification still continues.
+    assert _hkg_verification_incomplete(
+        {"HKG"}, {"CM": 2, "CU": 1}, False,
+        {"CM": 0, "CU": HKG_NONMATCH_PROBE_LIMIT - 1},
     ) is True
