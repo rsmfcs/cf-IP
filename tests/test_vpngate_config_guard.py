@@ -70,3 +70,16 @@ def test_rejects_unknown_or_unterminated_inline_blocks():
     profile = SAFE_PROFILE.replace("</ca>", "")
     with pytest.raises(UnsafeVPNConfig, match="unterminated"):
         validate_vpngate_config(profile, "203.0.113.8")
+
+
+def test_rejects_external_auth_user_pass_file():
+    profile = SAFE_PROFILE.replace("nobind", "nobind\\nauth-user-pass /tmp/credentials")
+    with pytest.raises(UnsafeVPNConfig, match="external credential file"):
+        validate_vpngate_config(profile, "203.0.113.8")
+
+
+@pytest.mark.parametrize("port", ["0", "65536", "-1"])
+def test_rejects_out_of_range_remote_port(port):
+    profile = SAFE_PROFILE.replace("1194", port)
+    with pytest.raises(UnsafeVPNConfig, match="between 1 and 65535"):
+        validate_vpngate_config(profile, "203.0.113.8")
