@@ -79,11 +79,13 @@ jobs:
             exit 0
           fi
 
-          # A source-code or workflow push is an explicit request to verify the
-          # changed implementation. Result-only commits do not match push.paths.
-          if [[ "${GITHUB_EVENT_NAME}" == "push" ]]; then
+          # A scanner-code/configuration push is an explicit request for an
+          # immediate verification. A workflow-only edit is validated by this
+          # guard job but still observes the recent-result window, preventing
+          # successive workflow-maintenance commits from launching duplicate scans.
+          if [[ "${GITHUB_EVENT_NAME}" == "push" ]] && git diff-tree --no-commit-id --name-only -r "${GITHUB_SHA}" | grep -Eq '^(src/|config/|requirements\\.txt$)'; then
             echo "should_scan=true" >> "$GITHUB_OUTPUT"
-            echo "Scanner/workflow change detected; proceeding with immediate verification."
+            echo "Scanner source/configuration changed; proceeding with immediate verification."
             exit 0
           fi
 
