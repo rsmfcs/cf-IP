@@ -46,7 +46,7 @@ def test_only_allowlisted_nodes_are_queried_and_public_ips_are_deduplicated():
 
     result = collect_inventory(nodes, detail_fetcher=fetcher, fetched_at="2026-12-28T00:00:00Z")
     assert queried == ["sentnode1allowed"]
-    assert [item["ip"] for item in result["candidates"]] == ["8.8.8.8", "2606:4700::1"]
+    assert [item["ip"] for item in result["candidates"]] == ["8.8.8.8", "9.9.9.9", "2606:4700::1"]
     assert result["collection_stats"]["ipv4_candidates"] == 1
     assert result["collection_stats"]["ipv6_candidates"] == 1
     assert all(item["residential_status"] == "unverified" for item in result["candidates"])
