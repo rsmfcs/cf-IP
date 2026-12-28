@@ -1,6 +1,6 @@
 # 全球志愿者出口候选采集（实验模块）
 
-本目录与 `cf-IP` 的 Cloudflare IP 扫描、筛选和订阅完全隔离。当前仅实现 VPN Gate 公共 API 的元数据采集，不建立 VPN 隧道、不保存 OpenVPN 配置，也不把志愿者节点直接认定为家庭宽带。
+本目录与 `cf-IP` 的 Cloudflare IP 扫描、筛选和订阅完全隔离。当前已接入 VPN Gate 公共志愿者目录和 Nym 官方 dVPN Exit Directory 的只读元数据采集，并使用 OpenASN 做 IPv4/IPv6 网络分类交叉核验；不建立 VPN 隧道、不保存连接凭据，也不把 ISP 分类节点直接认定为家庭宽带。
 
 ## 数据源
 
@@ -20,7 +20,7 @@
 
 项目：<https://github.com/openasn/openasn>，每日构建 IPv4/IPv6 网络分类数据，并提供 SQLite、CSV、MMDB 等离线格式。其数据说明区分 `residential_isp`、`mobile`、`hosting`、`vpn`、`relay` 和 `unknown`；`residential_isp` 的含义是“ISP 网络且没有发现基础设施信号”，并不代表某个 IP 是家庭用户，也无法识别住宅代理。项目还明确说明 VPN/Hosting 列表可能覆盖整个网段，不能据此证明具体 IP 正在运行 VPN 或作为出口。
 
-OpenASN 自有分类覆盖层为 CC0，但其完整发布包包含 RouteViews 等需要署名的上游数据，使用时必须保留对应 `ATTRIBUTION.md`。它适合作为比 ASN 名称关键词更系统的网络类型交叉核验来源；当前尚未接入本仓库，不能把它的分类直接等同住宅真实性。
+OpenASN 自有分类覆盖层为 CC0，但其完整发布包包含 RouteViews 等需要署名的上游数据，使用时必须保留对应 `ATTRIBUTION.md`。本仓库已接入其官方 SQLite 发布包：校验 manifest、压缩包与解压后数据库 SHA-256，检查 SQLite 完整性和构建 ID，再对 VPN Gate 与 Nym 候选做 IPv4/IPv6 前缀查询。它只提供网络类型交叉核验，不产生 IP，也不能把 `residential_isp` 等同于真实家庭用户。
 
 ### NanoIP Open Residential Carrier ASN Dataset
 
@@ -28,7 +28,7 @@ OpenASN 自有分类覆盖层为 CC0，但其完整发布包包含 RouteViews �
 
 本次检查的国家覆盖数量：日本 7 个 ASN、韩国 7 个、香港 1 个；没有新加坡条目。更重要的是，`countries-summary.csv` 中日本、韩国、香港的 `bgp_verified_flagships` 均为 0。其验证脚本仅检查 BGP 起源 ASN 是否命中名单，不能证明 ASN 下的每个前缀都属于家庭用户。清单中还出现 Cogent 等全球骨干网络名称被归入国家运营商清单的情况，因此不能无条件将命中结果视为住宅 ISP 证据。
 
-**处理决定：** 两个项目都只作为后续 ASN 分类交叉核验的参考，不作为住宅出口 IP 来源；不据此新增任何 IP，不将命中 ASN 的节点自动升级为已验证家宽。优先评估 OpenASN 的可复现离线数据和来源许可，再决定是否加入候选评分。
+**处理决定：** OpenASN 已作为分类交叉核验模块接入；NanoIP 仍只作 ASN 名录参考，不作为 IP 来源。两者都不能证明具体 IP 属于家庭用户，也不会据此自动升级 `residential_status`。
 
 ## Mysterium 来源审计（仅统计，不导出 IP）
 
@@ -96,17 +96,19 @@ Nym 官方住宅 IP 文档引用了第三方脚本 `get_nym_residential_ip_nodes
 
 Nym 官方明确解释，`location.asn.kind=residential` 是基于 IP 注册组织和 ASN 的网络分类，不证明设备物理上位于家庭。机房内服务器使用 ISP 注册地址，也可能被归为 residential。Nym 还指出，实际出口 IP 可从其网络 API 被公开枚举。因此，这批节点更准确的定义是“被 Nym/IP 情报标记为 residential 的公开 Exit Gateway”，不能直接称为真实家庭宽带。
 
-Nym Node Status API：<https://nym.com/docs/apis/ns-api>，全量 gateway 目录可查询节点角色和主机信息，但全量 gateway 并非 residential 专用列表。第三方仪表板的 `/residential.json` 原始响应和官方 Gist 脚本正文尚未完成独立核验，故本仓库目前**只登记接口线索，不抓取、不导入、不连接节点**。下一步必须先审查 JSON 的实际字段、IP 字段究竟是 advertised host 还是实际出口、国家与 ASN 字段、更新行为及数据使用许可，再决定是否建立只读采集器。
+Nym 官方 Node Status API 的结构和实现已完成审查。当前采集器直接请求官方 `/dvpn/v1/directory/gateways/exit`，只保留 `location.asn.kind=residential` 的可用出口节点，再读取 `ip_addresses` 中的公网地址。该字段是节点公布的主机地址，不等于已验证的隧道最终出口 IP。第三方 `/residential.json` 和 Gist Shell 脚本仍不作为数据依赖；脚本正文没有完成独立审查，因此不会执行。
 
 ### 当前来源分级
 
 | 来源 | 是否直接提供 IP | 是否独立于 VPN Gate | 当前处理 |
 |---|---:|---:|---|
-| VPN Gate 官方志愿者目录 | 是 | 是（基准来源） | 已接入，只保存候选元数据 |
+| VPN Gate 官方志愿者目录 | 是，目录中继 IP | 是（基准来源） | 已接入；81 个候选，OpenASN 已交叉分类，仍未验证物理线路 |
+| Nym 官方 dVPN Exit Directory | 是，节点公布的主机 IP | 是 | 已接入；只采集 Nym ISP/residential 分类节点，并用 OpenASN 复核；不等同真实家宽 |
 | PSM residential exit | 底层仍是 VPN Gate | 否 | 仅参考筛选和实际出口验证流程 |
 | Mysterium Discovery | 否，仅国家/类型计数 | 是 | 已接入统计审计，不生成 IP 清单 |
-| Nym residential 节点 | 第三方清单/临时 JSON 接口 | 是 | 已定位 `/residential.json`，但原始响应和脚本未审查，不导入 |
-| Nym 全量 Node Status API | 是，公开节点主机信息 | 是 | 不等同住宅清单，不作为住宅来源 |\n| OpenASN | 否，提供网络分类数据库 | 是 | 仅作为待评估的 IPv4/IPv6 分类交叉核验 |\n| NanoIP ASN Dataset | 否，仅 ASN 名录 | 是 | 仅作参考；JP/KR/HK 验证标记均为 0，不进入 IP 池 |
+| Nym 第三方 residential.json / Gist | 第三方清单线索 | 是 | 不作为依赖；未执行远程脚本 |
+| OpenASN | 否，提供网络分类数据库 | 是 | 已接入 IPv4/IPv6 分类交叉核验，不作为 IP 来源 |
+| NanoIP ASN Dataset | 否，仅 ASN 名录 | 是 | 仅作参考；不进入 IP 池 |
 
 **验收原则：** 一个来源必须能说明 IP 是什么角色（目录入口还是实际出口）、谁主动公开了它、国家/ASN 如何确定、是否有住宅分类证据、数据是否可重复更新。无法满足这些条件时，只登记为研究来源，不进入候选 IP 池。
 
