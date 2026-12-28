@@ -30,7 +30,7 @@ jobs:
           python-version: "3.11"
       - name: Collect public volunteer relay metadata
         run: python -m residential.vpngate_collector
-      - name: Commit candidate inventory when changed
+      - name: Enrich candidates with BGP ASN metadata\n        run: python -m residential.asn_enricher\n      - name: Commit candidate inventory when changed
         run: |
           if [ -z "$(git status --porcelain -- residential/data/vpngate-candidates.json)" ]; then
             echo "No candidate inventory changes."
