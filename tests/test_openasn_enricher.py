@@ -55,3 +55,21 @@ def test_nym_isp_claim_conflicts_are_explicitly_flagged():
     assert candidate["classification_crosscheck"]["openasn_verdict"] == "hosting"
     assert result["openasn_enrichment"]["nym_crosscheck_counts"]["conflict"] == 1
     db.close()
+
+
+def test_sentnodes_residential_label_is_crosschecked_without_claiming_home_status():
+    db = make_db()
+    result = enrich_inventory(
+        {"candidates": [{
+            "ip": "8.8.8.8",
+            "network_type_hint": "sentnodes_residential_label",
+            "residential_status": "unverified",
+        }]},
+        db, "2026-12-27T00:00:00Z"
+    )
+    candidate = result["candidates"][0]
+    assert candidate["classification_crosscheck"]["source_claim"] == "sentnodes_isResidential_third_party_label"
+    assert candidate["classification_crosscheck"]["status"] == "conflict"
+    assert candidate["residential_status"] == "unverified"
+    assert result["openasn_enrichment"]["classification_crosscheck_counts"]["conflict"] == 1
+    db.close()
