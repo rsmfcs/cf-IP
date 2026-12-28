@@ -1,9 +1,14 @@
 name: CF-IP Scheduled Watchdog
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/watchdog.yml"
   schedule:
-    # Backup check every 15 minutes if GitHub delays or drops a scheduled scan.
-    - cron: "0,15,30,45 * * * *"
+    # Run away from quarter-hour boundaries to reduce schedule contention.
+    - cron: "7,22,37,52 * * * *"
   workflow_run:
     # Re-check freshness immediately after any primary scan finishes.
     workflows:
@@ -52,7 +57,7 @@ jobs:
 
           echo "Last successful formal scan age: ${AGE}s"
           # The primary scan runs every four hours. Start the watchdog fallback
-          # after 4h15m so a dropped schedule is retried at the next 15m check,
+          # after 4h15m so a dropped schedule is retried at the next watchdog check,
           # while the active-run guard below protects a delayed scheduled run.
           if (( AGE < 15300 )); then
             echo "due=false" >> "$GITHUB_OUTPUT"
