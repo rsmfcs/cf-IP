@@ -42,3 +42,16 @@ def test_openasn_never_verifies_residential_status():
     assert result["candidates"][0]["openasn"]["sources"] == ["x4b_dc"]
     assert result["candidates"][0]["residential_status"] == "unverified"
     db.close()
+
+
+def test_nym_isp_claim_conflicts_are_explicitly_flagged():
+    db = make_db()
+    result = enrich_inventory(
+        {"candidates": [{"ip": "8.8.8.8", "network_type_hint": "isp_classified"}]},
+        db, "2026-12-27T00:00:00Z"
+    )
+    candidate = result["candidates"][0]
+    assert candidate["classification_crosscheck"]["status"] == "conflict"
+    assert candidate["classification_crosscheck"]["openasn_verdict"] == "hosting"
+    assert result["openasn_enrichment"]["nym_crosscheck_counts"]["conflict"] == 1
+    db.close()
