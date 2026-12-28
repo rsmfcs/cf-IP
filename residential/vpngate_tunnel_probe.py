@@ -136,88 +136,103 @@ def run_probe(candidate_ip: str, country: str | None = None) -> dict[str, Any]:
         root = Path(temp_dir)
         auth_path = root / "auth.txt"
         config_path = root / "client.ovpn"
-        log_path = root / "openvpn.log"
-        auth_file: str | None = None
-        if auth_required:
-            auth_path.write_text("vpn\nvpn\n", encoding="ascii")
-            os.chmod(auth_path, 0o600)
-            auth_file = str(auth_path)
-        config = build_probe_profile(profile, auth_file, list(resolved.values()))
-        config_path.write_text(config, encoding="utf-8")
-        os.chmod(config_path, 0o600)
+        auth_modes = [auth_required, not auth_required]
+        for attempt_index, use_auth in enumerate(auth_modes):
+            auth_file: str | None = None
+            if use_auth:
+                auth_path.write_text("vpn\\nvpn\\n", encoding="ascii")
+                os.chmod(auth_path, 0o600)
+                auth_file = str(auth_path)
+            config = build_probe_profile(profile, auth_file, list(resolved.values()))
+            config_path.write_text(config, encoding="utf-8")
+            os.chmod(config_path, 0o600)
+            log_path = root / f"openvpn-{attempt_index}.log"
 
-        with log_path.open("w+", encoding="utf-8") as log:
-            process = subprocess.Popen(
-                ["openvpn", "--config", str(config_path), "--verb", "3"],
-                stdout=log, stderr=subprocess.STDOUT, text=True,
-            )
-            interface: str | None = None
-            try:
-                deadline = time.monotonic() + 75
-                while time.monotonic() < deadline:
-                    if process.poll() is not None:
+            with log_path.open("w+", encoding="utf-8") as log:
+                process = subprocess.Popen(
+                    ["openvpn", "--config", str(config_path), "--verb", "3"],
+                    stdout=log, stderr=subprocess.STDOUT, text=True,
+                )
+                interface: str | None = None
+                auth_failed = False
+                try:
+                    deadline = time.monotonic() + 75
+                    while time.monotonic() < deadline:
+                        if process.poll() is not None:
+                            log.flush()
+                            contents = log_path.read_text(encoding="utf-8", errors="replace")
+                            if "AUTH_FAILED" in contents:
+                                auth_failed = True
+                                break
+                            diagnostic = _safe_openvpn_log_tail(log_path)
+                            raise RuntimeError(
+                                f"OpenVPN exited before tunnel initialization; profile_auth={auth_required}; sanitized log tail:{chr(10)}{diagnostic}"
+                            )
                         log.flush()
+                        contents = log_path.read_text(encoding="utf-8", errors="replace")
+                        device_match = re.search(r"TUN/TAP device (tun\\d+) opened", contents)
+                        if "Initialization Sequence Completed" in contents and device_match:
+                            interface = device_match.group(1)
+                            break
+                        time.sleep(1)
+
+                    if auth_failed:
+                        if attempt_index == 0:
+                            print("VPN Gate rejected the first documented auth mode; trying the alternate mode once.", flush=True)
+                            continue
+                        raise RuntimeError("VPN Gate rejected both documented OpenVPN auth modes (vpn/vpn and no credentials)")
+                    if not interface:
                         diagnostic = _safe_openvpn_log_tail(log_path)
                         raise RuntimeError(
-                            f"OpenVPN exited before tunnel initialization; sanitized log tail:\\n{diagnostic}"
+                            f"timed out waiting for OpenVPN tunnel initialization; sanitized log tail:{chr(10)}{diagnostic}"
                         )
+
+                    default_routes_after = _run(["ip", "-4", "route", "show", "default"])
+                    if default_routes_after != default_routes_before:
+                        raise RuntimeError("default route changed; refusing to send probe traffic")
+
+                    devices = {
+                        host: _route_device(address) for host, address in resolved.items()
+                    }
+                    if any(device != interface for device in devices.values()):
+                        raise RuntimeError(f"probe route escaped tunnel interface: {devices}")
+
+                    ipify = _curl_json("api.ipify.org", resolved["api.ipify.org"], interface)
+                    ipinfo = _curl_json("ipinfo.io", resolved["ipinfo.io"], interface)
+                    if ipify["ip"] != ipinfo["ip"]:
+                        raise RuntimeError("independent exit-IP checks disagreed")
+
+                    return {
+                        "status": "connected_and_verified",
+                        "auth_required_by_profile": auth_required,
+                        "auth_mode": "vpn/vpn" if use_auth else "no credentials",
+                        "relay_ip": selected_ip,
+                        "relay_port": next(
+                            (part for line in profile.splitlines() if line.lower().startswith("remote ")
+                             for part in line.split()[2:3]), None
+                        ),
+                        "tunnel_interface": interface,
+                        "exit_ip": ipify["ip"],
+                        "exit_matches_relay": ipify["ip"] == selected_ip,
+                        "country": ipinfo.get("country"),
+                        "region": ipinfo.get("region"),
+                        "city": ipinfo.get("city"),
+                        "network_org": ipinfo.get("org"),
+                        "hostname": ipinfo.get("hostname"),
+                        "probe_routes": devices,
+                        "default_route_unchanged": True,
+                    }
+                finally:
+                    if process.poll() is None:
+                        process.send_signal(signal.SIGTERM)
+                        try:
+                            process.wait(timeout=8)
+                        except subprocess.TimeoutExpired:
+                            process.kill()
+                            process.wait(timeout=5)
                     log.flush()
-                    contents = log_path.read_text(encoding="utf-8", errors="replace")
-                    device_match = re.search(r"TUN/TAP device (tun\d+) opened", contents)
-                    if "Initialization Sequence Completed" in contents and device_match:
-                        interface = device_match.group(1)
-                        break
-                    time.sleep(1)
-                if not interface:
-                    diagnostic = _safe_openvpn_log_tail(log_path)
-                    raise RuntimeError(
-                        f"timed out waiting for OpenVPN tunnel initialization; sanitized log tail:\\n{diagnostic}"
-                    )
 
-                default_routes_after = _run(["ip", "-4", "route", "show", "default"])
-                if default_routes_after != default_routes_before:
-                    raise RuntimeError("default route changed; refusing to send probe traffic")
-
-                devices = {
-                    host: _route_device(address) for host, address in resolved.items()
-                }
-                if any(device != interface for device in devices.values()):
-                    raise RuntimeError(f"probe route escaped tunnel interface: {devices}")
-
-                ipify = _curl_json("api.ipify.org", resolved["api.ipify.org"], interface)
-                ipinfo = _curl_json("ipinfo.io", resolved["ipinfo.io"], interface)
-                if ipify["ip"] != ipinfo["ip"]:
-                    raise RuntimeError("independent exit-IP checks disagreed")
-
-                return {
-                    "status": "connected_and_verified",
-                    "auth_required_by_profile": auth_required,
-                    "relay_ip": selected_ip,
-                    "relay_port": next(
-                        (part for line in profile.splitlines() if line.lower().startswith("remote ")
-                         for part in line.split()[2:3]), None
-                    ),
-                    "tunnel_interface": interface,
-                    "exit_ip": ipify["ip"],
-                    "exit_matches_relay": ipify["ip"] == selected_ip,
-                    "country": ipinfo.get("country"),
-                    "region": ipinfo.get("region"),
-                    "city": ipinfo.get("city"),
-                    "network_org": ipinfo.get("org"),
-                    "hostname": ipinfo.get("hostname"),
-                    "probe_routes": devices,
-                    "default_route_unchanged": True,
-                }
-            finally:
-                if process.poll() is None:
-                    process.send_signal(signal.SIGTERM)
-                    try:
-                        process.wait(timeout=8)
-                    except subprocess.TimeoutExpired:
-                        process.kill()
-                        process.wait(timeout=5)
-                log.flush()
-
+    raise RuntimeError("no authentication mode established the tunnel")
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
