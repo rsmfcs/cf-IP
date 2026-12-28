@@ -324,7 +324,7 @@ Nym 官方还提出与小型固定宽带 ISP 合作、由 ISP 保留其地址块
 
 本次页面快照显示全网 1,286 个节点、1,188 个健康节点、48 个标记为 Residential（约 3.7%）、414 个网络类型 Unknown（约 32.2%）。监测站展示节点的链上地址、国家/城市、ASN/ISP、协议、健康状态、会话与流量统计；节点详情中的 Operator Address 是 Sentinel 链上地址，不是公网 IP。页面没有直接提供可供本仓库长期导入的公开公网 IP 清单。
 
-**分类可靠性限制：** 页面将网络类型分为 Cloud / Datacenter、Residential、Unknown，但未在公开页面说明分类数据库、判定规则、更新周期或误报率。抽样检索到的日本节点 `DumbleDumble-WG` 被标为 Residential，但页面同时显示 ASN AS132203、组织为 Shenzhen Tencent Computer Systems Company Limited。这种 ASN/地理位置/网络类型组合至少需要复核，不能仅凭 Residential 标签认定为日本家宽。另有 Singapore 节点被标为 Residential，但其 ASN 为 AKILE LTD；这同样只是线索，不是家庭线路证明。
+**分类可靠性限制：** 页面将网络类型分为 Cloud / Datacenter、Residential、Unknown，但未在公开页面说明分类数据库、判定规则、更新周期或误报率。抽样检索到的日本节点 `DumbleDumble-WG` 被标为 Residential，但页面同时显示 ASN AS132203、组织为 Shenzhen Tencent Computer Systems Company Limited。这种 ASN/地理位置/网络类型组合至少需要复核，不能仅凭 Residential 标签认定为日本家宽。另有 Singapore 节点被标为 Residential，但其 ASN 为 AKILE LTD；这同样只是线索，不是家庭线路证明。 另一个美国 Atlanta 节点被标为 Residential，但 ASN 组织为 RAVNIX LLC；在缺少其分类来源和运营商线路证据时，也不能认定为家宽。
 
 **处理决定：** 将 SentNodes 列为高价值的 Sentinel 网络规模与候选覆盖观察来源；只记录国家、ASN、节点健康和网络类型统计，不抓取/归档节点公网 IP，不把节点链上地址误当成 IP。若未来需要接入，先向 SentNodes / Busurnode 确认其 Residential 分类方法、数据许可及是否能提供明确授权的匿名汇总或研究接口。
 
