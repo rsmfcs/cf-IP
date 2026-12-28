@@ -6,10 +6,10 @@
 
 | 来源 | 当前采集内容 | 最新快照（2026-12-28 UTC） | 证据边界 |
 |---|---|---:|---|
-| VPN Gate | 官方志愿者 VPN 中继目录 IP 与公开性能元数据 | 82 个候选（IPv4/IPv6 混合），`candidate_count` 与数组长度一致；国家分布 JP 31、KR 44、TH 4、NL 1、RO 1、US 1 | 志愿者可能使用家宽、校园、企业、移动或机房网络；不是全部家宽 |
-| Nym Exit Directory | 官方可用 Exit Gateway 的 ISP-classified 节点及公布主机 IP | 438 个出口网关；38 个 ISP/residential 分类节点；45 个唯一 IP（IPv4 38、IPv6 7） | Nym 的 residential 是 ASN/IP 网络分类，不证明节点实际在家庭，也不证明公布 IP 是隧道最终出口 |
+| VPN Gate | 官方志愿者 VPN 中继目录 IP 与公开性能元数据 | 78 个候选（IPv4/IPv6 混合），`candidate_count` 与数组长度一致；国家分布 JP 29、KR 38、TH 5、AR/FR/IR/MX/RO/UA 各 1 | 志愿者可能使用家宽、校园、企业、移动或机房网络；不是全部家宽 |
+| Nym Exit Directory | 官方可用 Exit Gateway 的 ISP-classified 节点及公布主机 IP | 437 个出口网关；38 个 ISP/residential 分类节点；45 个唯一 IP（IPv4 38、IPv6 7） | Nym 的 residential 是 ASN/IP 网络分类，不证明节点实际在家庭，也不证明公布 IP 是隧道最终出口 |
 | Sentinel / SentNodes | SentNodes 第三方 Residential 标签筛选 + Sentinel 链上 `remote_addrs` | 2,129 个目录节点；36 个活跃健康非重复筛选节点；31 个唯一 IP（IPv4 24、IPv6 7） | `isResidential` 是第三方标签；`remote_addrs` 是运营者公布的连接地址，不是物理家宽证明或最终 NAT 出口验证 |
-| Mysterium | 按国家和网络类型统计公开服务提案数 | residential 22,343 proposals | 不是独立节点数，也不是 IP 数；不导出节点地址 |
+| Mysterium | 按国家和网络类型统计公开服务提案数 | residential 22,361 proposals | 不是独立节点数，也不是 IP 数；不导出节点地址 |
 
 ### OpenASN 交叉核验
 
@@ -17,13 +17,13 @@ OpenASN 只提供 IPv4/IPv6 网络分类，不产生 IP。最新快照结果：
 
 - **Nym 45 个 IP：** 12 residential_isp、31 hosting、2 unknown；与 Nym 标签相互印证 12 个、冲突 31 个、无法判断 2 个。
 - **Sentinel 31 个 IP：** 13 residential_isp、13 hosting、5 business；与 SentNodes Residential 标签相互印证 13 个、冲突 18 个。
-- **VPN Gate：** 当前 82 条记录全部完成 ASN 与 OpenASN 查询，77 residential_isp、2 business、2 hosting、1 vpn。它们仍是志愿者中继，不等于 82 条已验证家宽。
+- **VPN Gate：** 当前 78 条记录全部完成 ASN 与 OpenASN 查询，73 residential_isp、3 business、1 hosting、1 vpn。它们仍是志愿者中继，不等于 82 条已验证家宽。
 
 即使两个分类来源都判定为 ISP/residential，也只能说明网络分类相互印证，不能证明设备位于家庭。OpenASN 的 `residential_isp` 不等于真实家庭用户，也无法检测 residential proxy。
 
 ### 地区覆盖提示
 
-Mysterium 当前 residential proposal 计数中，US 13,960、KR 304、SG 253、JP 108、HK 94。它们只是服务提案计数，不是 IP 资源。Sentinel 当前 31 个候选仅有 JP 1 个，未发现 HK、KR、SG。Nym 当前快照也没有 HK、KR、SG 候选，日本仅 1 个。**香港、韩国、新加坡的真实家宽来源仍未解决。**
+Mysterium 当前 residential proposal 计数中，US 13,956、KR 304、SG 256、JP 109、HK 94。它们只是服务提案计数，不是 IP 资源。Sentinel 当前 31 个候选仅有 JP 1 个，未发现 HK、KR、SG。Nym 当前快照也没有 HK、KR、SG 候选，日本仅 1 个。**香港、韩国、新加坡的真实家宽来源仍未解决。**
 
 ## 采集流程
 
@@ -39,7 +39,7 @@ Mysterium 当前 residential proposal 计数中，US 13,960、KR 304、SG 253、
 
 ## 各来源说明
 
-最新一次完整采集（2026-12-28 09:51 UTC）成功，三个 IP 清单均通过数量一致性校验：VPN Gate 82、Nym 45、Sentinel 31；共 158 条记录，跨来源去重后仍为 158 个唯一 IP（当前快照无跨来源重复）。
+最新一次完整采集（2026-12-28 09:59 UTC）成功，三个 IP 清单均通过数量一致性校验：VPN Gate 78、Nym 45、Sentinel 31；共 154 条记录，跨来源去重后仍为 154 个唯一 IP（当前快照无跨来源重复）。
 
 ### VPN Gate
 
