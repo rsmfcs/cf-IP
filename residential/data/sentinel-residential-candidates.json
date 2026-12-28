@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source": "https://api.sentnodes.com/v2/nodes",
   "chain_source": "https://lcd.sentinel.co/sentinel/node/v3/nodes",
-  "fetched_at": "2026-12-28T09:44:11.233628+00:00",
+  "fetched_at": "2026-12-28T09:44:44.281876+00:00",
   "candidate_count": 31,
   "source_type": "public Sentinel dVPN node endpoints filtered by SentNodes Residential label",
   "warning": "SentNodes is a third-party monitoring service. isResidential is an unverified network label, not proof of a physical home connection. Sentinel remote_addrs are operator-published connection addresses, not independently verified tunnel egress IPs.",
@@ -24,6 +24,8 @@
       "asn": "139057",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -56,7 +58,13 @@
         "verdict": "hosting",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "hosting",
+        "status": "conflict",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "158.69.254.38",
@@ -66,6 +74,8 @@
       "asn": "16276",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -97,7 +107,13 @@
         "verdict": "hosting",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "hosting",
+        "status": "conflict",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "173.206.105.157",
@@ -107,6 +123,8 @@
       "asn": "6407",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -138,7 +156,13 @@
         "verdict": "residential_isp",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "residential_isp",
+        "status": "corroborated",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "198.200.185.228",
@@ -148,6 +172,8 @@
       "asn": "397735",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -179,7 +205,13 @@
         "verdict": "residential_isp",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "residential_isp",
+        "status": "corroborated",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "198.200.185.231",
@@ -189,6 +221,8 @@
       "asn": "397735",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -220,7 +254,13 @@
         "verdict": "residential_isp",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "residential_isp",
+        "status": "corroborated",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "198.200.185.236",
@@ -230,6 +270,8 @@
       "asn": "397735",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -261,7 +303,13 @@
         "verdict": "residential_isp",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "residential_isp",
+        "status": "corroborated",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "2607:5300:120:e26:1c::a",
@@ -271,6 +319,8 @@
       "asn": "16276",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -303,7 +353,13 @@
         "verdict": "hosting",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "hosting",
+        "status": "conflict",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "89.168.85.151",
@@ -313,6 +369,8 @@
       "asn": "14593",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -344,7 +402,13 @@
         "verdict": "hosting",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "hosting",
+        "status": "conflict",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "109.222.248.147",
@@ -354,6 +418,8 @@
       "asn": "3215",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -385,7 +451,13 @@
         "verdict": "residential_isp",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "residential_isp",
+        "status": "corroborated",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "31.39.164.207",
@@ -395,6 +467,8 @@
       "asn": "5410",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -426,7 +500,13 @@
         "verdict": "residential_isp",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "residential_isp",
+        "status": "corroborated",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "5.135.141.50",
@@ -436,6 +516,8 @@
       "asn": "16276",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -467,7 +549,13 @@
         "verdict": "hosting",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "hosting",
+        "status": "conflict",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "82.67.106.96",
@@ -477,6 +565,8 @@
       "asn": "12322",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -508,7 +598,13 @@
         "verdict": "residential_isp",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "residential_isp",
+        "status": "corroborated",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "82.67.199.212",
@@ -518,6 +614,8 @@
       "asn": "12322",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -549,7 +647,13 @@
         "verdict": "residential_isp",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "residential_isp",
+        "status": "corroborated",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "2001:41d0:8:ce32:46::a",
@@ -559,6 +663,8 @@
       "asn": "16276",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -591,7 +697,13 @@
         "verdict": "hosting",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "hosting",
+        "status": "conflict",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "2a01:e0a:b50:8190:e65f:1ff:fe0b:fcd1",
@@ -601,6 +713,8 @@
       "asn": "12322",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -632,7 +746,13 @@
         "verdict": "residential_isp",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "residential_isp",
+        "status": "corroborated",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "2a01:e0a:eaa:4f60:dea6:32ff:fedc:d2cf",
@@ -642,6 +762,8 @@
       "asn": "12322",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -673,7 +795,13 @@
         "verdict": "residential_isp",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "residential_isp",
+        "status": "corroborated",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "54.36.110.208",
@@ -683,6 +811,8 @@
       "asn": "16276",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -714,7 +844,13 @@
         "verdict": "hosting",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "hosting",
+        "status": "conflict",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "163.61.30.169",
@@ -724,6 +860,8 @@
       "asn": "150623",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -755,7 +893,13 @@
         "verdict": "business",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "business",
+        "status": "conflict",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "43.167.238.147",
@@ -765,6 +909,8 @@
       "asn": "132203",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -796,7 +942,13 @@
         "verdict": "hosting",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "hosting",
+        "status": "conflict",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "136.148.220.143",
@@ -806,6 +958,8 @@
       "asn": "214640",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -837,7 +991,13 @@
         "verdict": "business",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "business",
+        "status": "conflict",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "81.224.65.210",
@@ -847,6 +1007,8 @@
       "asn": "3301",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -878,7 +1040,13 @@
         "verdict": "residential_isp",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "residential_isp",
+        "status": "corroborated",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "2a13:7c82:1055:1::5a",
@@ -888,6 +1056,8 @@
       "asn": "214640",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -919,7 +1089,13 @@
         "verdict": "business",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "business",
+        "status": "conflict",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "136.176.75.22",
@@ -929,6 +1105,8 @@
       "asn": "63023",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -960,7 +1138,13 @@
         "verdict": "hosting",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "hosting",
+        "status": "conflict",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "84.75.255.22",
@@ -970,6 +1154,8 @@
       "asn": "213929",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -1001,7 +1187,13 @@
         "verdict": "hosting",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "hosting",
+        "status": "conflict",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "2604:86c0:f401:18::9",
@@ -1011,6 +1203,8 @@
       "asn": "63023",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -1042,7 +1236,13 @@
         "verdict": "hosting",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "hosting",
+        "status": "conflict",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "202.129.16.106",
@@ -1052,6 +1252,8 @@
       "asn": "9931",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -1083,7 +1285,13 @@
         "verdict": "residential_isp",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "residential_isp",
+        "status": "corroborated",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "156.238.135.69",
@@ -1093,6 +1301,8 @@
       "asn": "139057",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -1125,7 +1335,13 @@
         "verdict": "hosting",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "hosting",
+        "status": "conflict",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "156.238.135.83",
@@ -1135,6 +1351,8 @@
       "asn": "139057",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -1167,7 +1385,13 @@
         "verdict": "hosting",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "hosting",
+        "status": "conflict",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "45.67.85.198",
@@ -1177,6 +1401,8 @@
       "asn": "203363",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -1208,7 +1434,13 @@
         "verdict": "business",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "business",
+        "status": "conflict",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "188.255.249.129",
@@ -1218,6 +1450,8 @@
       "asn": "401486",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -1249,7 +1483,13 @@
         "verdict": "residential_isp",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "residential_isp",
+        "status": "corroborated",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     },
     {
       "ip": "2a09:54c6:1bf::a",
@@ -1259,6 +1499,8 @@
       "asn": "401486",
       "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
       "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
       "sentnodes_active": true,
       "sentnodes_healthy": true,
       "sentnodes_duplicate": false,
@@ -1290,7 +1532,13 @@
         "verdict": "business",
         "lookup_status": "matched"
       },
-      "openasn_lookup_status": "matched"
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "business",
+        "status": "conflict",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
     }
   ],
   "directory_stats": {
@@ -1311,6 +1559,12 @@
       "hosting": 13,
       "residential_isp": 13,
       "business": 5
+    },
+    "classification_crosscheck_counts": {
+      "corroborated": 13,
+      "conflict": 18,
+      "inconclusive": 0,
+      "not_checked": 0
     },
     "nym_crosscheck_counts": {
       "corroborated": 0,
