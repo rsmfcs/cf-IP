@@ -14,7 +14,7 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: vpngate-single-relay-tunnel-probe
@@ -24,8 +24,12 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Install OpenVPN and network utilities
         run: |
           sudo apt-get update
@@ -39,7 +43,44 @@ jobs:
           COUNTRY_CODE: ${{ inputs.country_code || 'JP' }}
         run: |
           if [ -n "$CANDIDATE_IP" ]; then
-            sudo python -m residential.vpngate_tunnel_probe --ip "$CANDIDATE_IP"
+            sudo python -m residential.vpngate_tunnel_probe --ip "$CANDIDATE_IP" --output /tmp/vpngate-probe-result.json
           else
-            sudo python -m residential.vpngate_tunnel_probe --country "$COUNTRY_CODE"
+            sudo python -m residential.vpngate_tunnel_probe --country "$COUNTRY_CODE" --output /tmp/vpngate-probe-result.json
+          fi
+          sudo chown "$USER":"$USER" /tmp/vpngate-probe-result.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vpngate-tunnel-validation
+          path: /tmp/vpngate-probe-result.json
+          if-no-files-found: error
+          retention-days: 30
+
+  persist:
+    needs: probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: vpngate-tunnel-validation
+          path: /tmp/vpngate-validation
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Append verified result to the evidence ledger
+        run: |
+          python -m residential.record_tunnel_validation --result /tmp/vpngate-validation/vpngate-probe-result.json --ledger residential/data/validation-results.json
+          if ! git diff --quiet -- residential/data/validation-results.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add residential/data/validation-results.json
+            git commit -m "data(residential): record VPN Gate tunnel verification"
+            git push
+          else
+            echo "Validation result already exists in the ledger; no commit needed."
           fi
