@@ -5,7 +5,7 @@ on:
     branches:
       - main
     paths:
-      - "residential/vpngate_collector.py"
+      - "residential/vpngate_collector.py"\n      - "residential/asn_enricher.py"
       - "residential/README.md"
       - ".github/workflows/residential-candidates.yml"
   workflow_dispatch:
@@ -22,7 +22,7 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
