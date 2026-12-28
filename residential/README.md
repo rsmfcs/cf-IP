@@ -166,3 +166,29 @@ Nym Node Status API：<https://nym.com/docs/apis/ns-api>，全量 gateway 目录
 - `actual_exit_ip_status=not_verified`
 
 这里的 `ip_addresses` 是 Nym 节点公布的主机地址。虽然它来自可路由 Exit Gateway 目录，但不能在没有隧道出口验证的情况下断言它就是用户流量最终 NAT 出口，也不能证明设备在家庭物理位置。采集失败时保留上一份成功快照，不覆盖旧数据。
+
+
+### Nym × OpenASN 实际交叉核验（2026-12-28）
+
+本次 GitHub Actions 实际请求 Nym 官方 Exit Directory：
+- 435 个可用 Exit Gateway；
+- 其中 38 个的 Nym ASN 类型标记为 `residential`；
+- 展开其公开主机地址并去重后得到 45 个 IP（IPv4 38、IPv6 7），全部通过公网地址校验；
+- OpenASN 成功匹配 45/45。
+
+OpenASN 对这 45 个地址的网络分类为：
+
+| OpenASN verdict | IP 数 | 解释 |
+|---|---:|---|
+| `hosting` | 31 | 与 Nym 的 ISP/residential 标签冲突 |
+| `residential_isp` | 12 | 两个网络分类来源相互印证，但仍不证明物理家宽 |
+| `unknown` | 2 | 无法交叉确认 |
+
+主要集中情况：
+- 比利时 BE：29 个，全部来自 VERIXI SA / AS6696，OpenASN 全部判为 `hosting`；
+- 瑞士 CH：8 个，来自 Init7 / AS13030，OpenASN 全部判为 `residential_isp`；
+- 日本 JP：仅 1 个（AS55391），OpenASN 为 `residential_isp`；
+- 美国 US：2 个（Cogent AS174），OpenASN 为 `unknown`；
+- 韩国 KR、香港 HK、新加坡 SG：本次官方 Exit Directory 没有符合 Nym residential 标签的节点。
+
+**结论：** Nym 的 `location.asn.kind=residential` 不能单独作为家宽证据。本次 45 个地址中，31 个与 OpenASN 的 hosting 分类冲突。当前采集器保留完整原始候选，但会写入 `classification_crosscheck`，把 `corroborated/conflict/inconclusive/not_checked` 明确区分；不把冲突地址自动混入已验证家宽池。即使两边都判为 ISP/residential，也只能说明网络分类一致，不能证明节点设备实际放在家庭。
