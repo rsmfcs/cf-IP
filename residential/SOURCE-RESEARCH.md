@@ -216,6 +216,54 @@ Mysterium 的节点运营者主动分享 IP，网络面向全球消费者提供�
 
 **处理决定：** 列为“可研究的商业志愿者节点市场”，不纳入免费来源、不批量连接、不采集其付费节点为 CF-IP 候选。若以后要评估，必须先确认条款、测试权限和实际出口核验方式。
 
+### WLAN Slovenija / nodewatcher：居民自愿共享家庭宽带，模式高度匹配，但当前活跃度待核实
+
+来源：
+- [WLAN Slovenija 官方网站](https://wlan-si.net/)
+- [历史节点地图](https://nodes.wlan-si.net/map/)
+- [nodewatcher 开源管理平台](https://github.com/wlanslovenija/nodewatcher)
+- [1 World Connected 项目案例](https://1worldconnected.org/project/europe_communitynetwork_wlanslovenia/)
+
+这是目前找到的、组织模式最接近“居民自愿贡献真实家庭宽带”的社区网络之一。历史资料描述居民在家部署路由器、同意分享一部分既有互联网连接，节点通过 nodewatcher 登记、监控并展示网络拓扑。2017 年案例记录了 400 多个活跃节点；该数字是历史数据，不能当作 2026 年现状。
+
+**关键架构限制：**
+- 其目标是社区 Wi-Fi/mesh 接入，不是公开住宅代理出口池。
+- 参与者贡献的家庭宽带可能通过社区 VPN/tunnel 或集中出口节点汇聚；节点地图中的无线 AP 地址、mesh 内网地址不等于家庭公网出口 IP。
+- 历史资料能证明居民自愿共享带宽的组织模式，但不能证明当前目录仍在线、节点仍活跃或可以把公网出口用于第三方测速。
+- 旧资料提到节点目录约每 10 分钟更新，但这是早期报道，不能推断当前接口仍然如此。
+
+**当前处理决定：**
+1. 将其列为“真实居民带宽共享网络”的高价值架构案例。
+2. 不从历史节点地图提取或扫描公网 IP；不把地图坐标、节点名或 mesh 地址当作可用出口。
+3. 若未来联系项目维护者并获准合作，优先请求自愿节点主明确提供一个临时测试出口，或由节点本机主动运行一次出口 IP 自检并签名回报。
+4. 在确认维护状态、许可范围、家庭线路归属和真实公网出口前，不纳入 CF-IP 住宅候选库。
+
+### 其他社区网络：证明共享带宽真实存在，但出口通常由社区网关管理
+
+**People's Open Network / Sudo Mesh（美国旧金山湾区）**
+- 官方 FAQ 描述这是社区拥有和运营的 mesh 网络，居民与商户节点共享付费 ISP 连接，公开资料称网络有 40 多个节点。
+- 它主要为邻里提供互联网接入；公共 SSID 流量由 Sudo Mesh 服务器路由，且 Home Node 与 Exit Node 是分开的组件。
+- 因此它能证明社区居民共享带宽的现实存在，但不能把每个家庭 mesh 节点视为独立公网出口。
+
+来源：[官方 FAQ](https://peoplesopen.net/learn/faqs/)；[构建文档](https://peoplesopen.net/learn/build/)。
+
+**TakNet / InterLab（泰国）**
+- Community Network Exchange 的案例记录了泰国乡村 TakNet 社区 mesh：在多个村落部署节点，部分家庭通过无线 mesh 连接到村级互联网网关。
+- 这说明亚洲也有真实的居民/社区网络共享案例，但家庭节点通过村级 ADSL 网关出网，公开资料没有提供可单独验证的每户公网出口目录。
+- 不应将村级网关误标为每个参与家庭的独立住宅 IP。
+
+来源：[Community Network Exchange 案例](https://cnxapac.org/index.php/report/)。
+
+**处理决定：** 这些项目可作为将来征求自愿贡献者合作的联系对象，但不是公开可直接采集的 IP 源。必须把“参与家庭节点”“社区 mesh 中继”“实际互联网出口网关”作为三个不同角色保存。
+
+### Mysterium Discovery 的 IP 类型枚举：分类模型可借鉴，标签不能当作事实证明
+
+本轮查阅到的 Mysterium Discovery 相关 API/Go 类型文档明确列出 residential、hosting、business、cellular、dialup、college 等 IP 类型。这比单一 residential/hosting 二分类更细，尤其有助于避免把蜂窝网络混进家宽。
+
+但这些仍是网络平台的类型标签，不是线路合同、用户授权或物理接入方式的独立证明。我们的记录模型可以借鉴多类别枚举，但应同时保存 evidence、source、observed_at、confidence 和 verification_method，不应只保存一个 residential 布尔值。
+
+参考：[Discovery API 文档](https://discovery.testnet.mysterium.network/swagger/index.html)；[Mysterium proposal filter 类型](https://pkg.go.dev/github.com/mysteriumnetwork/node/core/discovery/proposal)。
+
 ## 关键判定原则
 
 - 公共目录中的 relay 地址、Hub 地址、节点登记地址和隧道最终出口地址是不同概念。
