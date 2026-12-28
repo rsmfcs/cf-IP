@@ -494,7 +494,7 @@ def _probe_target_sort_key(item: dict, last_tested: dict, oldest: datetime) -> t
     ip = str(item.get("ip") or "")
     return (
         0 if item.get("priority_continue_verification") else 1,
-        -int(item.get("china_probe_hkg_success_progress") or item.get("china_probe_success_progress") or 0),
+        -int(item.get("china_probe_hkg_success_progress", item.get("china_probe_success_progress", 0)) or 0),
         0 if item.get("priority_local_benchmark") else 1,
         0 if item.get("priority_history") else 1,
         0 if item.get("priority_focus_region") and not (
@@ -681,7 +681,7 @@ def select_probe_targets(
         # ahead of generic/stale source hints.
         key=lambda item: (
             0 if item.get("priority_continue_verification") else 1,
-            -int(item.get("china_probe_hkg_success_progress") or item.get("china_probe_success_progress") or 0),
+            -int(item.get("china_probe_hkg_success_progress", item.get("china_probe_success_progress", 0)) or 0),
             0 if item.get("priority_hkg_prefix_sample") else 1,
             key(item),
         ),
