@@ -1,12 +1,12 @@
 # Residential 出口来源研究（独立实验模块）
 
-本模块只研究公开、自愿参与的网络出口来源，与 CF-IP 主扫描、测速、筛选和订阅生成隔离。**当前没有任何候选被证明是实际家庭宽带出口**；所有记录都保持 `residential_status=unverified`、`validation_status=candidate_only` 或对应的未验证状态。
+本模块只研究公开、自愿参与的网络出口来源，与 CF-IP 主扫描、测速、筛选和订阅生成隔离。**当前没有任何候选被证明是实际家庭宽带出口**。候选目录分类、隧道实拨和家庭线路证明是不同验证等级；已实拨成功的节点仍保持 `residential_status=unverified`。
 
 ## 当前接入来源
 
 | 来源 | 当前采集内容 | 最新快照（2026-12-28 UTC） | 证据边界 |
 |---|---|---:|---|
-| VPN Gate | 官方志愿者 VPN 中继目录 IP 与公开性能元数据 | 78 个候选（IPv4/IPv6 混合），`candidate_count` 与数组长度一致；国家分布 JP 29、KR 38、TH 5、AR/FR/IR/MX/RO/UA 各 1 | 志愿者可能使用家宽、校园、企业、移动或机房网络；不是全部家宽 |
+| VPN Gate | 官方志愿者 VPN 中继目录 IP 与公开性能元数据 | 78 个候选（全部 IPv4），`candidate_count` 与数组长度一致；国家分布 JP 29、KR 38、TH 5、AR/FR/IR/MX/RO/UA 各 1 | 志愿者可能使用家宽、校园、企业、移动或机房网络；不是全部家宽 |
 | Nym Exit Directory | 官方可用 Exit Gateway 的 ISP-classified 节点及公布主机 IP | 437 个出口网关；38 个 ISP/residential 分类节点；45 个唯一 IP（IPv4 38、IPv6 7） | Nym 的 residential 是 ASN/IP 网络分类，不证明节点实际在家庭，也不证明公布 IP 是隧道最终出口 |
 | Sentinel / SentNodes | SentNodes 第三方 Residential 标签筛选 + Sentinel 链上 `remote_addrs` | 2,129 个目录节点；36 个活跃健康非重复筛选节点；31 个唯一 IP（IPv4 24、IPv6 7） | `isResidential` 是第三方标签；`remote_addrs` 是运营者公布的连接地址，不是物理家宽证明或最终 NAT 出口验证 |
 | Mysterium | 按国家和网络类型统计公开服务提案数 | residential 22,361 proposals | 不是独立节点数，也不是 IP 数；不导出节点地址 |
