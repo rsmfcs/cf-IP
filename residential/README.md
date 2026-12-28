@@ -173,7 +173,7 @@ Nym 官方 Node Status API 的结构和实现已完成审查。当前采集器�
 ### Nym × OpenASN 实际交叉核验（2026-12-28）
 
 本次 GitHub Actions 实际请求 Nym 官方 Exit Directory：
-- 435 个可用 Exit Gateway；
+- 最近一次验收运行发现 434 个可用 Exit Gateway（前一轮为 435，目录会动态变化）；
 - 其中 38 个的 Nym ASN 类型标记为 `residential`；
 - 展开其公开主机地址并去重后得到 45 个 IP（IPv4 38、IPv6 7），全部通过公网地址校验；
 - OpenASN 成功匹配 45/45。
