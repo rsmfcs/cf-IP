@@ -14,6 +14,22 @@
 
 `network_type_hint` 只是基于 ASN 名称关键词的弱提示，可能为 `hosting_or_cloud_hint`、`mobile_or_wireless_hint`、`fixed_access_isp_hint` 或 `unknown`。它不是运营商官方业务分类，也不等于实际出口接入方式；`residential_status` 始终保持 `unverified`。查询失败会保留原始候选并标记 `asn_lookup_status=error`，不会让整批采集失败。
 
+## 独立 ASN 分类数据源（只做交叉核验，不产生出口 IP）
+
+### OpenASN
+
+项目：<https://github.com/openasn/openasn>，每日构建 IPv4/IPv6 网络分类数据，并提供 SQLite、CSV、MMDB 等离线格式。其数据说明区分 `residential_isp`、`mobile`、`hosting`、`vpn`、`relay` 和 `unknown`；`residential_isp` 的含义是“ISP 网络且没有发现基础设施信号”，并不代表某个 IP 是家庭用户，也无法识别住宅代理。项目还明确说明 VPN/Hosting 列表可能覆盖整个网段，不能据此证明具体 IP 正在运行 VPN 或作为出口。
+
+OpenASN 自有分类覆盖层为 CC0，但其完整发布包包含 RouteViews 等需要署名的上游数据，使用时必须保留对应 `ATTRIBUTION.md`。它适合作为比 ASN 名称关键词更系统的网络类型交叉核验来源；当前尚未接入本仓库，不能把它的分类直接等同住宅真实性。
+
+### NanoIP Open Residential Carrier ASN Dataset
+
+项目：<https://github.com/nanoip-org/residential-asn-dataset>，发布 1,390 个跨 33 个国家的运营商 ASN 清单，许可为 CC BY 4.0，使用需署名并标明修改。它是 ASN 名录，不是公网 IP 清单，也不直接提供可连接的出口节点。
+
+本次检查的国家覆盖数量：日本 7 个 ASN、韩国 7 个、香港 1 个；没有新加坡条目。更重要的是，`countries-summary.csv` 中日本、韩国、香港的 `bgp_verified_flagships` 均为 0。其验证脚本仅检查 BGP 起源 ASN 是否命中名单，不能证明 ASN 下的每个前缀都属于家庭用户。清单中还出现 Cogent 等全球骨干网络名称被归入国家运营商清单的情况，因此不能无条件将命中结果视为住宅 ISP 证据。
+
+**处理决定：** 两个项目都只作为后续 ASN 分类交叉核验的参考，不作为住宅出口 IP 来源；不据此新增任何 IP，不将命中 ASN 的节点自动升级为已验证家宽。优先评估 OpenASN 的可复现离线数据和来源许可，再决定是否加入候选评分。
+
 ## Mysterium 来源审计（仅统计，不导出 IP）
 
 另一个值得跟踪的公开来源是 Mysterium Discovery API：`https://discovery.mysterium.network/api/v4`。官方节点客户端源码确认其支持按 `ip_type` 查询 proposals 和 countries，并包含 `residential`、`hosting`、`business`、`cellular`、`dialup`、`college` 等分类。
@@ -90,6 +106,6 @@ Nym Node Status API：<https://nym.com/docs/apis/ns-api>，全量 gateway 目录
 | PSM residential exit | 底层仍是 VPN Gate | 否 | 仅参考筛选和实际出口验证流程 |
 | Mysterium Discovery | 否，仅国家/类型计数 | 是 | 已接入统计审计，不生成 IP 清单 |
 | Nym residential 节点 | 第三方清单/临时 JSON 接口 | 是 | 已定位 `/residential.json`，但原始响应和脚本未审查，不导入 |
-| Nym 全量 Node Status API | 是，公开节点主机信息 | 是 | 不等同住宅清单，不作为住宅来源 |
+| Nym 全量 Node Status API | 是，公开节点主机信息 | 是 | 不等同住宅清单，不作为住宅来源 |\n| OpenASN | 否，提供网络分类数据库 | 是 | 仅作为待评估的 IPv4/IPv6 分类交叉核验 |\n| NanoIP ASN Dataset | 否，仅 ASN 名录 | 是 | 仅作参考；JP/KR/HK 验证标记均为 0，不进入 IP 池 |
 
 **验收原则：** 一个来源必须能说明 IP 是什么角色（目录入口还是实际出口）、谁主动公开了它、国家/ASN 如何确定、是否有住宅分类证据、数据是否可重复更新。无法满足这些条件时，只登记为研究来源，不进入候选 IP 池。
