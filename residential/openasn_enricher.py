@@ -157,6 +157,7 @@ def enrich_inventory(inventory: dict[str, Any], db: sqlite3.Connection, build_id
         item["residential_status"] = "unverified"
         candidates.append(item)
     result["candidates"] = candidates
+    result["candidate_count"] = len(candidates)
     result["openasn_enrichment"] = {
         "source": SOURCE, "build_id": build_id, "scope": "tier_a",
         "lookup_count": len(candidates),
