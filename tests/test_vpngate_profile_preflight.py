@@ -51,3 +51,23 @@ def test_rejects_excluded_official_relay():
     record = _record(ip="219.100.37.10", profile=SAFE_PROFILE.replace("198.51.100.25", "219.100.37.10"))
     with pytest.raises(ValueError, match="excluded official"):
         extract_safe_profile([record], "219.100.37.10")
+
+
+from residential.vpngate_profile_preflight import select_country_candidate
+
+
+def test_selects_highest_scoring_candidate_for_country():
+    low = _record(ip="198.51.100.27")
+    low.update({"CountryShort": "JP", "Score": "10", "Speed": "100"})
+    high = _record(ip="198.51.100.28")
+    high.update({"CountryShort": "JP", "Score": "20", "Speed": "100"})
+    other = _record(ip="198.51.100.29")
+    other.update({"CountryShort": "KR", "Score": "99", "Speed": "100"})
+    assert select_country_candidate([low, high, other], "JP") == "198.51.100.28"
+
+
+def test_country_selection_rejects_no_candidate_and_bad_country():
+    with pytest.raises(ValueError, match="no eligible"):
+        select_country_candidate([], "JP")
+    with pytest.raises(ValueError, match="two-letter"):
+        select_country_candidate([], "Japan")
