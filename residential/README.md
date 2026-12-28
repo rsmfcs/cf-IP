@@ -102,7 +102,7 @@ Nym 官方 Node Status API 的结构和实现已完成审查。当前采集器�
 
 | 来源 | 是否直接提供 IP | 是否独立于 VPN Gate | 当前处理 |
 |---|---:|---:|---|
-| VPN Gate 官方志愿者目录 | 是，目录中继 IP | 是（基准来源） | 已接入；81 个候选，OpenASN 已交叉分类，仍未验证物理线路 |
+| VPN Gate 官方志愿者目录 | 是，目录中继 IP | 是（基准来源） | 已接入；83 个候选，OpenASN 已交叉分类，仍未验证物理线路 |
 | Nym 官方 dVPN Exit Directory | 是，节点公布的主机 IP | 是 | 已接入；当前快照 45 个 IP，OpenASN 仅 12 个分类相互印证，31 个冲突；不等同真实家宽 |
 | PSM residential exit | 底层仍是 VPN Gate | 否 | 仅参考筛选和实际出口验证流程 |
 | Mysterium Discovery | 否，仅国家/类型计数 | 是 | 已接入统计审计，不生成 IP 清单 |
@@ -194,3 +194,33 @@ OpenASN 对这 45 个地址的网络分类为：
 - 韩国 KR、香港 HK、新加坡 SG：本次官方 Exit Directory 没有符合 Nym residential 标签的节点。
 
 **结论：** Nym 的 `location.asn.kind=residential` 不能单独作为家宽证据。本次 45 个地址中，31 个与 OpenASN 的 hosting 分类冲突。当前采集器保留完整原始候选，但会写入 `classification_crosscheck`，把 `corroborated/conflict/inconclusive/not_checked` 明确区分；不把冲突地址自动混入已验证家宽池。即使两边都判为 ISP/residential，也只能说明网络分类一致，不能证明节点设备实际放在家庭。
+
+
+### BelNet 公共 Exit Node Directory（新发现，暂不接入）
+
+官方入口：<https://belnet.beldex.io/>；节点目录：<https://belnet.beldex.io/belnet-exit-node-list>
+
+该目录公开了 Beldex Foundation 与社区贡献者运行的活跃 Exit Node、国家、标称带宽和节点类型。当前页面列出的节点类型均为 `Dedicated`，并非家庭宽带目录；列表使用 `.bdx` 名称，不直接提供可核验的公网主机 IP，也没有公开说明节点物理接入线路。
+
+页面确实覆盖日本、美国、新加坡等目标地区，因此可作为“独立社区 Exit Node 网络”的后续研究对象，但不满足本项目当前的“公开可核验家宽 IP”准入标准。即使解析 `.bdx` 名称得到地址，也只能证明该名称解析到一个节点地址，不能证明其住宅属性或实际隧道出口。
+
+**处理决定：** 记录为独立 dVPN 目录线索，不解析/导入其节点地址，不作为家宽来源；只有在官方提供可复核的 IP/出口字段、线路类型证据及稳定更新接口后，才重新评估。
+
+### 本轮候选数据的地区分布（2026-12-28）
+
+Nym 最新成功快照为 434 个可用 Exit Gateway，其中 38 个被 Nym 标记为 ISP/residential，去重后 45 个公开主机 IP。OpenASN 对其分类结果如下：
+
+| 国家/地区 | IP 数 | IPv4 | IPv6 | OpenASN 分类 |
+|---|---:|---:|---:|---|
+| 比利时 BE | 29 | 29 | 0 | hosting 29 |
+| 瑞士 CH | 8 | 4 | 4 | residential_isp 8 |
+| 德国 DE | 1 | 1 | 0 | residential_isp 1 |
+| 日本 JP | 1 | 1 | 0 | residential_isp 1 |
+| 柬埔寨 KH | 2 | 1 | 1 | hosting 2 |
+| 俄罗斯 RU | 2 | 1 | 1 | residential_isp 2 |
+| 美国 US | 2 | 1 | 1 | unknown 2 |
+
+本次 Nym 快照没有韩国、香港、新加坡候选。日本仅 1 个 IPv4，没有 IPv6；不能因为 Nym 节点名称带有 JP 就将其算作日本节点，必须以 API 的国家字段为准。
+
+**重要运行安全提示：** Nym 官方说明 Exit Gateway 地址可从主网 API 枚举，聚合公开地址也可能方便第三方建立出口封锁列表。仓库只将其作为研究候选并明确标注来源与未验证状态；不得把它宣传成稳定、匿名或长期不被识别的住宅出口池。当前采集器不连接节点、不转发用户流量。
+
