@@ -278,6 +278,79 @@ Mysterium 的节点运营者主动分享 IP，网络面向全球消费者提供�
 
 **下一步验证路径：** 只跟踪公开维护者公告和公开发布的目录/API。如果项目方重新开放数据，应先确认数据许可、节点在线时间、节点角色、border-router/出口网关归属，再请求明确授权的出口验证。不得从 mesh 节点 IP 推测家庭公网出口。
 
+### 2026-12-28 新一轮社区网络目录核查：Freifunk、Guifi Commons、FunkFeuer / Ninux
+
+本轮重点核对的是“公开目录究竟暴露什么数据”，而不是仅凭社区网络规模推断可用家宽出口。
+
+#### Freifunk：有持续维护的社区 API 和节点状态格式，但不是公网出口清单
+
+来源：
+- [Freifunk 官方社区网络说明](https://freifunk.net/)
+- [社区目录仓库](https://github.com/freifunk/directory.api.freifunk.net)
+- [Meshviewer 节点地图项目](https://github.com/freifunk/meshviewer)
+- [HopGlass Server 数据接口](https://github.com/hopglass/hopglass-server)
+- [Karlsruhe 社区公开 API 示例](https://api.karlsruhe.freifunk.net/)
+
+核查结果：
+- Freifunk 的社区目录由各地方社区自行提供 API 文件，中央目录主要登记社区名称和其元数据 URL；官方仓库明确说明它不是 Freifunk 单节点数据库。
+- 部分社区另行公开 Meshviewer/HopGlass 的 `nodes.json`、`graph.json`、`meshviewer.json`，可以看到 mesh 节点、邻居拓扑和部分运行统计。HopGlass 还支持按节点统计 uptime、clients、traffic、load 等。
+- 这些节点数据描述的是社区无线网络设备及其 mesh 地址/拓扑，不等于家庭公网出口 IP。一个节点可能只是 AP、中继或客户端接入点，互联网流量可能经社区 VPN gateway 汇聚。
+- Freifunk 官方明确说明参与者把自己的 WLAN 路由器用于转发其他人的数据；但各地方社区架构、网关和政策不同，不能将整个 Freifunk 目录统一标记为独立家庭出口。
+- 一些社区 API 明确提醒爬取者提供联系信息；节点数据可能包含个人联系信息，不能无差别批量抓取或保存。
+
+**处理决定：** Freifunk 是新的高价值社区网络发现目录，可用于寻找愿意合作的地方组织和理解节点/网关角色；不把社区目录、Meshviewer 节点数或 mesh IP 导入住宅候选池。未来若某个社区明确允许研究使用，应只申请其出口网关清单或由家庭节点所有者主动回报的出口验证结果，并遵守该社区 API 的爬取要求。
+
+#### Guifi.net / Network Commons：基础设施登记和治理平台，不是家庭出口 IP 数据源
+
+来源：
+- [Commons 平台说明](https://commons.guifi.net/)
+- [Commons 数据库模型](https://commons.guifi.net/database)
+- [Network Commons 用户指南](https://network.guifi.net/)
+
+核查结果：
+- Guifi.net 是开放社区网络基础设施模式；新 Network Commons 平台面向社区、组织、服务提供商和参与者，管理网络基础设施、位置、设备、连接、参与关系和治理。
+- 2026 年公布的数据模型以 Open Fibre Data Standard 为基础，并借鉴 Guifi 历史 CNML 的节点、设备、接口、无线链路和节点状态概念。
+- 这类数据适合描述网络拓扑、资产和服务关系，但平台介绍没有提供可匿名批量下载、可供第三方使用的家庭公网出口 IP 目录。
+- 节点/链路登记也不能证明其公网出口是家庭 ISP；社区可能由多个家庭、组织、运营商和共享骨干共同组成。
+
+**处理决定：** 将 Guifi/Network Commons 列为“社区基础设施登记/合作联系人”而非 IP 来源。可关注未来是否公开授权导出网关角色与运营者自愿提交的出口证明；不解析或猜测登记设备的公网 IP。
+
+#### FunkFeuer Wien：公开地图匿名化，完整节点数据需要成员授权
+
+来源：
+- [FunkFeuer 社区目录条目](https://api-viewer.freifunk.net/wien.html)
+- [FunkFeuer 节点监控说明](https://wiki.funkfeuer.at/wiki/Services/Organisation/Node_Monitoring)
+- [FunkFeuer BaseMap/API 说明](https://wiki.funkfeuer.at/wiki/Services/Organisation/BaseMap)
+
+核查结果：
+- 社区公开目录条目登记了维也纳 FunkFeuer 网络、网络前缀、地图和拓扑协议等信息，但条目的社区元数据更新时间与目录聚合更新时间不同；不能仅凭目录页面近期被重新抓取，就认为节点数据近期活跃。
+- FunkFeuer 的节点监控系统有 last-seen、SmokePing、拓扑和路由统计，证明其内部确有持续监控能力。
+- BaseMap 文档明确说明：未登录访问只能看到匿名化节点和模糊化位置；完整节点名、运营者联系方式和 IP 地址需要有效 Redeemer 账号。部分精确地图数据还限制从 FunkFeuer 网络内访问。
+- 因此不应尝试绕过登录、访问控制或从路由拓扑推断家庭公网地址。公开可见的 mesh 节点地址也不能自动视为互联网出口。
+
+**处理决定：** 作为“有节点监控、但敏感节点数据受访问控制”的社区案例。只使用公开匿名资料；若需要出口数据，应通过社区正式联系并取得明确授权。
+
+#### Ninux / AWMN / AlterMundi / Coolab：社区网络名单可作为进一步联系入口，当前未核实独立出口目录
+
+来源：
+- [LibreMesh 支持组织与社区网络列表](https://libremesh.org/)
+- [社区网络项目索引](https://buildyourowninter.net/networks.html)
+
+本轮确认这些组织/项目属于真实社区无线网络或 LibreMesh 生态，包括意大利 Ninux、希腊 AWMN、阿根廷 AlterMundi、巴西 Coolab 等。但目前检索到的资料主要是项目/社区入口和网络架构介绍，尚不足以证明它们公开发布可授权使用的逐户公网出口 IP、家庭节点在线目录或稳定的出口验证接口。
+
+**处理决定：** 将它们列入“待逐个联系/核查的社区组织名单”，不计入可用 IP 来源数量；不从地图或自治系统前缀推导家庭用户 IP。
+
+#### 本轮来源结论
+
+| 网络/目录 | 新增发现价值 | 可否作为住宅 IP 来源 |
+|---|---|---|
+| Freifunk 社区目录 + Meshviewer | 社区发现、mesh 节点状态和拓扑 | 否；节点地址不是出口证明 |
+| Guifi Network Commons | 基础设施、参与者、链路和治理数据模型 | 否；未发现公开授权出口目录 |
+| FunkFeuer | 有节点监控，但完整 IP/身份数据受登录和网络访问限制 | 否；不绕过访问控制 |
+| Ninux / AWMN / AlterMundi / Coolab | 新的社区合作联系入口 | 尚未核实，不计入来源 |
+
+**本轮没有增加第四个可采集 IP 源。** 这不是研究没有进展，而是确认了几个看似拥有大量节点的社区目录，实际发布的是 mesh 节点或基础设施元数据，不是可合法复用的家庭公网出口。下一步应把精力放在维护者许可、志愿者自愿出口自检和明确网关角色上，而不是扩大未经核验的 IP 清单。
+
 ## 关键判定原则
 
 - 公共目录中的 relay 地址、Hub 地址、节点登记地址和隧道最终出口地址是不同概念。
