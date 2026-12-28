@@ -1,6 +1,6 @@
 # 全球志愿者出口候选采集（实验模块）
 
-本目录与 `cf-IP` 的 Cloudflare IP 扫描、筛选和订阅完全隔离。当前已接入 VPN Gate 公共志愿者目录和 Nym 官方 dVPN Exit Directory 的只读元数据采集，并使用 OpenASN 做 IPv4/IPv6 网络分类交叉核验；不建立 VPN 隧道、不保存连接凭据，也不把 ISP 分类节点直接认定为家庭宽带。
+本目录与 `cf-IP` 的 Cloudflare IP 扫描、筛选和订阅完全隔离。当前已接入 VPN Gate、Nym 官方 dVPN Exit Directory，以及 SentNodes Residential 标签筛选 + Sentinel 链上公开连接地址的只读候选采集，并使用 OpenASN 做 IPv4/IPv6 网络分类交叉核验；不建立 VPN 隧道、不保存连接凭据，也不把网络分类标签直接认定为家庭宽带。
 
 ## 数据源
 
