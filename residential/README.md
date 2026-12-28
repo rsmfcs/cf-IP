@@ -107,6 +107,7 @@ Nym 官方 Node Status API 的结构和实现已完成审查。当前采集器�
 | PSM residential exit | 底层仍是 VPN Gate | 否 | 仅参考筛选和实际出口验证流程 |
 | Mysterium Discovery | 否，仅国家/类型计数 | 是 | 已接入统计审计，不生成 IP 清单 |
 | Nym 第三方 residential.json / Gist | 第三方清单线索 | 是 | 不作为依赖；未执行远程脚本 |
+| OpenRung 社区 Relay Broker | 是，公开客户端目录中的 relay endpoint；部分家用节点经 Hub 时真实出口不公开 | 是 | 高相关研究线索；暂不批量归档，缺少家宽类型标记且目录有限额 |
 | OpenASN | 否，提供网络分类数据库 | 是 | 已接入 IPv4/IPv6 分类交叉核验，不作为 IP 来源 |
 | NanoIP ASN Dataset | 否，仅 ASN 名录 | 是 | 仅作参考；不进入 IP 池 |
 
