@@ -6,10 +6,10 @@
 
 | 来源 | 当前采集内容 | 最新快照（2026-12-28 UTC） | 证据边界 |
 |---|---|---:|---|
-| VPN Gate | 官方志愿者 VPN 中继目录 IP 与公开性能元数据 | 文件数组 82 条；旧 `candidate_count` 字段为 81，计数修复已提交，等待下次采集重算 | 志愿者可能使用家宽、校园、企业、移动或机房网络；不是全部家宽 |
+| VPN Gate | 官方志愿者 VPN 中继目录 IP 与公开性能元数据 | 82 个候选（IPv4/IPv6 混合），`candidate_count` 与数组长度一致 | 志愿者可能使用家宽、校园、企业、移动或机房网络；不是全部家宽 |
 | Nym Exit Directory | 官方可用 Exit Gateway 的 ISP-classified 节点及公布主机 IP | 438 个出口网关；38 个 ISP/residential 分类节点；45 个唯一 IP（IPv4 38、IPv6 7） | Nym 的 residential 是 ASN/IP 网络分类，不证明节点实际在家庭，也不证明公布 IP 是隧道最终出口 |
 | Sentinel / SentNodes | SentNodes 第三方 Residential 标签筛选 + Sentinel 链上 `remote_addrs` | 2,129 个目录节点；36 个活跃健康非重复筛选节点；31 个唯一 IP（IPv4 24、IPv6 7） | `isResidential` 是第三方标签；`remote_addrs` 是运营者公布的连接地址，不是物理家宽证明或最终 NAT 出口验证 |
-| Mysterium | 按国家和网络类型统计公开服务提案数 | residential 22,425 proposals | 不是独立节点数，也不是 IP 数；不导出节点地址 |
+| Mysterium | 按国家和网络类型统计公开服务提案数 | residential 22,343 proposals | 不是独立节点数，也不是 IP 数；不导出节点地址 |
 
 ### OpenASN 交叉核验
 
@@ -23,7 +23,7 @@ OpenASN 只提供 IPv4/IPv6 网络分类，不产生 IP。最新快照结果：
 
 ### 地区覆盖提示
 
-Mysterium 当前 residential proposal 计数中，US 14,023、KR 305、SG 252、JP 109、HK 94。它们只是服务提案计数，不是 IP 资源。Sentinel 当前 31 个候选仅有 JP 1 个，未发现 HK、KR、SG。Nym 当前快照也没有 HK、KR、SG 候选，日本仅 1 个。**香港、韩国、新加坡的真实家宽来源仍未解决。**
+Mysterium 当前 residential proposal 计数中，US 13,960、KR 304、SG 253、JP 108、HK 94。它们只是服务提案计数，不是 IP 资源。Sentinel 当前 31 个候选仅有 JP 1 个，未发现 HK、KR、SG。Nym 当前快照也没有 HK、KR、SG 候选，日本仅 1 个。**香港、韩国、新加坡的真实家宽来源仍未解决。**
 
 ## 采集流程
 
@@ -32,11 +32,14 @@ Mysterium 当前 residential proposal 计数中，US 14,023、KR 305、SG 252、
 - 每日 UTC 04:23（北京时间 12:23）运行，也支持手动触发。
 - 并发组为 `residential-candidate-collection`，`cancel-in-progress: false`，不因后续运行取消正在执行的采集。
 - 顺序：VPN Gate → Team Cymru ASN enrichment → OpenASN → Nym → Nym OpenASN → Sentinel → Sentinel OpenASN → Mysterium 国家统计 → 提交数据。
-- 数据变更才提交；提交前 fetch/rebase，最多重试 push 3 次。
+- 提交前校验三个 IP 清单的 `candidate_count`、数组长度及 ASN/OpenASN lookup_count 必须一致。
+- 数据变更才提交；提交前 fetch/rebase，最多重试 push 3 次。rebase 后从本次运行的原始快照整体恢复 `residential/data/`，避免 Git 文本合并把两轮 JSON 数组拼接、却保留另一轮计数元数据。
 - 代码路径变更触发工作流；`residential/data/**` 数据提交不会再次触发采集，避免重复运行。
 - 任一来源失败应保留其上次成功快照；来源不可用不应导致其他独立来源的数据被错误清空。
 
 ## 各来源说明
+
+最新一次完整采集（2026-12-28 09:51 UTC）成功，三个 IP 清单均通过数量一致性校验：VPN Gate 82、Nym 45、Sentinel 31。
 
 ### VPN Gate
 
