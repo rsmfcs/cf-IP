@@ -8,7 +8,13 @@
 - 上游性质：全球志愿者运营的公共 VPN 中继。志愿者网络可能是家庭宽带，也可能是校园、企业、移动网络或数据中心。
 - 当前明确排除规则：主机名以 `public-vpn-` 开头，以及 IPv4 `219.100.37.0/24`。这只是已知官方节点排除规则，不构成完整的住宅真实性识别。
 
-## ASN 归属补充\n\n采集完成后，工作流会使用 Team Cymru 的 BGP 起源映射补充 ASN、公告前缀、注册机构和 ASN 名称。查询通过 Google Public DNS 的 HTTPS JSON 接口完成，不需要 API Token。参考：<https://www.team-cymru.com/ip-asn-mapping>、<https://dns.google/>。\n\n`network_type_hint` 只是基于 ASN 名称关键词的弱提示，可能为 `hosting_or_cloud_hint`、`mobile_or_wireless_hint`、`fixed_access_isp_hint` 或 `unknown`。它不是运营商官方业务分类，也不等于实际出口接入方式；`residential_status` 始终保持 `unverified`。查询失败会保留原始候选并标记 `asn_lookup_status=error`，不会让整批采集失败。\n\n## Mysterium 来源审计（仅统计，不导出 IP）
+## ASN 归属补充
+
+采集完成后，工作流会使用 Team Cymru 的 BGP 起源映射补充 ASN、公告前缀、注册机构和 ASN 名称。查询通过 Google Public DNS 的 HTTPS JSON 接口完成，不需要 API Token。参考：<https://www.team-cymru.com/ip-asn-mapping>、<https://dns.google/>.
+
+`network_type_hint` 只是基于 ASN 名称关键词的弱提示，可能为 `hosting_or_cloud_hint`、`mobile_or_wireless_hint`、`fixed_access_isp_hint` 或 `unknown`。它不是运营商官方业务分类，也不等于实际出口接入方式；`residential_status` 始终保持 `unverified`。查询失败会保留原始候选并标记 `asn_lookup_status=error`，不会让整批采集失败。
+
+## Mysterium 来源审计（仅统计，不导出 IP）
 
 另一个值得跟踪的公开来源是 Mysterium Discovery API：`https://discovery.mysterium.network/api/v4`。官方节点客户端源码确认其支持按 `ip_type` 查询 proposals 和 countries，并包含 `residential`、`hosting`、`business`、`cellular`、`dialup`、`college` 等分类。
 
