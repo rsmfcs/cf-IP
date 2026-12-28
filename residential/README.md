@@ -94,6 +94,8 @@ Discovery API：<https://discovery.mysterium.network/api/v4>
 
 **验证边界：** 这只能证明指定时刻该 VPN Gate 中继可连接并呈现某个实际出口；IPinfo 的 ASN/组织名称只能作为网络类型线索。它不能证明节点设备位于住宅，也不能证明长期稳定、获得运营者对持续测速的许可，结果不会进入 CF-IP 主订阅。
 
+**首次实拨结果（2026-12-28 10:20 UTC）：** 日本候选 `59.135.146.174:1598` 成功建立 `tun0`；ipify 与 ipinfo 均返回出口 `59.135.146.174`，IPinfo 标记为 JP / Ehime / Niihama / AS2516 KDDI，反向主机名为 `zv146174.ppp.dion.ne.jp`。两个探测目标均经 `tun0`，运行器默认路由未改变。该结果证明单节点隧道和真实出口核验链路可用；`ppp.dion.ne.jp` 是住宅 ISP 线索，但仍不等于物理家庭线路证明。运行记录：[Actions #52274540248](https://github.com/rsmfcs/cf-IP/actions/runs/52274540248)。
+
 ## 外部项目调查
 
 已核查 OpenRung、VPN Gate 派生项目、HY2 SCALE、OrbMesh/Hylon 和 Globalping。它们目前没有提供可直接接入的独立、公开、可授权全球家宽 IP 清单：有的与 VPN Gate 共用上游，有的是自托管 Mesh，有的只提供验证探针或尚未启用 VPN 转发。详细核查、技术边界和后续准入条件见 [来源调查补充](SOURCE-RESEARCH.md)。
