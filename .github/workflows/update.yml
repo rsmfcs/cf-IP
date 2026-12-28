@@ -72,7 +72,7 @@ jobs:
           set -euo pipefail
 
           # Active-run protection always takes precedence, including force=true.
-          ACTIVE_OTHER="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/update.yml/runs?per_page=30" --jq '[.workflow_runs[] | select((.status == "queued" or .status == "in_progress" or .status == "waiting" or .status == "requested") and (.id != (env.GITHUB_RUN_ID | tonumber)))] | length')"
+          ACTIVE_OTHER="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/update.yml/runs?per_page=30" --jq '[.workflow_runs[] | select((.status == "queued" or .status == "pending" or .status == "in_progress" or .status == "waiting" or .status == "requested") and (.id != (env.GITHUB_RUN_ID | tonumber)))] | length')"
           if (( ACTIVE_OTHER > 0 )); then
             echo "should_scan=false" >> "$GITHUB_OUTPUT"
             echo "Another formal scan is already queued or running; the formal-scan job will be skipped."
