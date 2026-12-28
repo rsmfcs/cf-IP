@@ -273,3 +273,29 @@ Proposal 的公开字段包括：
 - Mysterium 官方 FAQ 的公开 provider proposal 查询示例：<https://docs.mysterium.network/faq>
 - Mysterium API 的 proposal 数量与国家统计接口：<https://discovery.mysterium.network/api/v4/countries?ip_type=residential>
 
+
+
+### OpenRung 社区志愿者 Relay（高相关线索，暂不采集 IP）
+
+官方项目：<https://openrung.org/>；源码：<https://github.com/openrung/openrung>；Broker API 文档：<https://github.com/openrung/openrung/blob/main/docs/api.md>
+
+OpenRung 是非营利基金会运营、社区志愿者参与的开放网络中继。官方明确说明志愿者可以在 VPS 或家用设备运行 Relay，且提供桌面志愿者应用，支持家用 NAT 场景。这比单纯的 dVPN 商业节点目录更接近本项目希望研究的“主动参与的家庭网络出口”。
+
+其公开 Broker API：
+- `GET https://broker.openrung.org/api/v1/relays?limit=...`
+- 返回签名的 Relay directory，包含 `id`、`public_host`、`public_port`、国家/城市、`node_class`、`exit_mode`、在线与有效期等字段。
+- 公共目录按客户端质量指标排序并截断，`limit` 最大 400；不是完整、无截断的运营库存。
+- 目录快照带 Ed25519 签名和 `not_after`，正常有效窗口约 30 分钟。
+
+**关键限制：**
+1. `node_class=volunteer` 只表示社区运营者身份，不代表家宽；官方志愿者快速部署文档也明确支持 VPS。
+2. 对直连 Relay，`public_host` 是其公开连接地址，通常也是该 Relay 的出口地址，但不能据此判断是家庭宽带还是机房。
+3. 对通过 Relay Hub 的 CGNAT 志愿者，公开目录里的 `public_host` 指向 Hub；真实志愿者出口 `exit_host` 只用于 Broker 内部地理定位，不通过公开端点披露。因此，公开目录无法还原这类家庭节点的实际公网出口 IP。
+4. 公开列表是为客户端连接而设计的、签名且有限额的候选列表，不是授权第三方长期镜像全部志愿者地址的完整数据集。批量归档家庭志愿者出口可能增加节点被封锁和运营者受到骚扰的风险。
+
+**处理决定：** 将 OpenRung 作为目前发现的最接近“家用设备主动共享出口”的独立社区网络进行方法研究；暂不调用公开目录批量收集或保存 IP，不纳入 Residential 候选池。未来若项目方提供明确许可的研究数据集或合作接口，并能区分 direct/home 与 VPS/Hub 出口，再评估有限、低频的合规接入。
+
+参考：
+- 官方项目说明与志愿者家用 NAT 方案：<https://openrung.org/>
+- Relay directory 与签名/截断规则：<https://github.com/openrung/openrung/blob/main/docs/api.md>
+- Broker API 中 direct 与 tunnel relay 的地址差异：<https://github.com/openrung/openrung/blob/main/docs/api.md>
