@@ -80,7 +80,7 @@ def _safe_openvpn_log_tail(path: Path, limit: int = 30) -> str:
     lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
     blocked = ("password", "username", "auth-user-pass", "-----begin", "private key")
     safe = [line for line in lines if not any(token in line.lower() for token in blocked)]
-    return "\\n".join(safe[-limit:]) or "(no non-sensitive OpenVPN diagnostics)"
+    return chr(10).join(safe[-limit:]) or "(no non-sensitive OpenVPN diagnostics)"
 
 
 def _run(command: list[str], timeout: int = 15) -> str:
