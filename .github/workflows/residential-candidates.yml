@@ -10,6 +10,7 @@ on:
       - "residential/mysterium_audit.py"
       - "residential/openasn_enricher.py"
       - "residential/nym_collector.py"
+      - "residential/sentinel_collector.py"
       - ".github/workflows/residential-candidates.yml"
   workflow_dispatch:
   schedule:
@@ -44,6 +45,13 @@ jobs:
           python -m residential.openasn_enricher
           --input residential/data/nym-exit-candidates.json
           --output residential/data/nym-exit-candidates.json
+      - name: Collect SentNodes-filtered Sentinel residential endpoint candidates (best effort)
+        run: python -m residential.sentinel_collector
+      - name: Cross-check Sentinel candidate networks with OpenASN
+        run: >-
+          python -m residential.openasn_enricher
+          --input residential/data/sentinel-residential-candidates.json
+          --output residential/data/sentinel-residential-candidates.json
       - name: Audit Mysterium residential availability by country
         run: python -m residential.mysterium_audit
       - name: Commit candidate inventory when changed
