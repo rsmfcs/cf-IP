@@ -300,3 +300,20 @@ OpenRung 是非营利基金会运营、社区志愿者参与的开放网络中�
 - 官方项目说明与志愿者家用 NAT 方案：<https://openrung.org/>
 - Relay directory 与签名/截断规则：<https://github.com/openrung/openrung/blob/main/docs/api.md>
 - Broker API 中 direct 与 tunnel relay 的地址差异：<https://github.com/openrung/openrung/blob/main/docs/api.md>
+### 真正家庭线路与 ISP 分类的区别（2026-12-28 补充）
+
+Nym 官方进一步区分了 **Home-hosted node** 和 **ISP-classified residential gateway**：
+
+- Home-hosted node 是节点实际运行在家庭宽带线路上。Nym 官方称这种方式能提供更强的 ISP/住宅归属证据，但通常要求 ISP 提供静态公网地址、允许运行服务并开放所需端口；共享光纤上行和家庭出口运行节点的法律风险也会影响可行性。官方目前仅记录了瑞士 Init7 Fiber7 的可行案例，并明确认为这种方式难以规模化。
+- ISP-classified residential gateway 只是 IP 注册机构/ASN 被情报库识别为 ISP。它可能是家宽，也可能是机房服务器使用 ISP 注册地址，不能证明设备实际在家庭。
+
+因此，Nym 当前公开 gateway directory 的 38 条 ISP-classified gateway 记录、45 个唯一公网地址，仍然只是网络归属候选。最近快照中 OpenASN 交叉核验结果为：31 个 hosting 冲突、12 个 residential_isp 相互印证、2 个 unknown/无法判断。相互印证也只是网络层证据，不是家庭设备或真实隧道出口证明。
+
+Nym 官方还提出与小型固定宽带 ISP 合作、由 ISP 保留其地址块注册和公告关系，作为更可扩展的 ISP 归属路线。这是潜在合作/招募渠道，不是公开家庭 IP 清单；在没有运营者明确授权和实际出口验证前，不应导入其 ASN 下的所有地址。
+
+**对本项目的影响：** 不把 Nym 的 `residential` 字段改成“已验证家宽”；不将 OpenASN `residential_isp` 自动升级为家庭线路；不通过扫描 ISP 前缀来猜测家用设备。后续优先寻找由家庭用户主动加入、明确同意公开出口信息、并能持续验证真实出口的志愿者计划。若只能证明 ISP 网络归属，则保留为低置信度研究候选。
+
+参考：
+- Nym Home-hosted Nodes：<https://nym.com/docs/operators/residential-ip/home>
+- Nym Residential IP classification：<https://nym.com/docs/operators/residential-ip>
+- Nym ISP partnership route：<https://nym.com/docs/operators/residential-ip/isp>
