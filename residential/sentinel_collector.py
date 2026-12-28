@@ -171,6 +171,8 @@ def collect_inventory(
                         "asn": source_node.get("asn"),
                         "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
                         "sentnodes_residential_flag": True,
+                        "network_type_hint": "sentnodes_residential_label",
+                        "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
                         "sentnodes_active": True,
                         "sentnodes_healthy": True,
                         "sentnodes_duplicate": False,
