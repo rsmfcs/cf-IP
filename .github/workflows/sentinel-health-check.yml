@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Query independent Sentinel health records
+      - name: Query documented SentNodes single-node API
         run: python -m residential.sentinel_health_probe
       - name: Upload health verification report
         if: always()

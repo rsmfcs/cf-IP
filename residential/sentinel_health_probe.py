@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -11,15 +10,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-API = "https://api.health.sentinel.co/v1/records/"
+API = "https://api.sentnodes.com/v2/node/"
 INPUT = Path("residential/data/isp-candidate-shortlist.json")
 OUTPUT = Path("residential/data/sentinel-health-checks.json")
-USER_AGENT = "cf-IP-residential-research/0.3"
+USER_AGENT = "cf-IP-residential-research/0.4"
 MAX_WORKERS = 4
 MAX_RESPONSE_BYTES = 256 * 1024
 
 
-def _fetch_record(node_address: str, timeout: int = 20) -> dict[str, Any]:
+def _fetch_record(node_address: str, timeout: int = 25) -> dict[str, Any]:
     if not node_address.startswith("sentnode1") or len(node_address) > 128:
         raise ValueError("invalid Sentinel node address")
     url = API + urllib.parse.quote(node_address, safe="")
@@ -29,12 +28,12 @@ def _fetch_record(node_address: str, timeout: int = 20) -> dict[str, Any]:
             raw = response.read(MAX_RESPONSE_BYTES + 1)
     except urllib.error.HTTPError as exc:
         detail = exc.read(2048).decode("utf-8", "replace")
-        raise RuntimeError(f"Sentinel health API HTTP {exc.code}: {detail[:300]}") from exc
+        raise RuntimeError(f"SentNodes API HTTP {exc.code}: {detail[:300]}") from exc
     if len(raw) > MAX_RESPONSE_BYTES:
-        raise ValueError("Sentinel health API response exceeded size limit")
+        raise ValueError("SentNodes API response exceeded size limit")
     payload = json.loads(raw.decode("utf-8"))
     if not isinstance(payload, dict):
-        raise ValueError("Sentinel health API returned non-object JSON")
+        raise ValueError("SentNodes API returned non-object JSON")
     return payload
 
 
@@ -51,39 +50,43 @@ def _parse_timestamp(value: Any) -> str | None:
 
 
 def normalize_health(node_address: str, payload: dict[str, Any], checked_at: datetime | None = None) -> dict[str, Any]:
-    result = payload.get("result") if isinstance(payload.get("result"), dict) else {}
-    timestamps = {
-        key: _parse_timestamp(result.get(key))
-        for key in ("info_fetch_timestamp", "config_exchange_timestamp", "location_fetch_timestamp")
-    }
-    timestamps_valid = all(timestamps.values())
-    status = result.get("status")
-    ok = result.get("ok") is True
+    data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
     success = payload.get("success") is True
-    if success and ok and status == 1 and timestamps_valid:
-        state = "healthy"
-    elif not success:
-        state = "api_error"
-    elif status != 1 or not ok:
-        state = "unhealthy"
-    else:
-        state = "incomplete"
+    active = data.get("isActive") is True
+    healthy = data.get("isHealthy") is True
+    duplicate = data.get("isDuplicate") is True
+    fetched_at = _parse_timestamp(data.get("fetchedAt"))
     now = checked_at or datetime.now(timezone.utc)
-    ages = {}
-    for key, value in timestamps.items():
-        if value:
-            parsed = datetime.fromisoformat(value)
-            ages[key] = round((now - parsed).total_seconds(), 1)
-        else:
-            ages[key] = None
+    fetched_age = round((now - datetime.fromisoformat(fetched_at)).total_seconds(), 1) if fetched_at else None
+    if not success or not data:
+        state = "api_error"
+    elif duplicate:
+        state = "duplicate"
+    elif not active:
+        state = "inactive"
+    elif not healthy:
+        state = "active_unhealthy"
+    else:
+        state = "active_healthy"
+    connection = data.get("connection") if isinstance(data.get("connection"), dict) else {}
+    health_check = data.get("healthCheck") if isinstance(data.get("healthCheck"), list) else []
     return {
         "node_address": node_address,
         "health_state": state,
         "api_success": success,
-        "ok": ok,
-        "status": status,
-        "timestamps_utc": timestamps,
-        "timestamp_age_seconds": ages,
+        "is_active": active,
+        "is_healthy": healthy,
+        "is_residential": data.get("isResidential") is True,
+        "is_duplicate": duplicate,
+        "is_whitelisted": data.get("isWhitelisted"),
+        "service_connection": {"proxy": connection.get("proxy"), "transport": connection.get("transport"), "security": connection.get("security")},
+        "node_api_address": data.get("api"),
+        "error_message": data.get("errorMessage"),
+        "fetched_at_utc": fetched_at,
+        "fetched_age_seconds": fetched_age,
+        "sessions": data.get("sessions"),
+        "peers": data.get("peers"),
+        "health_check_records": health_check,
         "checked_at_utc": now.isoformat(),
         "tunnel_handshake_verified": False,
         "actual_exit_ip_verified": False,
@@ -98,38 +101,37 @@ def run_checks(shortlist: dict[str, Any], fetcher=_fetch_record) -> dict[str, An
         for address in item.get("sentinel_node_addresses", []):
             if isinstance(address, str) and address.startswith("sentnode1"):
                 nodes.setdefault(address, []).append(item.get("ip", ""))
-    rows = []
-    errors = []
+    rows, errors = [], []
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
         futures = {pool.submit(fetcher, address): address for address in nodes}
         for future in as_completed(futures):
             address = futures[future]
             try:
-                payload = future.result()
-                row = normalize_health(address, payload)
+                row = normalize_health(address, future.result())
                 row["candidate_ips"] = sorted(set(nodes[address]))
                 rows.append(row)
             except Exception as exc:
                 errors.append({"node_address": address, "candidate_ips": sorted(set(nodes[address])), "error": str(exc)[:400]})
     rows.sort(key=lambda row: row["node_address"])
     return {
-        "schema_version": 1,
-        "source": "Sentinel public Health Check API",
+        "schema_version": 2,
+        "source": "SentNodes documented public single-node API",
         "fetched_at_utc": datetime.now(timezone.utc).isoformat(),
         "candidate_ip_count": len(candidates),
         "unique_node_count": len(nodes),
         "checked_node_count": len(rows),
-        "healthy_node_count": sum(row["health_state"] == "healthy" for row in rows),
-        "unhealthy_node_count": sum(row["health_state"] == "unhealthy" for row in rows),
+        "active_healthy_node_count": sum(row["health_state"] == "active_healthy" for row in rows),
+        "active_unhealthy_node_count": sum(row["health_state"] == "active_unhealthy" for row in rows),
+        "inactive_node_count": sum(row["health_state"] == "inactive" for row in rows),
         "api_error_count": len(errors) + sum(row["health_state"] == "api_error" for row in rows),
         "results": rows,
         "errors": errors,
-        "warning": "This endpoint independently checks Sentinel node health metadata (ok/status/timestamps). It does not establish a paid session, perform a VPN handshake, observe actual tunnel egress IP, or prove residential hosting.",
+        "warning": "SentNodes is a third-party monitor. Its isResidential/isActive/isHealthy labels do not prove a physical household. This API does not perform a fresh VPN handshake or observe actual tunnel egress IP.",
     }
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Independently check Sentinel node health records.")
+    parser = argparse.ArgumentParser(description="Check Sentinel records through the documented SentNodes API.")
     parser.add_argument("--input", type=Path, default=INPUT)
     parser.add_argument("--output", type=Path, default=OUTPUT)
     args = parser.parse_args()
@@ -137,13 +139,9 @@ def main() -> int:
     result = run_checks(shortlist)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(
-        "Sentinel independent health checks: "
-        f"{result['healthy_node_count']}/{result['unique_node_count']} healthy, "
-        f"{result['unhealthy_node_count']} unhealthy, {result['api_error_count']} API errors."
-    )
+    print(f"SentNodes record checks: {result['active_healthy_node_count']}/{result['unique_node_count']} active+healthy, {result['active_unhealthy_node_count']} unhealthy, {result['inactive_node_count']} inactive, {result['api_error_count']} API errors.")
     for error in result["errors"]:
-        print("Sentinel health check error: " + json.dumps(error, ensure_ascii=False))
+        print("SentNodes API error: " + json.dumps(error, ensure_ascii=False))
     return 0 if result["checked_node_count"] == result["unique_node_count"] else 1
 
 
