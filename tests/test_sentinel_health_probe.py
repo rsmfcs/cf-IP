@@ -77,11 +77,14 @@ def test_checks_deduplicate_nodes_and_keep_ip_mapping():
         shortlist,
         lambda address: sample_payload(),
         lambda api_address: {"service_type": "vmess", "service_metadata": {}},
+        lambda address: {"health": "healthy", "address": address},
     )
     assert result["unique_node_count"] == 1
     assert result["checked_node_count"] == 1
     assert result["node_info_success_count"] == 1
     assert result["service_type_counts"] == {"vmess": 1}
+    assert result["suchnode_crosscheck_success_count"] == 1
+    assert result["results"][0]["suchnode_crosscheck"]["record"]["health"] == "healthy"
     assert result["results"][0]["candidate_ips"] == ["198.51.100.10", "198.51.100.11"]
 
 
@@ -105,7 +108,7 @@ def test_each_advertised_address_is_checked_including_ipv6_sibling():
             raise OSError("IPv6 endpoint unreachable")
         return {"service_type": "wireguard", "service_metadata": None}
 
-    result = run_checks(shortlist, lambda address: sample_payload(), info_fetcher)
+    result = run_checks(shortlist, lambda address: sample_payload(), info_fetcher, lambda address: {"health": "healthy"})
     row = result["results"][0]
     assert result["candidate_ip_count"] == 2
     assert result["unique_node_count"] == 1
