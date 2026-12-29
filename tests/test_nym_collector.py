@@ -1,4 +1,8 @@
-from residential.nym_collector import collect_inventory, normalize_gateways
+from residential.nym_collector import (
+    collect_inventory,
+    normalize_gateways,
+    update_observation_history,
+)
 
 
 def gateway(identity, ips, kind="residential", country="JP", route="106.0.0.0/8"):
@@ -90,3 +94,74 @@ def test_inventory_preserves_advertised_host_ip_caveat():
     assert item["network_type_hint"] == "isp_classified"
     assert item["residential_status"] == "unverified"
     assert inventory["fetched_at"] == "2026-12-28T00:00:00Z"
+
+
+def test_nym_performance_is_labelled_as_24h_score_not_uptime():
+    candidates, _ = normalize_gateways([gateway("node-1", ["106.1.2.3"])])
+    assert candidates[0]["nym_performance_window"] == "24h_average"
+    assert "not a direct uptime" in candidates[0]["nym_performance_note"]
+
+
+def test_observation_history_tracks_repeated_directory_presence():
+    first_candidates, _ = normalize_gateways([gateway("node-1", ["106.1.2.3"])])
+    first = update_observation_history(first_candidates, "2026-12-29T04:00:00Z")
+    assert first_candidates[0]["source_first_seen_at"] == "2026-12-29T04:00:00Z"
+    assert first_candidates[0]["source_observation_count"] == 1
+
+    second_candidates, _ = normalize_gateways([gateway("node-1", ["106.1.2.3"])])
+    second = update_observation_history(
+        second_candidates,
+        "2026-12-30T04:00:00Z",
+        history=first,
+    )
+    item = second_candidates[0]
+    assert item["source_first_seen_at"] == "2026-12-29T04:00:00Z"
+    assert item["source_last_seen_at"] == "2026-12-30T04:00:00Z"
+    assert item["source_observation_count"] == 2
+    assert second["records"]["106.1.2.3"]["observation_count"] == 2
+
+
+def test_observation_history_bootstraps_from_previous_inventory():
+    previous = {
+        "fetched_at": "2026-12-28T04:00:00Z",
+        "candidates": [{"ip": "106.1.2.3", "nym_identity_key": "node-1"}],
+    }
+    candidates, _ = normalize_gateways([gateway("node-1", ["106.1.2.3"])])
+    history = update_observation_history(
+        candidates,
+        "2026-12-29T04:00:00Z",
+        previous_inventory=previous,
+    )
+    item = candidates[0]
+    assert item["source_first_seen_at"] == "2026-12-28T04:00:00Z"
+    assert item["source_observation_count"] == 2
+    assert history["records"]["106.1.2.3"]["identity_keys"] == ["node-1"]
+
+
+def test_observation_history_keeps_disappeared_ips_for_reappearance():
+    first_candidates, _ = normalize_gateways([gateway("node-1", ["106.1.2.3"])])
+    first = update_observation_history(first_candidates, "2026-12-29T04:00:00Z")
+
+    empty = update_observation_history([], "2026-12-30T04:00:00Z", history=first)
+    assert "106.1.2.3" in empty["records"]
+
+    returned_candidates, _ = normalize_gateways([gateway("node-1", ["106.1.2.3"])])
+    returned = update_observation_history(
+        returned_candidates,
+        "2026-12-31T04:00:00Z",
+        history=empty,
+    )
+    assert returned_candidates[0]["source_observation_count"] == 2
+    assert returned_candidates[0]["source_first_seen_at"] == "2026-12-29T04:00:00Z"
+
+
+def test_same_timestamp_does_not_inflate_observation_count():
+    candidates, _ = normalize_gateways([gateway("node-1", ["106.1.2.3"])])
+    first = update_observation_history(candidates, "2026-12-29T04:00:00Z")
+    repeated_candidates, _ = normalize_gateways([gateway("node-1", ["106.1.2.3"])])
+    repeated = update_observation_history(
+        repeated_candidates,
+        "2026-12-29T04:00:00Z",
+        history=first,
+    )
+    assert repeated_candidates[0]["source_observation_count"] == 1
