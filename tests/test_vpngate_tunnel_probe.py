@@ -47,3 +47,15 @@ remote 198.51.100.25 1194
         build_probe_profile(source, None, ["127.0.0.1"])
     with pytest.raises(ValueError, match="public IPv4"):
         build_probe_profile(source, None, ["2001:4860:4860::8888"])
+
+
+from residential.vpngate_tunnel_probe import _failure_category
+
+
+def test_classifies_authentication_rejection_without_fallback_auth_guessing():
+    assert _failure_category("AUTH: Received control message: AUTH_FAILED") == "authentication_rejected"
+
+
+def test_classifies_tls_and_timeout_failures():
+    assert _failure_category("TLS Error: TLS key negotiation failed") == "tls_handshake_failed"
+    assert _failure_category("Inactivity timeout (--ping-restart)") == "connection_timeout"
