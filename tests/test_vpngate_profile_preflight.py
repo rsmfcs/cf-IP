@@ -71,3 +71,29 @@ def test_country_selection_rejects_no_candidate_and_bad_country():
         select_country_candidate([], "JP")
     with pytest.raises(ValueError, match="two-letter"):
         select_country_candidate([], "Japan")
+
+
+from residential.vpngate_profile_preflight import select_country_candidates
+
+
+def test_country_selection_returns_top_three_distinct_candidates_in_rank_order():
+    rows = []
+    for ip, score in (
+        ("198.51.100.31", "50"),
+        ("198.51.100.32", "90"),
+        ("198.51.100.33", "70"),
+        ("198.51.100.34", "60"),
+    ):
+        row = _record(ip=ip)
+        row.update({"CountryShort": "KR", "Score": score, "Speed": "100"})
+        rows.append(row)
+    assert select_country_candidates(rows, "KR", limit=3) == [
+        "198.51.100.32",
+        "198.51.100.33",
+        "198.51.100.34",
+    ]
+
+
+def test_country_selection_rejects_non_positive_limit():
+    with pytest.raises(ValueError, match="positive"):
+        select_country_candidates([], "KR", limit=0)
