@@ -108,3 +108,15 @@ def test_country_selection_skips_previously_verified_relays():
     assert select_country_candidates(
         rows, "KR", limit=2, excluded_ips={"198.51.100.41"}
     ) == ["198.51.100.42", "198.51.100.43"]
+
+
+def test_country_selection_can_return_ten_fallback_candidates():
+    rows = []
+    for index in range(12):
+        ip = f"198.51.100.{100 + index}"
+        row = _record(ip=ip)
+        row.update({"CountryShort": "KR", "Score": str(100 - index), "Speed": "100"})
+        rows.append(row)
+    assert select_country_candidates(rows, "KR", limit=10) == [
+        f"198.51.100.{100 + index}" for index in range(10)
+    ]
