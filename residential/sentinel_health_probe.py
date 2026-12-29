@@ -13,6 +13,7 @@ from typing import Any
 
 API = "https://api.sentnodes.com/v2/node/"
 SUCHNODE_API = "https://nodes.suchnode.net/"
+NODE_TESTER_API = "https://test.sentinel.co/api/public/node/"
 INPUT = Path("residential/data/isp-candidate-shortlist.json")
 OUTPUT = Path("residential/data/sentinel-health-checks.json")
 USER_AGENT = "cf-IP-residential-research/0.5"
@@ -49,6 +50,16 @@ def _fetch_suchnode_record(node_address: str, timeout: int = 15) -> dict[str, An
         raise ValueError("invalid Sentinel node address for SuchNode lookup")
     query = urllib.parse.urlencode({"node": node_address})
     return _get_json(f"{SUCHNODE_API}?{query}", timeout=timeout)
+
+
+
+
+def _fetch_node_tester_record(node_address: str, timeout: int = 15) -> dict[str, Any]:
+    if not node_address.startswith("sentnode1") or len(node_address) != 47:
+        raise ValueError("invalid Sentinel node address for Node Tester lookup")
+    query = urllib.parse.urlencode({"historyLimit": 25})
+    url = NODE_TESTER_API + urllib.parse.quote(node_address, safe="") + "?" + query
+    return _get_json(url, timeout=timeout)
 
 
 
@@ -143,7 +154,7 @@ def fetch_node_info(api_address: str, fetcher=_get_json) -> dict[str, Any]:
     return parse_node_info(payload)
 
 
-def run_checks(shortlist: dict[str, Any], fetcher=_fetch_record, info_fetcher=fetch_node_info, suchnode_fetcher=_fetch_suchnode_record) -> dict[str, Any]:
+def run_checks(shortlist: dict[str, Any], fetcher=_fetch_record, info_fetcher=fetch_node_info, suchnode_fetcher=_fetch_suchnode_record, tester_fetcher=_fetch_node_tester_record) -> dict[str, Any]:
     candidates = [item for item in shortlist.get("candidates", []) if item.get("source") == "sentinel"]
     nodes: dict[str, list[str]] = {}
     endpoint_map: dict[str, dict[str, set[str]]] = {}
@@ -225,14 +236,30 @@ def run_checks(shortlist: dict[str, Any], fetcher=_fetch_record, info_fetcher=fe
     for row in rows:
         row["suchnode_crosscheck"] = suchnode_results.get(row["node_address"], {"status": "missing"})
 
+    # Sentinel Node Tester exposes read-only results from real historical
+    # sessions. The public page may be paused/stale; preserve timestamps and
+    # raw status rather than treating an old pass as current availability.
+    tester_results: dict[str, dict[str, Any]] = {}
+    with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
+        futures = {pool.submit(tester_fetcher, address): address for address in nodes}
+        for future in as_completed(futures):
+            address = futures[future]
+            try:
+                tester_results[address] = {"status": "available", "record": future.result()}
+            except Exception as exc:
+                tester_results[address] = {"status": "unavailable", "error": str(exc)[:300]}
+    for row in rows:
+        row["node_tester_crosscheck"] = tester_results.get(row["node_address"], {"status": "missing"})
+
     rows.sort(key=lambda row: row["node_address"])
     suchnode_ok = sum(item.get("status") == "available" for item in suchnode_results.values())
+    tester_ok = sum(item.get("status") == "available" for item in tester_results.values())
     info_ok = sum(row.get("node_info_status") == "available_unverified_tls" for row in rows)
     endpoint_success = sum(item["status"] == "available_unverified_tls" for values in endpoint_results.values() for item in values)
     endpoint_count = sum(len(values) for values in endpoint_results.values())
     return {
-        "schema_version": 5,
-        "source": "SentNodes + per-advertised-address Sentinel node.GetInfo + independent SuchNode public node API",
+        "schema_version": 6,
+        "source": "SentNodes + per-advertised-address Sentinel node.GetInfo + SuchNode + Sentinel Node Tester historical public results",
         "fetched_at_utc": datetime.now(timezone.utc).isoformat(),
         "candidate_ip_count": len(candidates),
         "unique_node_count": len(nodes),
@@ -248,13 +275,15 @@ def run_checks(shortlist: dict[str, Any], fetcher=_fetch_record, info_fetcher=fe
         "advertised_endpoint_info_error_count": endpoint_count - endpoint_success,
         "suchnode_crosscheck_success_count": suchnode_ok,
         "suchnode_crosscheck_error_count": len(nodes) - suchnode_ok,
+        "node_tester_crosscheck_success_count": tester_ok,
+        "node_tester_crosscheck_error_count": len(nodes) - tester_ok,
         "service_type_counts": {
             service: sum(row.get("node_info", {}).get("service_type") == service for row in rows)
             for service in sorted({row.get("node_info", {}).get("service_type") for row in rows if row.get("node_info")})
         },
         "results": rows,
         "errors": errors,
-        "warning": "SentNodes is a third-party monitor. Its isResidential/isActive/isHealthy labels do not prove a physical household. Every advertised address is queried using HTTPS GET with certificate verification disabled because node certificates may be self-signed; returned service metadata is untrusted and only a protocol hint. SuchNode is a separate community data source, but its labels are also third-party metadata. No VPN session, cryptographic handshake, or actual tunnel egress IP is verified.",
+        "warning": "SentNodes is a third-party monitor. Its isResidential/isActive/isHealthy labels do not prove a physical household. Every advertised address is queried using HTTPS GET with certificate verification disabled because node certificates may be self-signed; returned service metadata is untrusted and only a protocol hint. SuchNode is a separate community data source. Node Tester records are historical results from real sessions and may be stale when public testing is paused. No new VPN session is created by this workflow, and no actual exit IP is independently observed.",
     }
 
 def main() -> int:
