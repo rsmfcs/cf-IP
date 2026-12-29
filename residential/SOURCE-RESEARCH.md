@@ -532,3 +532,46 @@ Tor Onionoo 提供公开 relay/exit 状态和实际 exit address 数据，技术
 3. 不对这些节点做端口扫描、批量握手、免费绕过链上 session、凭据猜测或未经许可的持续测速。
 
 本轮增加的是更可靠的核验优先级，而不是把 ISP 分类升级成家宽证明。正式 residential 订阅仍保持空值，直到逐节点证据和授权齐备。
+
+
+### 2026-12-29 Nym 官方供应商研究复核：区分真实家庭线路、last-mile 回传与 ISP 分类机房
+
+本次补充核对 Nym 官方《Mislabeled VPS Ranges》《Partnership with a Small ISP》《Home-hosted Nym Nodes》三份资料。它们把此前容易混淆的“住宅分类”拆成了不同物理部署模式，后续候选评估必须沿用这一层级。
+
+#### Nym 文档给出的四种方法
+
+| 方法 | 物理部署含义 | 是否可计为独立家庭线路 |
+|---|---|---|
+| Consumer ISP | 节点直接运行在真实消费者 FTTH/宽带订阅上 | 有运营者/线路证据时可以；不能仅凭 ASN 分类 |
+| Real last-mile | 服务器通过真实家庭宽带线路回传/接入 | 需证明具体线路与出口对应；有证据后才可计 |
+| Carrier ASN | 运营商同时提供 colo/transit，节点可能在商业机房 | 否；ISP/telecom ASN 分类不代表家庭部署 |
+| Mislabeled / ISP-tier | 数据中心设备使用被标记为 ISP 的地址段 | 否；不能当作家庭线路，分类也可能变化 |
+
+Nym 文档列出的 Consumer ISP 示例包括法国 Free（Freebox/FTTH）、瑞士 Init7 Fiber7、英国 Trooli FTTP；其中 Init7 明确支持住宅 Fiber7 上运行服务器，静态 IPv4/IPv6 和无端口封锁。文档另将 Cogent、Internet Multifeed（mfeed）、NeocomISP 归为 Carrier ASN，而不是消费者家庭线路。
+
+Nym 还列出 AaITR 等 Real last-mile 商业线路产品作为研究对象，但页面将其放在“Researched, not yet trialled”一栏；这只能作为待联系/待核实的供应商线索，不是已经验证的家宽来源。价格、覆盖、IP 类型、线路是否独享和实际出口归属均须向供应商核实，不能按宣传文字直接入库。
+
+#### 对现有候选的影响
+
+1. **Oceanus / Init7：** 仍是当前最强的真实家庭线路候选。Nym 官方文档支持 Init7 Fiber7 的 home-hosted 部署模式，当前 Nym 目录的 Thalwil / AS13030 节点与之吻合。但 4 个节点可能属于同一运营者/站点集群；仍未逐节点证明物理安装位置，也未由本项目隧道核实最终出口。
+2. **Sentinel ISP 交叉确认组：** 即使 ISP 分类和 SentNodes 标签相互吻合，也只能证明节点端点的网络分类较可信。Sentinel 节点可以运行在 VPS 或家庭设备上；没有物理线路证据时，仍不得计为家庭。
+3. **Carrier ASN 节点：** 不应因为 ASN 类型是 ISP/telecom，就提升为 residential_verified。它们可能适合独立的“ISP-classified / carrier-hosted”研究，但必须与家庭线路池分开。
+4. **ISP-tier / BYOIP：** 明确属于机房硬件或地址租赁模式，不是家宽。即使目标网站看到的 IP 被第三方标记为 residential，也不能满足本项目的“真实家庭宽带出口”目标。
+5. **商业 real-last-mile 产品：** 只有在供应商能说明线路来自真实消费者/家庭接入、允许第三方低频验证、明确出口 IP 稳定性和再分发许可后，才进入单点试验；未获得用户明确购买授权前，不注册、不下单、不付款。
+
+#### 后续执行顺序
+
+- 第一：通过 Nym 官方节点资料中列出的运营者公开联系渠道，先询问 Oceanus 是否能授权一个 Init7 节点做单次、低流量出口核验；先取得书面许可和费用说明，不自动发送邮件或建立连接。
+- 第二：核对 Nym 文档中的 Free、Trooli 等 Consumer ISP 线索是否仍有公开可联系的家庭节点/合作渠道；只找自愿参与的运营者，不扫描其 ISP 地址段。
+- 第三：把 AaITR 等 Real last-mile 产品列为商业候选评估，不与志愿者家庭节点混为一类；任何购买动作都需用户明确授权。
+- 第四：继续把 Sentinel 作为少量授权隧道验证候选，而不是批量采集 IP。
+
+#### 参考资料
+
+- [Nym：Mislabeled VPS Ranges / Provider research](https://nym.com/docs/operators/residential-ip/vps)（文档中的供应商研究表标注最后更新 2026-09-10；只作为研究线索）
+- [Nym：Home-hosted Nym Nodes](https://nym.com/docs/operators/residential-ip/home)
+- [Nym：Partnership with a Small ISP](https://nym.com/docs/operators/residential-ip/isp)
+- [Nym：ISP list maintained by operators](https://nym.com/docs/operators/community-counsel/isp-list)
+- [Nym residential node live directory](https://load.nymte.ch/residential.html)
+
+**结论：** Nym 的 residential 标签实际上混合了消费者家庭线路、last-mile 回传、运营商机房和 ISP-tier 地址。只有前两类在取得线路证据后才可能进入真实家宽候选池；后两类即使被标记为 residential，也必须单独统计，不能算家庭数。本次仅补充研究分类与候选线索，没有新增 IP、自动采集器、正式订阅地址或付费操作。
