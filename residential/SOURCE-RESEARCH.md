@@ -648,7 +648,15 @@ Nym 还列出 AaITR 等 Real last-mile 商业线路产品作为研究对象，�
 
 两个 ASN enrichment 缺少组织名称的候选（其中一个 ASN 虽被分类为 ISP，但组织未知）暂列低优先级，不先花费 session 额度。相同 ASN 下多个节点也不能据此视为多个家庭。
 
-#### Sentinel 官方客户端验证和付费限制
+#### Sentinel 官方客户端验证和付费限制（按候选链版本区分）
+
+**重要版本边界：** 本仓库候选快照的 `chain_source` 是 `https://lcd.sentinel.co/sentinel/node/v3/nodes`，属于 Sentinel Hub Cosmos 主网 `sentinelhub-2`，不是新 Solana 客户端流程。Nym/Sentinel 候选中的链上 node address 为 `sentnode...`，应按 Cosmos 主网资料核对。
+
+- 对当前候选所处的 Cosmos 主网，官方旧版 CLI 是 `sentinel-dvpncli`。只读查询可以查看 node、price、session 等链上信息；`tx session-start` 会创建付费会话，按 GB 或小时分配流量/时长，并可设 `--max-price`。官方 `sentinel-dvpncli inspect` 本身会建立一个临时 session 后再结束，因此**不能把 inspect 当作零成本纯探测**；除非先确认 max-price、代币余额和交易费用，否则不运行。
+- `sentinel-dvpncli connect` 需要一个已存在的 active session；结束时还需显式取消 session。官方文档：[CLI commands](https://docs.sentinel.co/dvpn-cli/commands/list)、[session-start transaction](https://docs.sentinel.co/dvpn-cli/commands/transaction)。
+- Sentinel 新版 Solana 文档明确说明其页面目前针对 devnet，且与旧的 Sentinel Hub (Cosmos) 流程不同。新版 `sentinel-dvpn` / `sentinel-dvpnd` 命令不能直接套用到本仓库当前 Cosmos 候选。参考：[Sentinel Solana docs network status](https://docs.sentinel.co/solana)。
+
+
 
 Sentinel 官方文档说明：
 - 节点运营者可自行设置按 GB 或按小时价格；
