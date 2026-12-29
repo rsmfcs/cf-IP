@@ -234,6 +234,24 @@ def _probe_one_candidate(
             log.flush()
 
 
+def load_verified_relay_ips(ledger_path: Path = Path("residential/data/validation-results.json")) -> set[str]:
+    """Return relay IPs already proven to establish a tunnel; explicit --ip can recheck them."""
+    if not ledger_path.exists():
+        return set()
+    try:
+        ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise RuntimeError(f"could not read tunnel validation ledger: {exc}") from exc
+    records = ledger.get("records", {})
+    if not isinstance(records, dict):
+        raise RuntimeError("tunnel validation ledger has an invalid records section")
+    return {
+        str(relay_ip)
+        for relay_ip, record in records.items()
+        if isinstance(record, dict) and record.get("validation_level") == "tunnel_verified"
+    }
+
+
 def run_probe(candidate_ip: str, country: str | None = None) -> dict[str, Any]:
     if os.geteuid() != 0:
         raise RuntimeError("tunnel probe must run as root on the isolated GitHub-hosted runner")
@@ -242,7 +260,16 @@ def run_probe(candidate_ip: str, country: str | None = None) -> dict[str, Any]:
 
     records = parse_vpngate_csv(fetch_payload())
     if country:
-        candidates = select_country_candidates(records, country, limit=3)
+        verified_ips = load_verified_relay_ips()
+        candidates = select_country_candidates(
+            records, country, limit=3, excluded_ips=verified_ips
+        )
+        if verified_ips:
+            print(
+                f"Skipping {len(verified_ips)} previously tunnel-verified relay(s); "
+                "use --ip to explicitly recheck one.",
+                flush=True,
+            )
     else:
         candidates = [str(ipaddress.ip_address(candidate_ip))]
     resolved = resolve_probe_hosts()
