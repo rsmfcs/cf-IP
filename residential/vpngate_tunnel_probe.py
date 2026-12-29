@@ -262,7 +262,7 @@ def run_probe(candidate_ip: str, country: str | None = None) -> dict[str, Any]:
     if country:
         verified_ips = load_verified_relay_ips()
         candidates = select_country_candidates(
-            records, country, limit=3, excluded_ips=verified_ips
+            records, country, limit=10, excluded_ips=verified_ips
         )
         if verified_ips:
             print(
@@ -315,8 +315,10 @@ def run_probe(candidate_ip: str, country: str | None = None) -> dict[str, Any]:
                             "failure_category": category,
                             "diagnostic": message[:1200],
                         })
+                        diagnostic = message.replace("\n", " | ")
                         print(
-                            f"Candidate {selected_ip} failed ({category}) using {mode_name}.",
+                            f"Candidate {selected_ip} failed ({category}) using {mode_name}; "
+                            f"diagnostic: {diagnostic[:600]}",
                             flush=True,
                         )
                         if category != "authentication_rejected":
