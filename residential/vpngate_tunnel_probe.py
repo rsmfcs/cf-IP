@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from residential.vpngate_collector import fetch_payload, parse_vpngate_csv
+from residential.vpngate_failure_cooldown import load_cooling_down_relay_ips
 from residential.vpngate_profile_preflight import (
     extract_safe_profile,
     select_country_candidates,
@@ -252,6 +253,12 @@ def load_verified_relay_ips(ledger_path: Path = Path("residential/data/validatio
     }
 
 
+class CandidateProbeFailure(RuntimeError):
+    def __init__(self, message: str, failed_candidates: list[dict[str, str]]):
+        super().__init__(message)
+        self.failed_candidates = failed_candidates
+
+
 def run_probe(candidate_ip: str, country: str | None = None) -> dict[str, Any]:
     if os.geteuid() != 0:
         raise RuntimeError("tunnel probe must run as root on the isolated GitHub-hosted runner")
@@ -261,13 +268,20 @@ def run_probe(candidate_ip: str, country: str | None = None) -> dict[str, Any]:
     records = parse_vpngate_csv(fetch_payload())
     if country:
         verified_ips = load_verified_relay_ips()
+        cooling_ips = load_cooling_down_relay_ips()
+        excluded_ips = verified_ips | cooling_ips
         candidates = select_country_candidates(
-            records, country, limit=10, excluded_ips=verified_ips
+            records, country, limit=10, excluded_ips=excluded_ips
         )
         if verified_ips:
             print(
                 f"Skipping {len(verified_ips)} previously tunnel-verified relay(s); "
                 "use --ip to explicitly recheck one.",
+                flush=True,
+            )
+        if cooling_ips:
+            print(
+                f"Skipping {len(cooling_ips)} relay(s) still inside the 2-hour failure cooldown.",
                 flush=True,
             )
     else:
@@ -345,8 +359,9 @@ def run_probe(candidate_ip: str, country: str | None = None) -> dict[str, Any]:
     summary = "; ".join(
         f"{item['relay_ip']}={item['failure_category']}" for item in failures
     )
-    raise RuntimeError(
-        f"all {len(candidates)} candidate(s) failed; no validation result recorded: {summary}"
+    raise CandidateProbeFailure(
+        f"all {len(candidates)} candidate(s) failed; no validation result recorded: {summary}",
+        failures,
     )
 
 def main(argv: list[str] | None = None) -> int:
@@ -358,7 +373,24 @@ def main(argv: list[str] | None = None) -> int:
     selection.add_argument("--country", help="Choose one highest-scoring current candidate by ISO country code")
     parser.add_argument("--output", help="Optional path for a machine-readable validation result")
     args = parser.parse_args(argv)
-    result = run_probe(args.ip or "", args.country)
+    try:
+        result = run_probe(args.ip or "", args.country)
+    except CandidateProbeFailure as exc:
+        if args.output:
+            failure_result = {
+                "status": "candidate_probe_failed",
+                "attempted_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "failed_candidates": exc.failed_candidates,
+            }
+            output_path = Path(args.output)
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            temporary_path = output_path.with_suffix(output_path.suffix + ".tmp")
+            temporary_path.write_text(
+                json.dumps(failure_result, ensure_ascii=False, indent=2) + "\\n",
+                encoding="utf-8",
+            )
+            temporary_path.replace(output_path)
+        raise
     result["validated_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     result["validation_level"] = "tunnel_verified"
     result["residential_status"] = "unverified"
