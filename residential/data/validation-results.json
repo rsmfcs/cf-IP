@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "description": "Evidence ledger for explicitly run single-relay validation. A verified tunnel and ISP/rDNS clues do not prove that a device is physically located in a home.",
-  "record_count": 1,
+  "record_count": 2,
   "records": {
     "59.135.146.174": {
       "relay_ip": "59.135.146.174",
@@ -23,6 +23,34 @@
           "city": "Niihama",
           "network_org": "AS2516 KDDI CORPORATION",
           "hostname": "zv146174.ppp.dion.ne.jp",
+          "probe_routes": {
+            "api.ipify.org": "tun0",
+            "ipinfo.io": "tun0"
+          },
+          "default_route_unchanged": true
+        }
+      ]
+    },
+    "175.199.235.10": {
+      "relay_ip": "175.199.235.10",
+      "source": "VPN Gate volunteer relay",
+      "validation_level": "tunnel_verified",
+      "residential_status": "unverified",
+      "attempts": [
+        {
+          "validated_at": "2026-12-29T07:20:23Z",
+          "workflow_run_id": "52471805238",
+          "workflow_run_attempt": "1",
+          "status": "connected_and_verified",
+          "validation_level": "tunnel_verified",
+          "exit_ip": "112.162.209.223",
+          "exit_matches_relay": false,
+          "tunnel_interface": "tun0",
+          "country": "KR",
+          "region": "Busan",
+          "city": "Busan",
+          "network_org": "AS4766 Korea Telecom",
+          "hostname": null,
           "probe_routes": {
             "api.ipify.org": "tun0",
             "ipinfo.io": "tun0"
