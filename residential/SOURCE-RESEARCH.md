@@ -575,3 +575,49 @@ Nym 还列出 AaITR 等 Real last-mile 商业线路产品作为研究对象，�
 - [Nym residential node live directory](https://load.nymte.ch/residential.html)
 
 **结论：** Nym 的 residential 标签实际上混合了消费者家庭线路、last-mile 回传、运营商机房和 ISP-tier 地址。只有前两类在取得线路证据后才可能进入真实家宽候选池；后两类即使被标记为 residential，也必须单独统计，不能算家庭数。本次仅补充研究分类与候选线索，没有新增 IP、自动采集器、正式订阅地址或付费操作。
+
+
+### 2026-12-29 Oceanus 联系核验与候选边界
+
+#### 已确认的公开信息
+
+- Nym 官方 Home-hosted 文档称，瑞士家庭节点方案由 Oceanus 建立；Nym 将 Init7 Fiber7 作为可在住宅线路运行服务器的明确案例。该文档同时指出家庭节点受“一条线路对应一个地点/运营者”、家庭上行共享和出口节点法律责任等限制。参考：[Home-hosted Nym Nodes](https://nym.com/docs/operators/residential-ip/home)。
+- Nym 官方 Swiss Setup 页面将其描述为 Oceanus 在瑞士建立的 home-hosted 设计。参考：[Swiss Setup](https://nym.com/docs/operators/residential-ip/home/swiss)。
+- Nym 实时目录仍显示 Oceanus Switzerland CH 1–4 位于 Thalwil、ASN 为 Init7。目录也显示 Oceanus 运营其他国家/地区节点；例如 Nym Explorer 的 Oceanus France FR 2 页面列出法国 Gravelines。故 Oceanus 是运营者品牌，不是家庭线路属性；必须逐节点分类。参考：[Residential directory](https://load.nymte.ch/residential.html)、[Oceanus France FR 2 node](https://explorer.nym.spectredao.net/nodes/2PaT9tVboeBxS2BG3GXPJgJJ1ZoUGdafKuFyL5hmJot4)。
+- 上述 Explorer 节点资料公开列出 Oceanus 网站和安全联系邮箱 `nym@oceanus.li`。该邮箱是公开联系线索，不代表对方已同意测试。
+
+#### 对瑞士 4 节点组的当前判断
+
+保留为 `high_confidence_home_line_candidate`，不升级为 `residential_verified`。当前公开证据支持“存在 Oceanus 建立的瑞士 home-hosted 方案”以及“4 个节点位于 Init7 网络”，但尚不能证明：
+1. 这 4 个节点是否全部部署在真实住宅 Fiber7 用户线路；
+2. 它们是 1 条家庭线路、多个住宅地点，还是包含托管/机房混合部署；
+3. 节点公开 IP 是否就是获准测试时网站实际观察到的最终出口 IP；
+4. 运营者是否允许第三方通过官方消费者流程进行低流量验证，以及是否允许将验证结果用于本项目的研究/订阅。
+
+因此，统计仍按一个 Oceanus 运营者集群、4 个节点、8 个公开地址处理，不推断家庭户数或独立线路数。
+
+#### 对 Oceanus 的授权询问清单（尚未发送）
+
+公开联系线索：`nym@oceanus.li`（来自 Nym Explorer 节点资料）。先询问，不直接连接节点、不扫描端口、不请求私人住址。
+
+1. 瑞士 CH 1–4 是否均运行在真实消费者 Fiber7 住宅订阅上？是否有节点位于机房、托管设施或其他网络？
+2. 这 4 个节点分别对应多少条独立家庭宽带线路/物理地点？无需提供住址，只需线路数量及部署类型。
+3. 对单个指定节点，是否允许我们通过 Nym 官方客户端/消费者流程建立一次短时、低流量会话，并访问自有 IP 回显端点验证最终出口？
+4. 是否有 session 费用、最低消费、代币或账户要求？是否有速率/流量限制？
+5. 是否允许保存节点标识、ASN、国家/城市级位置、验证时间和出口 IP 作为内部研究记录？是否允许公开展示或再分发出口 IP？默认不公开，除非取得明确许可。
+6. 是否有任何可接受使用政策、法律/滥用处理要求或测试窗口？
+
+#### 停止条件与通过条件
+
+- 对方未明确授权、未解释费用或要求先付款：停止，不建立会话。
+- 对方确认线路类型但不允许测试：只更新来源证据，不升级验证级别。
+- 获得书面授权且费用/限制明确后：仅选一个节点；通过官方流程建立会话；记录隧道接口、默认路由未改变、两个独立 HTTPS 回显端点观察到的出口 IP；测试结束立即断开并清理临时配置。
+- 只有同时具备逐节点住宅线路证据、获授权的实际出口验证、明确的数据使用许可和人工审核，才可评估 `residential_verified`。ASN 标签、Nym residential 目录标签或节点在线状态均不够。
+
+#### 其他来源的阶段性结论
+
+- **Free / Trooli：** Nym 将其列为真实消费者 FTTH/FTTP ISP，但这只是运营者自己申请消费宽带并部署节点的路线，不是公开免费家庭出口目录。后续只寻找公开招募/自愿合作渠道，不扫描其地址段。
+- **AaITR：** 官方商店目前列出美国 AT&T 静态家宽名额已满、美国 Verizon 静态家宽、以及日本 KDDI 静态家宽名额已满；展示价格分别从 ¥149/月、¥149/月、¥299/月起。商家宣称来自真实当地家庭线路，但 Nym 的供应商研究表仍将其列为“researched, not yet trialled”。故只列作商业待核验来源，不作为免费/志愿者家庭节点，不购买、不注册。
+- **Init7 联系渠道：** 若 Oceanus 无法说明具体线路，Init7 的公开网络/合作联系渠道可用于询问 Fiber7 对服务器及家庭节点部署的政策；不向 abuse 地址发送商业合作询问。参考：[Init7 network contacts](https://as13030.net/)、[RIPE member record](https://www.ripe.net/membership/member-support/list-of-members/ch/kuenzler/)。
+
+**本次没有向任何运营者发送邮件，没有创建账户、支付费用或连接候选节点。住宅订阅与 Cloudflare 主扫描均未改变。**
