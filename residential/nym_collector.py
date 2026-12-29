@@ -127,6 +127,8 @@ def normalize_gateways(gateways: list[dict[str, Any]]) -> tuple[list[dict[str, A
                 "nym_identity_key": identity,
                 "nym_name": gateway.get("name"),
                 "nym_performance": gateway.get("performance"),
+                "nym_performance_window": "24h_average",
+                "nym_performance_note": "Nym gateway performance score; not a direct uptime percentage or residential proof",
                 "nym_exit_gateway": True,
                 "source": "Nym official dVPN exit gateway directory",
                 "network_type_hint": "isp_classified",
@@ -139,45 +141,147 @@ def normalize_gateways(gateways: list[dict[str, Any]]) -> tuple[list[dict[str, A
     return candidates, stats
 
 
-def collect_inventory(gateways: list[dict[str, Any]], fetched_at: str | None = None) -> dict[str, Any]:
-    candidates, stats = normalize_gateways(gateways)
+def update_observation_history(
+    candidates: list[dict[str, Any]],
+    observed_at: str,
+    history: dict[str, Any] | None = None,
+    previous_inventory: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Track when a public candidate was seen; this is directory persistence, not uptime."""
+    history = history if isinstance(history, dict) else {}
+    raw_records = history.get("records")
+    records: dict[str, dict[str, Any]] = {}
+    if isinstance(raw_records, dict):
+        for ip, record in raw_records.items():
+            if isinstance(ip, str) and isinstance(record, dict):
+                records[ip] = dict(record)
+
+    # Bootstrap one known observation from the last inventory when introducing history.
+    if not records and isinstance(previous_inventory, dict):
+        previous_at = previous_inventory.get("fetched_at")
+        previous_candidates = previous_inventory.get("candidates")
+        if isinstance(previous_at, str) and isinstance(previous_candidates, list):
+            for item in previous_candidates:
+                if not isinstance(item, dict):
+                    continue
+                ip = item.get("ip")
+                identity = item.get("nym_identity_key")
+                if isinstance(ip, str):
+                    records[ip] = {
+                        "first_seen_at": previous_at,
+                        "last_seen_at": previous_at,
+                        "observation_count": 1,
+                        "identity_keys": [identity] if isinstance(identity, str) and identity else [],
+                    }
+
+    for candidate in candidates:
+        ip = candidate.get("ip")
+        if not isinstance(ip, str):
+            continue
+        identity = candidate.get("nym_identity_key")
+        previous = records.get(ip, {})
+        first_seen = previous.get("first_seen_at")
+        last_seen = previous.get("last_seen_at")
+        count = previous.get("observation_count", 0)
+        if not isinstance(count, int) or count < 0:
+            count = 0
+        identities = previous.get("identity_keys", [])
+        if not isinstance(identities, list):
+            identities = []
+        identities = [value for value in identities if isinstance(value, str)]
+        if isinstance(identity, str) and identity and identity not in identities:
+            identities.append(identity)
+
+        # Re-running the collector with the same timestamp must not inflate counts.
+        if last_seen != observed_at:
+            count += 1
+        if not isinstance(first_seen, str) or not first_seen:
+            first_seen = observed_at
+
+        record = {
+            "first_seen_at": first_seen,
+            "last_seen_at": observed_at,
+            "observation_count": count,
+            "identity_keys": sorted(set(identities)),
+        }
+        records[ip] = record
+        candidate["source_first_seen_at"] = record["first_seen_at"]
+        candidate["source_last_seen_at"] = record["last_seen_at"]
+        candidate["source_observation_count"] = record["observation_count"]
+        candidate["source_identity_keys"] = record["identity_keys"]
+
     return {
         "schema_version": 1,
         "source": API_URL,
-        "fetched_at": fetched_at or datetime.now(timezone.utc).isoformat(),
+        "last_collection_at": observed_at,
+        "observation_semantics": "Number of successful directory snapshots in which an IP appeared; not continuous uptime and not residential verification.",
+        "records": records,
+    }
+
+
+def collect_inventory(gateways: list[dict[str, Any]], fetched_at: str | None = None) -> dict[str, Any]:
+    candidates, stats = normalize_gateways(gateways)
+    observed_at = fetched_at or datetime.now(timezone.utc).isoformat()
+    return {
+        "schema_version": 1,
+        "source": API_URL,
+        "fetched_at": observed_at,
         "candidate_count": len(candidates),
         "source_type": "public volunteer-operated dVPN exit gateways with ISP-classified ASN",
         "warning": (
             "Nym residential means ASN/IP intelligence classifies the network as ISP. "
             "It does not prove the node is physically home-hosted or that its advertised "
-            "host IP is the actual tunnel egress IP. bgp_prefix is populated only when "
-            "the source route is valid, matches the candidate address family, and contains the IP; "
-            "asn_route_hint preserves the unverified upstream route field."
+            "host IP is the actual tunnel egress IP. Nym performance is a rolling 24-hour "
+            "gateway score, not a direct uptime percentage. Source observation history "
+            "measures repeated directory appearances, not continuous uptime. bgp_prefix "
+            "is populated only when the source route is valid, matches the candidate "
+            "address family, and contains the IP; asn_route_hint preserves the upstream route."
         ),
         "collection_stats": stats,
         "candidates": candidates,
     }
 
 
+def _read_json_if_present(path: Path) -> dict[str, Any] | None:
+    if not path.exists():
+        return None
+    value = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(value, dict):
+        raise ValueError(f"{path} must contain a JSON object")
+    return value
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Collect Nym's public ISP-classified dVPN exit gateway IP candidates.")
     parser.add_argument("--output", type=Path, default=Path("residential/data/nym-exit-candidates.json"))
+    parser.add_argument("--history-output", type=Path, default=None)
     args = parser.parse_args(argv)
+    history_path = args.history_output or args.output.with_name("nym-observation-history.json")
     try:
+        previous_inventory = _read_json_if_present(args.output)
+        previous_history = _read_json_if_present(history_path)
         gateways = fetch_gateways()
         inventory = collect_inventory(gateways)
+        observation_history = update_observation_history(
+            inventory["candidates"],
+            inventory["fetched_at"],
+            history=previous_history,
+            previous_inventory=previous_inventory,
+        )
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(inventory, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        history_path.write_text(json.dumps(observation_history, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         stats = inventory["collection_stats"]
         print(
             f"Nym exit directory: {stats['exit_gateway_count']} exit gateways; "
             f"{stats['residential_asn_gateway_count']} ISP-classified; "
             f"{inventory['candidate_count']} unique public IP candidates; "
-            f"BGP prefix matches={stats['bgp_prefix_status_counts']['matched']}"
+            f"BGP prefix matches={stats['bgp_prefix_status_counts']['matched']}; "
+            f"observation history records={len(observation_history['records'])}"
         )
         return 0
     except Exception as exc:
-        # Best effort: retain the last successful inventory if the public API is unavailable.
+        # Best effort: retain the last successful inventory and history if the public API is unavailable.
         print(f"Nym collection unavailable; previous snapshot retained: {exc}", file=sys.stderr)
         return 0
 
