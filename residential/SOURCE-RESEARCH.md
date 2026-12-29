@@ -506,3 +506,29 @@ Tor Onionoo 提供公开 relay/exit 状态和实际 exit address 数据，技术
 - 纯商业住宅代理：继续只做许可和来源审查，不抓取动态 IP、不未经许可再分发。
 
 **住宅正式订阅仍只允许人工审核并具有逐节点家庭线路证据、实际出口验证和明确使用授权的记录。**
+
+
+### 2026-12-29 候选分层补充：避免把节点数误算成家庭数
+
+#### Nym / Init7 瑞士组
+
+当前快照有 4 个 Oceanus Switzerland CH 节点、8 个公开地址。4 个节点名称、城市和 ASN 相同，IPv4 地址集中在同一小段，IPv6 也属于同一前缀。它们很可能是同一运营者/同一站点下的多个节点，**不能计为 4 个独立家庭或 4 条独立家宽**。现阶段统计单位应是 1 个运营者/站点集群、4 个节点、8 个地址；只有运营者明确说明物理线路数量后，才调整家庭线路计数。
+
+#### Sentinel / SentNodes ISP 交叉确认组
+
+基于 2026-12-28 快照，Sentinel 31 个候选中有 13 个地址同时满足：
+- SentNodes 标记为 Residential、Active、Healthy、非重复；
+- OpenASN 对该地址给出 residential_isp；
+- 链上 remote_addrs 中有对应的公开连接地址。
+
+13 个地址对应 11 个 Sentinel node identity，分布在 8 个 ASN。可见网络包括 Distributel、Orange、Bouygues Telecom、Free、Telia Company、泰国 National Telecom，以及两个未能从当前 ASN enrichment 中取得组织名称的 ASN。法国 Free 的两个节点分别有 IPv4 与 IPv6 地址。
+
+**判断边界：** 这是“公开 dVPN 节点端点 + ISP 分类交叉确认”，比只有第三方 Residential 标签更可信；但 Sentinel 官方允许节点运行在 VPS 或家中，公开数据没有说明每个节点的物理部署位置。11 个 node identity 也不等于 11 户家庭。未取得运营者确认、未建立获授权的隧道并核对实际出口前，全部保持 candidate_only / residential_status=unverified。
+
+#### 下一阶段核验顺序
+
+1. 第一优先：Nym Oceanus / Init7 瑞士集群。官方 Nym 文档明确记载 Init7 的真实 home-hosted 部署案例；先争取运营者授权，随后只验证一个节点，确认最终网站侧出口 IP 是否与公开地址一致。
+2. 第二优先：Sentinel 13 个 ISP 交叉确认端点。优先从法国 Free、Orange、Bouygues，以及加拿大 Distributel 等明确固定/消费者接入 ISP 网络中选择少量代表节点；仅在官方消费者流程允许、且明确费用和授权后，做单节点低流量出口验证。
+3. 不对这些节点做端口扫描、批量握手、免费绕过链上 session、凭据猜测或未经许可的持续测速。
+
+本轮增加的是更可靠的核验优先级，而不是把 ISP 分类升级成家宽证明。正式 residential 订阅仍保持空值，直到逐节点证据和授权齐备。
