@@ -10,6 +10,7 @@ on:
       - "residential/mysterium_audit.py"
       - "residential/openasn_enricher.py"
       - "residential/nym_collector.py"
+      - "residential/nym_probe_enricher.py"
       - "residential/sentinel_collector.py"
       - "residential/validate_inventory.py"
       - ".github/workflows/residential-candidates.yml"
@@ -41,6 +42,8 @@ jobs:
         run: python -m residential.openasn_enricher
       - name: Collect Nym ISP-classified exit IP candidates (best effort)
         run: python -m residential.nym_collector
+      - name: Enrich Nym candidates with public functional probe status (best effort)
+        run: python -m residential.nym_probe_enricher
       - name: Cross-check Nym exit candidates with OpenASN
         run: >-
           python -m residential.openasn_enricher
