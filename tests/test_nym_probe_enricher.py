@@ -110,10 +110,11 @@ def test_probe_enrichment_deduplicates_identity_lookups_and_preserves_errors():
         now=datetime(2026, 12, 29, 11, 0, tzinfo=timezone.utc),
     )
     assert sorted(calls) == ["node-a", "node-b"]
-    assert candidates[0]["nym_probe"]["status"] == "available"
-    assert candidates[1]["nym_probe"]["status"] == "available"
+    # A timestamp alone is not a usable probe: require actual exit/WireGuard dimensions.
+    assert candidates[0]["nym_probe"]["status"] == "incomplete"
+    assert candidates[1]["nym_probe"]["status"] == "incomplete"
     assert candidates[2]["nym_probe"]["status"] == "lookup_error"
-    assert counts == {"available": 2, "missing": 0, "lookup_error": 1, "invalid_timestamp": 0}
+    assert counts == {"available": 0, "missing": 0, "lookup_error": 1, "invalid_timestamp": 0, "incomplete": 2}
 
 
 
