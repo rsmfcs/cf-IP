@@ -83,3 +83,34 @@ def test_checks_deduplicate_nodes_and_keep_ip_mapping():
     assert result["node_info_success_count"] == 1
     assert result["service_type_counts"] == {"vmess": 1}
     assert result["results"][0]["candidate_ips"] == ["198.51.100.10", "198.51.100.11"]
+
+
+def test_each_advertised_address_is_checked_including_ipv6_sibling():
+    shortlist = {"candidates": [
+        {
+            "source": "sentinel",
+            "ip": "82.67.106.96",
+            "sentinel_node_addresses": ["sentnode1abc"],
+            "advertised_remote_addrs": ["82.67.106.96:41596"],
+        },
+        {
+            "source": "sentinel",
+            "ip": "2a01:e0a:eaa:4f60:dea6:32ff:fedc:d2cf",
+            "sentinel_node_addresses": ["sentnode1abc"],
+            "advertised_remote_addrs": ["[2a01:e0a:eaa:4f60:dea6:32ff:fedc:d2cf]:41596"],
+        },
+    ]}
+    def info_fetcher(endpoint):
+        if endpoint.startswith("["):
+            raise OSError("IPv6 endpoint unreachable")
+        return {"service_type": "wireguard", "service_metadata": None}
+
+    result = run_checks(shortlist, lambda address: sample_payload(), info_fetcher)
+    row = result["results"][0]
+    assert result["candidate_ip_count"] == 2
+    assert result["unique_node_count"] == 1
+    assert result["advertised_endpoint_count"] == 2
+    assert result["advertised_endpoint_info_success_count"] == 1
+    assert result["advertised_endpoint_info_error_count"] == 1
+    assert len(row["endpoint_checks"]) == 2
+    assert row["node_info"]["service_type"] == "wireguard"
