@@ -10,7 +10,9 @@ def test_endpoint_parses_ipv4_and_ipv6_advertised_ports():
 
 def test_probe_locations_include_candidate_country_and_global_regions():
     candidate = {"country": "France"}
-    assert [x["country"] for x in _locations(candidate)] == ["US", "DE", "JP", "BR", "FR"]
+    locations = _locations(candidate)
+    assert [x["country"] for x in locations if "country" in x] == ["US", "DE", "JP", "BR", "FR", "CN"]
+    assert {"magic": "AS9808", "limit": 1} in locations
 
 
 def test_result_row_marks_multi_region_tcp_reachability_without_residential_upgrade():
