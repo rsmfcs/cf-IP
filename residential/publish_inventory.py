@@ -200,10 +200,13 @@ def main() -> int:
     parser.add_argument("--output-dir", type=Path, default=Path("residential/output"))
     parser.add_argument("--ledger", type=Path, default=DEFAULT_LEDGER)
     args = parser.parse_args()
-    inventories = {
-        source: {"candidates": _load_inventory(path, source)}
-        for source, path in DEFAULT_INVENTORIES.items()
-    }
+    inventories = {}
+    for source, path in DEFAULT_INVENTORIES.items():
+        candidates = _load_inventory(path, source)
+        inventories[source] = {
+            "candidate_count": len(candidates),
+            "candidates": candidates,
+        }
     ledger = json.loads(args.ledger.read_text(encoding="utf-8")) if args.ledger.exists() else {"records": {}}
     publication = build_publication(inventories, ledger)
     write_outputs(publication, args.output_dir)
