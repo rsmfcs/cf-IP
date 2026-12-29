@@ -93,7 +93,7 @@ def test_inventory_preserves_advertised_host_ip_caveat():
     assert item["actual_exit_ip_status"] == "not_verified"
     assert item["network_type_hint"] == "isp_classified"
     assert item["residential_status"] == "unverified"
-    assert item["fetched_at"] == "2026-12-28T00:00:00Z"
+    assert inventory["fetched_at"] == "2026-12-28T00:00:00Z"
 
 
 def test_nym_performance_is_labelled_as_24h_score_not_uptime():
