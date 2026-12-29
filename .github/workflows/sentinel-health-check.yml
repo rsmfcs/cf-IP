@@ -1,0 +1,36 @@
+name: Verify Sentinel public node health
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "residential/sentinel_health_probe.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sentinel-public-health-check
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Query independent Sentinel health records
+        run: python -m residential.sentinel_health_probe
+      - name: Upload health verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sentinel-health-checks
+          path: residential/data/sentinel-health-checks.json
+          if-no-files-found: warn
+          retention-days: 30
