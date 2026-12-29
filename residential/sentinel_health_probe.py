@@ -143,7 +143,7 @@ def fetch_node_info(api_address: str, fetcher=_get_json) -> dict[str, Any]:
     return parse_node_info(payload)
 
 
-def run_checks(shortlist: dict[str, Any], fetcher=_fetch_record, info_fetcher=fetch_node_info, suchnode_fetcher=_fetch_suchnode_record) -> dict[str, Any>:
+def run_checks(shortlist: dict[str, Any], fetcher=_fetch_record, info_fetcher=fetch_node_info, suchnode_fetcher=_fetch_suchnode_record) -> dict[str, Any]:
     candidates = [item for item in shortlist.get("candidates", []) if item.get("source") == "sentinel"]
     nodes: dict[str, list[str]] = {}
     endpoint_map: dict[str, dict[str, set[str]]] = {}
