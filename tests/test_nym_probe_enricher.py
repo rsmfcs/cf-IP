@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
+from unittest.mock import MagicMock, Mock, patch
 
-from residential.nym_probe_enricher import enrich_probe_status, normalize_probe_status
+from residential.nym_probe_enricher import enrich_probe_status, fetch_gateway_status, normalize_probe_status
 
 
 def test_normalize_nym_probe_keeps_ipv4_ipv6_and_wireguard_dimensions():
@@ -73,3 +74,57 @@ def test_probe_enrichment_deduplicates_identity_lookups_and_preserves_errors():
     assert candidates[1]["nym_probe"]["status"] == "available"
     assert candidates[2]["nym_probe"]["status"] == "lookup_error"
     assert counts == {"available": 2, "missing": 0, "lookup_error": 1, "invalid_timestamp": 0}
+
+
+
+def test_normalize_probe_finds_last_probe_in_nested_api_envelopes():
+    payload = {
+        "data": {
+            "gateway": {
+                "identity_key": "node-a",
+                "details": {
+                    "last_probe": {
+                        "last_updated_utc": "2026-12-29T10:00:00Z",
+                        "outcome": {
+                            "as_exit": {"can_route_ip_external_v6": True},
+                            "wg": {"can_handshake_v6": True},
+                        },
+                    }
+                },
+            }
+        }
+    }
+    result = normalize_probe_status(
+        payload, now=datetime(2026, 12, 29, 11, 0, tzinfo=timezone.utc)
+    )
+    assert result["status"] == "available"
+    assert result["probe_path"] == "$.data.gateway.details.last_probe"
+    assert result["exit"]["can_route_ip_external_v6"] is True
+    assert result["wireguard"]["can_handshake_v6"] is True
+
+
+def test_missing_probe_reports_bounded_response_shape_for_schema_diagnostics():
+    result = normalize_probe_status({"data": {"gateway": {"identity_key": "node-a"}}})
+    assert result["status"] == "missing"
+    assert any("$.data.gateway" in path for path in result["response_shape"])
+
+
+
+def test_fetch_gateway_status_preserves_probe_sibling_to_nested_identity_metadata():
+    response_payload = {
+        "gateway": {"identity_key": "node-a"},
+        "last_probe": {
+            "last_updated_utc": "2026-12-29T10:00:00Z",
+            "outcome": {"as_exit": {"can_route_ip_external_v6": True}},
+        },
+    }
+    response = MagicMock()
+    response.__enter__.return_value = response
+    response.read.return_value = __import__("json").dumps(response_payload).encode("utf-8")
+    with patch("residential.nym_probe_enricher.urllib.request.urlopen", return_value=response):
+        payload = fetch_gateway_status("node-a")
+    normalized = normalize_probe_status(
+        payload, now=datetime(2026, 12, 29, 11, 0, tzinfo=timezone.utc)
+    )
+    assert normalized["status"] == "available"
+    assert normalized["exit"]["can_route_ip_external_v6"] is True
