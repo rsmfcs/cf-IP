@@ -235,3 +235,12 @@ jobs:
 
           echo "Failed to push IPv4 results after 3 attempts."
           exit 1
+      - name: Dispatch watchdog after successful formal scan
+        if: success() && steps.scan.outcome == 'success' && steps.publish.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/actions/workflows/watchdog.yml/dispatches" -f ref=main
+          echo "Dispatched the watchdog after the formal scan and publish completed."
