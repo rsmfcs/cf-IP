@@ -1,0 +1,44 @@
+name: Build isolated residential research outputs
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "residential/data/**"
+      - "residential/publish_inventory.py"
+      - "tests/test_residential_publish_inventory.py"
+      - ".github/workflows/residential-publish.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "43 4 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: residential-independent-publication
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate residential publication rules
+        run: |
+          python -m pip install --disable-pip-version-check pytest
+          python -m pytest -q tests/test_residential_publish_inventory.py
+      - name: Build isolated candidate and verified-exit outputs
+        run: python -m residential.publish_inventory --output-dir /tmp/residential-output
+      - name: Upload residential research outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: residential-research-outputs
+          path: /tmp/residential-output/
+          if-no-files-found: error
+          retention-days: 30
