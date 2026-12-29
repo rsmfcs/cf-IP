@@ -5,6 +5,8 @@ import ipaddress
 import json
 import sys
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from urllib.parse import quote
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -12,6 +14,10 @@ from typing import Any
 API_URL = "https://mainnet-node-status-api.nymtech.cc/dvpn/v1/directory/gateways/exit"
 USER_AGENT = "cf-IP-residential-research/0.1"
 MAX_RESPONSE_BYTES = 8 * 1024 * 1024
+RIPESTAT_NETWORK_INFO_URL = "https://stat.ripe.net/data/network-info/data.json"
+RIPESTAT_TIMEOUT = 12
+RIPESTAT_MAX_RESPONSE_BYTES = 1024 * 1024
+RIPESTAT_WORKERS = 6
 
 
 def fetch_gateways(timeout: int = 30) -> list[dict[str, Any]]:
@@ -57,6 +63,81 @@ def _matching_bgp_prefix(route: Any, address: ipaddress.IPv4Address | ipaddress.
         return None, "not_contained"
     return str(network), "matched"
 
+
+def fetch_ripestat_network_info(ip: str, timeout: int = RIPESTAT_TIMEOUT) -> dict[str, Any]:
+    """Look up the independently observed routed prefix and origin ASNs for one IP."""
+    url = f"{RIPESTAT_NETWORK_INFO_URL}?resource={quote(ip, safe=':')}"
+    request = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": USER_AGENT})
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        payload = response.read(RIPESTAT_MAX_RESPONSE_BYTES + 1)
+    if len(payload) > RIPESTAT_MAX_RESPONSE_BYTES:
+        raise ValueError("RIPEstat network-info response exceeded size limit")
+    result = json.loads(payload.decode("utf-8"))
+    if not isinstance(result, dict) or result.get("status") != "ok":
+        raise ValueError("RIPEstat network-info returned a non-ok response")
+    data = result.get("data")
+    if not isinstance(data, dict):
+        raise ValueError("RIPEstat network-info response is missing data")
+    asns = data.get("asns")
+    return {"prefix": data.get("prefix"), "asns": asns if isinstance(asns, list) else []}
+
+
+def _normalize_asn(value: Any) -> str | None:
+    if isinstance(value, int):
+        return f"AS{value}"
+    if isinstance(value, str) and value.strip():
+        normalized = value.strip().upper()
+        return normalized if normalized.startswith("AS") else f"AS{normalized}"
+    if isinstance(value, dict):
+        return _normalize_asn(value.get("asn"))
+    return None
+
+
+def enrich_bgp_routes(candidates: list[dict[str, Any]], lookup=fetch_ripestat_network_info) -> dict[str, int]:
+    """Attach RIPE RIS-observed prefixes; never infer a route from another address family."""
+    counts = {"matched": 0, "unrouted": 0, "lookup_error": 0, "invalid_response": 0}
+    with ThreadPoolExecutor(max_workers=RIPESTAT_WORKERS) as executor:
+        futures = {executor.submit(lookup, item["ip"]): item for item in candidates if isinstance(item.get("ip"), str)}
+        for future in as_completed(futures):
+            item = futures[future]
+            ip = item["ip"]
+            item["asn_route_hint_status"] = item.get("asn_route_hint_status") or item.get("bgp_prefix_status", "missing")
+            item["bgp_prefix"] = None
+            item["bgp_origin_asns"] = []
+            item["bgp_origin_asn_match"] = None
+            item["bgp_prefix_source"] = None
+            item.pop("bgp_lookup_error", None)
+            try:
+                result = future.result()
+            except Exception as exc:
+                item["bgp_prefix_status"] = "lookup_error"
+                item["bgp_lookup_error"] = str(exc)[:200]
+                counts["lookup_error"] += 1
+                continue
+            raw_prefix = result.get("prefix") if isinstance(result, dict) else None
+            raw_asns = result.get("asns", []) if isinstance(result, dict) else []
+            if not raw_prefix:
+                item["bgp_prefix_status"] = "unrouted"
+                counts["unrouted"] += 1
+                continue
+            try:
+                address = ipaddress.ip_address(ip)
+                network = ipaddress.ip_network(raw_prefix, strict=False)
+                if network.version != address.version or address not in network:
+                    raise ValueError("RIPEstat prefix does not contain candidate IP")
+            except (TypeError, ValueError):
+                item["bgp_prefix_status"] = "invalid_response"
+                counts["invalid_response"] += 1
+                continue
+            origins = sorted({asn for value in raw_asns if (asn := _normalize_asn(value)) is not None})
+            item["bgp_prefix"] = str(network)
+            item["bgp_prefix_status"] = "matched"
+            item["bgp_origin_asns"] = origins
+            expected = _normalize_asn(item.get("asn"))
+            item["bgp_origin_asn_match"] = expected in origins if expected and origins else None
+            item["bgp_prefix_source"] = "RIPEstat network-info (RIPE RIS/RISwhois)"
+            counts["matched"] += 1
+    return counts
 
 def normalize_gateways(gateways: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     candidates: list[dict[str, Any]] = []
