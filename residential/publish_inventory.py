@@ -86,7 +86,7 @@ def build_publication(
         relay_ip = _public_ip(relay_ip, "validation ledger key")
         if not isinstance(record, dict):
             continue
-        if record.get("residential_status") != "verified" or record.get("validation_level") != "residential_verified":
+        if (record.get("residential_status") != "verified"\n                or record.get("validation_level") != "residential_verified"\n                or record.get("residential_review_status") != "approved"):
             continue
         evidence = record.get("residential_evidence")
         if not isinstance(evidence, list) or not evidence:
