@@ -11,7 +11,12 @@ on:
         description: Used only when candidate_ip is empty
         required: false
         default: JP
-        type: string
+        type: choice
+        options:
+          - JP
+          - KR
+          - HK
+          - SG
 
 permissions:
   contents: write
