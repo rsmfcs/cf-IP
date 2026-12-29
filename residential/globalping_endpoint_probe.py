@@ -99,7 +99,8 @@ def _create_measurement(candidate: dict[str, Any]) -> tuple[dict[str, Any], dict
             "protocol": "TCP",
             "port": port,
             "packets": 3,
-            "ipVersion": version,
+            # A literal IP target already fixes the address family. Globalping
+            # rejects ipVersion when target is an IP literal (it is for domains).
         },
     }
     response = _request_json(f"{API}/measurements", request)
