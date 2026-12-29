@@ -621,3 +621,49 @@ Nym 还列出 AaITR 等 Real last-mile 商业线路产品作为研究对象，�
 - **Init7 联系渠道：** 若 Oceanus 无法说明具体线路，Init7 的公开网络/合作联系渠道可用于询问 Fiber7 对服务器及家庭节点部署的政策；不向 abuse 地址发送商业合作询问。参考：[Init7 network contacts](https://as13030.net/)、[RIPE member record](https://www.ripe.net/membership/member-support/list-of-members/ch/kuenzler/)。
 
 **本次没有向任何运营者发送邮件，没有创建账户、支付费用或连接候选节点。住宅订阅与 Cloudflare 主扫描均未改变。**
+
+
+### 2026-12-29 Sentinel 代表节点验证顺序与费用门槛
+
+#### 对现有快照重新分层
+
+复核仓库 `residential/data/sentinel-residential-candidates.json`（抓取时间 2026-12-28 09:58 UTC）：
+- 31 个公开候选地址来自 SentNodes Residential 标签与 Sentinel 链上 `remote_addrs`；
+- 13 个地址同时得到 OpenASN `residential_isp` 交叉分类，对应 11 个 node identity、8 个 ASN；
+- 另外 18 个地址与 OpenASN 的 hosting 分类冲突，不能因 SentNodes 标签而继续保留为优先家宽候选；
+- 13 个交叉确认地址仍然全部是 `candidate_only`，实际隧道出口均未验证，物理家庭部署也未证实。
+
+交叉确认只说明网络标签彼此吻合，不等于 13 个真实家庭。地址数、节点身份数、家庭线路数必须分别统计。
+
+#### 少量代表节点的优先级
+
+若取得节点运营者授权并确认 session 费用后，优先从 13 个地址中选取每个已知消费者 ISP 的一个代表身份，而不是按 IP 数量批量验证：
+
+1. 法国 Free（AS12322）：优先选一个双栈节点身份，单次会话同时观察 IPv4/IPv6 出口；另一个 Free 节点暂不重复测试。
+2. 法国 Orange（AS3215）：一个 IPv4 代表节点。
+3. 法国 Bouygues Telecom（AS5410）：一个 IPv4 代表节点。
+4. 加拿大 Distributel（AS6407）：一个 IPv4 代表节点。
+5. 瑞典 Telia Company（AS3301）：一个 IPv4 代表节点。
+6. 泰国 National Telecom（AS9931）：一个 IPv4 代表节点。
+
+两个 ASN enrichment 缺少组织名称的候选（其中一个 ASN 虽被分类为 ISP，但组织未知）暂列低优先级，不先花费 session 额度。相同 ASN 下多个节点也不能据此视为多个家庭。
+
+#### Sentinel 官方客户端验证和付费限制（按候选链版本区分）
+
+**重要版本边界：** 本仓库候选快照的 `chain_source` 是 `https://lcd.sentinel.co/sentinel/node/v3/nodes`，属于 Sentinel Hub Cosmos 主网 `sentinelhub-2`，不是新 Solana 客户端流程。Nym/Sentinel 候选中的链上 node address 为 `sentnode...`，应按 Cosmos 主网资料核对。
+
+- 对当前候选所处的 Cosmos 主网，官方旧版 CLI 是 `sentinel-dvpncli`。只读查询可以查看 node、price、session 等链上信息；`tx session-start` 会创建付费会话，按 GB 或小时分配流量/时长，并可设 `--max-price`。官方 `sentinel-dvpncli inspect` 本身会建立一个临时 session 后再结束，因此**不能把 inspect 当作零成本纯探测**；除非先确认 max-price、代币余额和交易费用，否则不运行。
+- `sentinel-dvpncli connect` 需要一个已存在的 active session；结束时还需显式取消 session。官方文档：[CLI commands](https://docs.sentinel.co/dvpn-cli/commands/list)、[session-start transaction](https://docs.sentinel.co/dvpn-cli/commands/transaction)。
+- Sentinel 新版 Solana 文档明确说明其页面目前针对 devnet，且与旧的 Sentinel Hub (Cosmos) 流程不同。新版 `sentinel-dvpn` / `sentinel-dvpnd` 命令不能直接套用到本仓库当前 Cosmos 候选。参考：[Sentinel Solana docs network status](https://docs.sentinel.co/solana)。
+
+
+
+#### 执行门槛
+
+- 当前只做静态候选筛选；不对公开节点做端口扫描、批量探测或未经授权的握手。
+- 只有节点运营者明确允许测试，且单次 session 的价格、付款方式、流量/时间上限已知后，才考虑一个代表节点。
+- 未经用户明确批准，不购买 P2P、SOL 或应用内额度，不建立付费 session。
+- 获准测试时使用自有 IP 回显端点，确认流量确实经过目标隧道、默认路由没有被意外改变、至少两个独立 HTTPS 回显服务观察到同一出口；完成后停止 session 并清理临时配置。
+- 只有再取得物理住宅线路证据、实际出口证据和使用/公开许可，才允许人工审核升级；否则仍是 `candidate_only`。
+
+**本次没有发起 Sentinel session、没有支付代币、没有探测候选端口，也没有改变住宅订阅。**
