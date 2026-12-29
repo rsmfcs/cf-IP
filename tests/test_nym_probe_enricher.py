@@ -73,3 +73,36 @@ def test_probe_enrichment_deduplicates_identity_lookups_and_preserves_errors():
     assert candidates[1]["nym_probe"]["status"] == "available"
     assert candidates[2]["nym_probe"]["status"] == "lookup_error"
     assert counts == {"available": 2, "missing": 0, "lookup_error": 1, "invalid_timestamp": 0}
+
+
+
+def test_normalize_probe_finds_last_probe_in_nested_api_envelopes():
+    payload = {
+        "data": {
+            "gateway": {
+                "identity_key": "node-a",
+                "details": {
+                    "last_probe": {
+                        "last_updated_utc": "2026-12-29T10:00:00Z",
+                        "outcome": {
+                            "as_exit": {"can_route_ip_external_v6": True},
+                            "wg": {"can_handshake_v6": True},
+                        },
+                    }
+                },
+            }
+        }
+    }
+    result = normalize_probe_status(
+        payload, now=datetime(2026, 12, 29, 11, 0, tzinfo=timezone.utc)
+    )
+    assert result["status"] == "available"
+    assert result["probe_path"] == "$.data.gateway.details.last_probe"
+    assert result["exit"]["can_route_ip_external_v6"] is True
+    assert result["wireguard"]["can_handshake_v6"] is True
+
+
+def test_missing_probe_reports_bounded_response_shape_for_schema_diagnostics():
+    result = normalize_probe_status({"data": {"gateway": {"identity_key": "node-a"}}})
+    assert result["status"] == "missing"
+    assert any("$.data.gateway" in path for path in result["response_shape"])
