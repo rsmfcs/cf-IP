@@ -4,26 +4,26 @@
 
 ## 当前接入来源
 
-| 来源 | 当前采集内容 | 最新快照（2026-12-28 UTC） | 证据边界 |
+| 来源 | 当前采集内容 | 最新快照（2026-12-29 UTC） | 证据边界 |
 |---|---|---:|---|
-| VPN Gate | 官方志愿者 VPN 中继目录 IP 与公开性能元数据 | 78 个候选（全部 IPv4）；JP 29、KR 38、TH 5，其余国家各 1；OpenASN：`residential_isp` 73、`business` 3、`hosting` 1、`vpn` 1 | `residential_isp` 仅是网络分类，不是家庭数量或住宅证明；志愿者可能使用家宽、校园、企业、移动或机房网络 |
-| Nym Exit Directory | 官方可用 Exit Gateway 的 ISP-classified 节点及公布主机 IP | 437 个出口网关；38 个 ISP/residential 分类节点；45 个唯一 IP（IPv4 38、IPv6 7） | Nym 的 residential 是 ASN/IP 网络分类，不证明节点实际在家庭，也不证明公布 IP 是隧道最终出口 |
-| Sentinel / SentNodes | SentNodes 第三方 Residential 标签筛选 + Sentinel 链上 `remote_addrs` | 2,129 个目录节点；36 个活跃健康非重复筛选节点；31 个唯一 IP（IPv4 24、IPv6 7） | `isResidential` 是第三方标签；`remote_addrs` 是运营者公布的连接地址，不是物理家宽证明或最终 NAT 出口验证 |
-| Mysterium | 按国家和网络类型统计公开服务提案数 | residential 22,361 proposals | 不是独立节点数，也不是 IP 数；不导出节点地址 |
+| VPN Gate | 官方志愿者 VPN 中继目录 IP 与公开性能元数据 | 78 个候选（全部 IPv4）；OpenASN：`residential_isp` 72、`business` 4、`hosting` 1、`vpn` 1 | `residential_isp` 仅是网络分类，不是家庭数量或住宅证明；志愿者可能使用家宽、校园、企业、移动或机房网络 |
+| Nym Exit Directory | 官方可用 Exit Gateway 的 ISP-classified 节点及公布主机 IP | 444 个出口网关；38 个 ISP 分类节点；45 个唯一 IP（IPv4 38、IPv6 7）；上游路由字段仅有 38 条与地址族及地址匹配，7 条 IPv6 记录不再错误继承 IPv4 前缀 | Nym 的 residential 是 ASN/IP 网络分类，不证明节点实际在家庭，也不证明公布 IP 是隧道最终出口 |
+| Sentinel / SentNodes | SentNodes 第三方 Residential 标签筛选 + Sentinel 链上 `remote_addrs` | 2,128 个目录节点；34 个活跃健康非重复筛选节点；30 个唯一 IP（IPv4 23、IPv6 7） | `isResidential` 是第三方标签；`remote_addrs` 是运营者公布的连接地址，不是物理家宽证明或最终 NAT 出口验证 |
+| Mysterium | 按国家和网络类型统计公开服务提案数 | residential 21,962 proposals | 不是独立节点数，也不是 IP 数；不导出节点地址 |
 
 ### OpenASN 交叉核验
 
 OpenASN 只提供 IPv4/IPv6 网络分类，不产生 IP。最新快照结果：
 
-- **Nym 45 个 IP：** 12 residential_isp、31 hosting、2 unknown；与 Nym 标签相互印证 12 个、冲突 31 个、无法判断 2 个。
-- **Sentinel 31 个 IP：** 13 residential_isp、13 hosting、5 business；与 SentNodes Residential 标签相互印证 13 个、冲突 18 个。
-- **VPN Gate：** 当前 78 条记录全部完成 ASN 与 OpenASN 查询，73 residential_isp、3 business、1 hosting、1 vpn。它们仍是志愿者中继，不等于 78 条已验证家宽。
+- **Nym 45 个 IP：** 12 `residential_isp`、31 `hosting`、2 `unknown`；与 Nym 标签相互印证 12 个、冲突 31 个、无法判断 2 个。
+- **Sentinel 30 个 IP：** 13 `residential_isp`、13 `hosting`、4 `business`；与 SentNodes Residential 标签相互印证 13 个、冲突 17 个。
+- **VPN Gate：** 当前 78 条记录全部完成 ASN 与 OpenASN 查询，72 `residential_isp`、4 `business`、1 `hosting`、1 `vpn`。它们仍是志愿者中继，不等于 78 条已验证家宽。
 
 即使两个分类来源都判定为 ISP/residential，也只能说明网络分类相互印证，不能证明设备位于家庭。OpenASN 的 `residential_isp` 不等于真实家庭用户，也无法检测 residential proxy。
 
 ### 地区覆盖提示
 
-Mysterium 当前 residential proposal 计数中，US 13,956、KR 304、SG 256、JP 109、HK 94。它们只是服务提案计数，不是 IP 资源。Sentinel 当前 31 个候选仅有 JP 1 个，未发现 HK、KR、SG。Nym 当前快照也没有 HK、KR、SG 候选，日本仅 1 个。**香港、韩国、新加坡的真实家宽来源仍未解决。**
+Mysterium 当前 residential proposal 计数中，US 13,866、KR 224、SG 223、JP 108、HK 93。它们只是服务提案计数，不是 IP 资源。Sentinel 当前 30 个候选仅有 JP 1 个，未发现 HK、KR、SG。Nym 当前快照也没有 HK、KR、SG 候选，日本仅 1 个。**香港、韩国、新加坡的真实家宽来源仍未解决。**
 
 
 > **免费来源原则（2026-12-29 更新）：** VPN Gate 官方 CSV/API 是唯一上游，第三方镜像不重复计数；OpenASN 只做离线网络分类；Strait 属于邀请式熟人共享，People's Open 属于社区 Mesh，均不是可批量下载的全球家宽出口目录。未经节点所有者明确授权，不自动连接、不扫描、不把候选升级为已验证家宽。详见 [来源调查补充](SOURCE-RESEARCH.md)。
@@ -39,10 +39,11 @@ Mysterium 当前 residential proposal 计数中，US 13,956、KR 304、SG 256、
 - 数据变更才提交；提交前 fetch/rebase，最多重试 push 3 次。rebase 后从本次运行的原始快照整体恢复 `residential/data/`，避免 Git 文本合并把两轮 JSON 数组拼接、却保留另一轮计数元数据。
 - 代码路径变更触发工作流；`residential/data/**` 数据提交不会再次触发采集，避免重复运行。
 - 任一来源失败应保留其上次成功快照；来源不可用不应导致其他独立来源的数据被错误清空。
+- 完成数据提交（或确认数据未变化）后，在同一工作流内构建并上传 `residential-research-outputs` artifact，保留 30 天；这样不依赖 `GITHUB_TOKEN` 推送再次触发其他工作流。
 
 ## 各来源说明
 
-最新一次完整采集（2026-12-28 09:59 UTC）成功，三个 IP 清单均通过数量一致性校验：VPN Gate 78、Nym 45、Sentinel 31；共 154 条记录，跨来源去重后仍为 154 个唯一 IP（当前快照无跨来源重复）。
+最新一次完整采集（2026-12-29 08:01 UTC）成功，三个 IP 清单均通过数量一致性校验：VPN Gate 78、Nym 45、Sentinel 30；共 153 条记录，跨来源去重后仍为 153 个唯一 IP（当前快照无跨来源重复）。
 
 ### VPN Gate
 
@@ -138,13 +139,13 @@ Discovery API：<https://discovery.mysterium.network/api/v4>
 
 ## 独立输出与准入流水线
 
-工作流：`.github/workflows/residential-publish.yml`
+工作流：`.github/workflows/residential-publish.yml`（用于手动构建，或手动修改数据/发布脚本时由 push 触发）。
 
-- 每日 UTC 04:43（北京时间 12:43）生成一次，也支持手动运行；候选采集在 UTC 04:23，错开 20 分钟。
+- 日常采集在 `.github/workflows/residential-candidates.yml` 的同一次运行中完成构建和 artifact 上传；不再设置独立的每日 04:43 构建任务，避免重复构建。
 - 输出只作为独立研究 artifact，不写入 `src/`、Cloudflare 扫描候选池或现有订阅。
 - `candidate-inventory.json` 汇总三个来源并按 IP 去重，保留来源记录；候选默认标记 `candidate_only / unverified`。
 - `tunnel-verified.json` 只收录成功建立隧道、至少两个探测目标均走 tun 接口且默认路由未改变的实测出口。
 - `residential-verified.json` 与 IPv4/IPv6 文本订阅只接收同时满足 `validation_level=residential_verified`、`residential_status=verified`、`residential_review_status=approved` 且附有非空 `residential_evidence` 的记录。当前没有这样的批准记录，因此正式家宽 IPv4/IPv6 文件应为空。
-- 工作流以只读权限运行，产物保留 30 天，不会自动把 ISP/ASN 分类升级成家宽，也不会自动连接候选节点。
+- 手动发布工作流以只读权限运行，产物保留 30 天，不会自动把 ISP/ASN 分类升级成家宽，也不会自动连接候选节点。
 
 这一步建立了住宅项目独立的数据输出层；并不表示当前已发现可发布的真实家宽 IP。真实家宽订阅只有在人工审核的证据达到准入要求后才会出现。

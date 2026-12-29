@@ -94,3 +94,13 @@ jobs:
 
           echo "Failed to push candidate inventory after 3 attempts."
           exit 1
+
+      - name: Build isolated residential research outputs
+        run: python -m residential.publish_inventory --output-dir /tmp/residential-output
+      - name: Upload residential research outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: residential-research-outputs
+          path: /tmp/residential-output/
+          if-no-files-found: error
+          retention-days: 30
