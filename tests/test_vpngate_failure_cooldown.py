@@ -44,3 +44,26 @@ def test_record_failed_attempts_updates_only_failure_ledger():
     assert record["failure_category"] == "authentication_rejected"
     assert record["attempts"][0]["workflow_run_id"] == "123"
     assert ledger["record_count"] == 1
+
+
+def test_cooling_down_relays_are_excluded_from_country_candidates(tmp_path):
+    from residential.vpngate_profile_preflight import select_country_candidates
+
+    path = tmp_path / "failed-attempts.json"
+    path.write_text(json.dumps({"records": {
+        "198.51.100.10": {"last_failed_at": "2026-12-29T10:00:00Z"}
+    }}))
+    now = datetime(2026, 12, 29, 11, 0, tzinfo=timezone.utc)
+    cooling = load_cooling_down_relay_ips(path, now=now)
+    rows = []
+    for ip, score in (("198.51.100.10", "100"), ("198.51.100.11", "90")):
+        rows.append({
+            "IP": ip,
+            "CountryShort": "KR",
+            "Score": score,
+            "Speed": "100",
+            "OpenVPN_ConfigData_Base64": "profile",
+        })
+    assert select_country_candidates(rows, "KR", limit=2, excluded_ips=cooling) == [
+        "198.51.100.11"
+    ]
