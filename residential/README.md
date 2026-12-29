@@ -51,7 +51,7 @@ Mysterium 当前 residential proposal 计数中，US 13,956、KR 304、SG 256、
 
 官方目录：<https://mainnet-node-status-api.nymtech.cc/dvpn/v1/directory/gateways/exit>
 
-只采集官方 Exit Directory 中 `location.asn.kind=residential` 的可用节点及其公开 `ip_addresses`。不执行 Nym 文档引用的第三方 Gist Shell 脚本，也不依赖第三方临时 residential JSON API。Nym 官方明确区分 ISP-classified gateway 与 home-hosted node：前者只是网络归属分类，后者才涉及节点实际运行在家庭线路上。**本轮找到一组高可信度的真实家宽线索：** Nym 官方 home-hosted 文档说明其瑞士家庭节点方案运行在 Init7 Fiber7；当前目录/节点状态数据同时显示 4 个 Oceanus Switzerland CH 节点位于 Thalwil、ASN AS13030 Init7，与该方案吻合。现有 Nym 快照对应 4 个节点、8 个公开地址（4 IPv4 + 4 IPv6）。这组数据应列为优先验证对象，但单个地址的物理安装位置和实际隧道出口仍未逐一独立验证，不能直接标记为 residential_verified。
+只采集官方 Exit Directory 中 `location.asn.kind=residential` 的可用节点及其公开 `ip_addresses`。不执行 Nym 文档引用的第三方 Gist Shell 脚本，也不依赖第三方临时 residential JSON API。Nym 官方明确区分 ISP-classified gateway 与 home-hosted node：前者只是网络归属分类，后者才涉及节点实际运行在家庭线路上。**本轮找到一组高可信度的真实家宽线索：** Nym 官方 home-hosted 文档说明其瑞士家庭节点方案运行在 Init7 Fiber7；当前目录/节点状态数据同时显示 4 个 Oceanus Switzerland CH 节点位于 Thalwil、ASN AS13030 Init7，与该方案吻合。现有 Nym 快照对应 4 个节点、8 个公开地址（4 IPv4 + 4 IPv6）。这组数据应列为优先验证对象，但单个地址的物理安装位置和实际隧道出口仍未逐一独立验证，不能直接标记为 residential_verified。4 个节点同属 Oceanus、同一城市和同一 ASN，地址也集中在同一前缀；不能据此计算成 4 个独立家庭，当前只按一个运营者/站点集群处理。
 
 ### Sentinel / SentNodes
 
@@ -60,7 +60,7 @@ Sentinel LCD：<https://lcd.sentinel.co/sentinel/node/v3/nodes>
 
 采集器先从 SentNodes 分页目录筛选 `isResidential=true`、`isActive=true`、`isHealthy=true` 且非重复节点，再查询对应 Sentinel 链上 v3 节点详情中的 `remote_addrs`。只提取字面公网 IPv4/IPv6，不解析主机名、不扫描端口、不建立 VPN 会话、不读取凭据。全部链上查询失败时拒绝写入空快照。
 
-SentNodes 的 Residential 分类来源、判定规则和误报率没有得到独立证明。Sentinel 节点可运行在 VPS 或家庭设备；链上登记地址用于客户端连接，不代表实际家庭宽带出口。当前 OpenASN 已显示 18/31 个候选与 hosting/business 分类冲突，不能直接当成家宽池。
+SentNodes 的 Residential 分类来源、判定规则和误报率没有得到独立证明。Sentinel 节点可运行在 VPS 或家庭设备；链上登记地址用于客户端连接，不代表实际家庭宽带出口。当前 OpenASN 显示 13/31 个候选与 ISP 分类相互印证，其余 18 个与 hosting/business 分类冲突。13 个候选分布在 11 个节点身份、8 个 ASN（加拿大 4、法国 4、瑞典 1、泰国 1、美国 1 个节点；法国的两个 Free 节点各有 IPv4+IPv6）。它们是下一批优先核验对象，不是已证明的 11 户家庭。
 
 ### Mysterium
 
