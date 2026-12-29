@@ -5,6 +5,7 @@ import pytest
 
 from residential.vpngate_failure_cooldown import (
     load_cooling_down_relay_ips,
+    main,
     record_failed_attempts,
 )
 
@@ -67,3 +68,43 @@ def test_cooling_down_relays_are_excluded_from_country_candidates(tmp_path):
     assert select_country_candidates(rows, "KR", limit=2, excluded_ips=cooling) == [
         "198.51.100.11"
     ]
+
+
+def test_cli_records_failed_fallbacks_from_successful_probe(tmp_path, monkeypatch):
+    result_path = tmp_path / "probe-result.json"
+    ledger_path = tmp_path / "failed-attempts.json"
+    result_path.write_text(json.dumps({
+        "status": "connected_and_verified",
+        "validated_at": "2026-12-29T07:43:40Z",
+        "failed_candidates": [{
+            "relay_ip": "198.51.100.10",
+            "failure_category": "authentication_rejected",
+        }],
+    }))
+    monkeypatch.setattr("sys.argv", [
+        "vpngate_failure_cooldown",
+        "--result", str(result_path),
+        "--ledger", str(ledger_path),
+        "--run-id", "456",
+        "--run-attempt", "1",
+    ])
+    assert main() == 0
+    ledger = json.loads(ledger_path.read_text())
+    assert ledger["records"]["198.51.100.10"]["last_failed_at"] == "2026-12-29T07:43:40Z"
+
+
+def test_cli_successful_probe_without_failed_fallbacks_is_noop(tmp_path, monkeypatch):
+    result_path = tmp_path / "probe-result.json"
+    ledger_path = tmp_path / "failed-attempts.json"
+    result_path.write_text(json.dumps({
+        "status": "connected_and_verified",
+        "validated_at": "2026-12-29T07:43:40Z",
+        "failed_candidates": [],
+    }))
+    monkeypatch.setattr("sys.argv", [
+        "vpngate_failure_cooldown",
+        "--result", str(result_path),
+        "--ledger", str(ledger_path),
+    ])
+    assert main() == 0
+    assert not ledger_path.exists()
