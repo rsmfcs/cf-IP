@@ -113,6 +113,11 @@ def _curl_json(host: str, address: str, interface: str) -> dict[str, Any]:
     return data
 
 
+def _authentication_modes(profile_requires_auth: bool) -> list[bool]:
+    """Try the profile-declared mode first, then the alternate VPN Gate auth mode."""
+    return [profile_requires_auth, not profile_requires_auth]
+
+
 def _failure_category(log_contents: str, error: Exception | None = None) -> str:
     upper = log_contents.upper()
     if "AUTH_FAILED" in upper:
@@ -133,6 +138,7 @@ def _probe_one_candidate(
     default_routes_before: str,
     root: Path,
     attempt_index: int,
+    auth_required_override: bool | None = None,
 ) -> dict[str, Any]:
     profile = extract_safe_profile(records, selected_ip)
     auth_required = any(
@@ -140,6 +146,9 @@ def _probe_one_candidate(
         for line in profile.splitlines()
         if line.strip() and not line.lstrip().startswith(("#", ";"))
     )
+    profile_auth_required = auth_required
+    if auth_required_override is not None:
+        auth_required = auth_required_override
     auth_path = root / f"auth-{attempt_index}.txt"
     config_path = root / f"client-{attempt_index}.ovpn"
     auth_file: str | None = None
@@ -196,7 +205,7 @@ def _probe_one_candidate(
 
             return {
                 "status": "connected_and_verified",
-                "auth_required_by_profile": auth_required,
+                "auth_required_by_profile": profile_auth_required,
                 "auth_mode": "vpn/vpn" if auth_required else "no credentials",
                 "relay_ip": selected_ip,
                 "relay_port": next(
@@ -248,23 +257,58 @@ def run_probe(candidate_ip: str, country: str | None = None) -> dict[str, Any]:
                 flush=True,
             )
             try:
-                result = _probe_one_candidate(
-                    selected_ip, records, resolved, default_routes_before, root, attempt_index
+                profile = extract_safe_profile(records, selected_ip)
+                profile_auth_required = any(
+                    shlex.split(line, comments=True, posix=True)[:1] == ["auth-user-pass"]
+                    for line in profile.splitlines()
+                    if line.strip() and not line.lstrip().startswith(("#", ";"))
                 )
-                result["candidate_attempts"] = attempt_index
-                result["failed_candidates"] = failures
-                return result
+                auth_modes = _authentication_modes(profile_auth_required)
+                for auth_index, use_credentials in enumerate(auth_modes, start=1):
+                    mode_name = "vpn/vpn" if use_credentials else "no credentials"
+                    print(
+                        f"Candidate {selected_ip}: trying authentication mode "
+                        f"{auth_index}/2 ({mode_name}).",
+                        flush=True,
+                    )
+                    try:
+                        result = _probe_one_candidate(
+                            selected_ip, records, resolved, default_routes_before, root,
+                            attempt_index * 2 + auth_index, auth_required_override=use_credentials,
+                        )
+                        result["candidate_attempts"] = attempt_index
+                        result["failed_candidates"] = failures
+                        return result
+                    except Exception as exc:
+                        message = str(exc)
+                        category = message.split(":", 1)[0] if ":" in message else "probe_failed"
+                        failures.append({
+                            "relay_ip": selected_ip,
+                            "auth_mode": mode_name,
+                            "failure_category": category,
+                            "diagnostic": message[:1200],
+                        })
+                        print(
+                            f"Candidate {selected_ip} failed ({category}) using {mode_name}.",
+                            flush=True,
+                        )
+                        if category != "authentication_rejected":
+                            break
+                print(
+                    f"Candidate {selected_ip} exhausted authentication modes; "
+                    f"{len(candidates) - attempt_index} candidate(s) remain.",
+                    flush=True,
+                )
             except Exception as exc:
                 message = str(exc)
                 category = message.split(":", 1)[0] if ":" in message else "probe_failed"
-                safe_message = message[:1200]
                 failures.append({
                     "relay_ip": selected_ip,
                     "failure_category": category,
-                    "diagnostic": safe_message,
+                    "diagnostic": message[:1200],
                 })
                 print(
-                    f"Candidate {selected_ip} failed ({category}); "
+                    f"Candidate {selected_ip} could not be prepared ({category}); "
                     f"{len(candidates) - attempt_index} candidate(s) remain.",
                     flush=True,
                 )

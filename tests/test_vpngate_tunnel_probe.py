@@ -59,3 +59,11 @@ def test_classifies_authentication_rejection_without_fallback_auth_guessing():
 def test_classifies_tls_and_timeout_failures():
     assert _failure_category("TLS Error: TLS key negotiation failed") == "tls_handshake_failed"
     assert _failure_category("Inactivity timeout (--ping-restart)") == "connection_timeout"
+
+
+
+def test_profile_authentication_mode_order_includes_official_fallback():
+    from residential.vpngate_tunnel_probe import _authentication_modes
+
+    assert _authentication_modes(True) == [True, False]
+    assert _authentication_modes(False) == [False, True]
