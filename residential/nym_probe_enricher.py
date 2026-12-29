@@ -81,12 +81,63 @@ def _object_paths(value: Any, path: str = "$", depth: int = 0) -> list[str]:
     return paths[:20]
 
 
+def _find_probe_sections(value: Any, path: str = "$", depth: int = 0) -> tuple[dict[str, Any], dict[str, Any], str | None]:
+    """Find the documented exit and WireGuard probe sections in a result object."""
+    if depth > 8:
+        return {}, {}, None
+    if isinstance(value, dict):
+        outcome = value.get("outcome")
+        if isinstance(outcome, dict):
+            exit_data = outcome.get("as_exit")
+            wg_data = outcome.get("wg")
+            if isinstance(exit_data, dict) or isinstance(wg_data, dict):
+                return (
+                    exit_data if isinstance(exit_data, dict) else {},
+                    wg_data if isinstance(wg_data, dict) else {},
+                    f"{path}.outcome",
+                )
+        if isinstance(value.get("as_exit"), dict) or isinstance(value.get("wg"), dict):
+            return (
+                value.get("as_exit") if isinstance(value.get("as_exit"), dict) else {},
+                value.get("wg") if isinstance(value.get("wg"), dict) else {},
+                path,
+            )
+        for key, nested in value.items():
+            if isinstance(nested, (dict, list)):
+                exit_data, wg_data, found_path = _find_probe_sections(nested, f"{path}.{key}", depth + 1)
+                if found_path is not None:
+                    return exit_data, wg_data, found_path
+    elif isinstance(value, list):
+        for index, nested in enumerate(value[:100]):
+            exit_data, wg_data, found_path = _find_probe_sections(nested, f"{path}[{index}]", depth + 1)
+            if found_path is not None:
+                return exit_data, wg_data, found_path
+    return {}, {}, None
+
+
 def normalize_probe_status(payload: dict[str, Any], now: datetime | None = None) -> dict[str, Any]:
-    probe, probe_path = _find_last_probe(payload)
-    if not isinstance(probe, dict):
+    """Normalize the live Gateway schema: last_probe_result + root last_updated_utc.
+
+    Older API examples used last_probe. Keep that as a compatibility fallback,
+    but prefer the current documented Gateway fields.
+    """
+    probe_result = payload.get("last_probe_result")
+    legacy_probe, legacy_path = _find_last_probe(payload)
+    if not isinstance(probe_result, dict):
+        probe_result = legacy_probe if isinstance(legacy_probe, dict) else None
+        probe_path = legacy_path
+    else:
+        probe_path = "$.last_probe_result"
+
+    if not isinstance(probe_result, dict):
         return {"status": "missing", "last_updated_utc": None, "is_stale": None,
                 "exit": {}, "wireguard": {}, "response_shape": _object_paths(payload)}
-    timestamp = probe.get("last_updated_utc")
+
+    timestamp = (
+        payload.get("last_updated_utc")
+        or probe_result.get("last_updated_utc")
+        or probe_result.get("timestamp")
+    )
     parsed: datetime | None = None
     if isinstance(timestamp, str):
         try:
@@ -97,12 +148,8 @@ def normalize_probe_status(payload: dict[str, Any], now: datetime | None = None)
             parsed = None
     current = now or datetime.now(timezone.utc)
     is_stale = (current - parsed > STALE_AFTER) if parsed else None
-    outcome = probe.get("outcome")
-    outcome = outcome if isinstance(outcome, dict) else {}
-    exit_data = outcome.get("as_exit")
-    exit_data = exit_data if isinstance(exit_data, dict) else {}
-    wg_data = outcome.get("wg")
-    wg_data = wg_data if isinstance(wg_data, dict) else {}
+
+    exit_data, wg_data, outcome_path = _find_probe_sections(probe_result, probe_path or "$")
     exit_keys = (
         "can_connect", "can_route_ip_v4", "can_route_ip_external_v4",
         "can_route_ip_v6", "can_route_ip_external_v6",
@@ -123,20 +170,25 @@ def normalize_probe_status(payload: dict[str, Any], now: datetime | None = None)
             value = wg_data.get(f"{metric}_{family}")
             if isinstance(value, int) and value >= 0:
                 wg_result[f"{metric}_{family}"] = value
+
+    has_probe_dimensions = bool(exit_data or wg_data)
+    status = "available" if parsed and has_probe_dimensions else (
+        "invalid_timestamp" if not parsed else "incomplete"
+    )
     return {
-        "status": "available" if parsed else "invalid_timestamp",
+        "status": status,
         "last_updated_utc": timestamp if isinstance(timestamp, str) else None,
         "probe_path": probe_path,
+        "outcome_path": outcome_path,
         "is_stale": is_stale,
         "exit": exit_result,
         "wireguard": wg_result,
-        "source": "Nym Node Status API last_probe",
+        "source": "Nym Node Status API last_probe_result",
         "semantics": (
             "Nym-operated functional probe through the gateway; not an independently "
             "observed client egress IP and not proof of residential hosting."
         ),
     }
-
 
 def enrich_probe_status(candidates: list[dict[str, Any]], lookup=fetch_gateway_status,
                         now: datetime | None = None) -> dict[str, int]:
