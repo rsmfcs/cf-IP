@@ -86,7 +86,13 @@ def _locations(candidate: dict[str, Any]) -> list[dict[str, Any]]:
     local_code = COUNTRY_CODES.get(str(candidate.get("country")))
     if local_code and local_code not in countries:
         countries.append(local_code)
-    return [{"country": country, "limit": 1} for country in countries]
+    locations = [{"country": country, "limit": 1} for country in countries]
+    # Explicit China-side checks: AS9808 is China Mobile; country-level CN is
+    # a fallback to any available mainland probe when no AS9808 probe is online.
+    locations.append({"magic": "AS9808", "limit": 1})
+    if "CN" not in countries:
+        locations.append({"country": "CN", "limit": 1})
+    return locations
 
 
 def _create_measurement(candidate: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -212,7 +218,7 @@ def run_probe(shortlist: dict[str, Any]) -> dict[str, Any]:
         "source": "Globalping public community probes",
         "fetched_at": datetime.now(timezone.utc).isoformat(),
         "test_type": "TCP ping to each Sentinel-advertised endpoint port; 3 packets per probe",
-        "probe_locations": "US, DE, JP, BR, plus the candidate's own country when not already included; one probe per location",
+        "probe_locations": "US, DE, JP, BR, candidate country, China Mobile AS9808, and mainland China fallback; one probe per location",
         "candidate_count": len(candidates),
         "measurement_count": len(created),
         "result_count": len(rows),
