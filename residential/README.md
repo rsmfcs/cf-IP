@@ -126,3 +126,16 @@ Discovery API：<https://discovery.mysterium.network/api/v4>
 - [PSM VPN Gate residential 实现说明](https://psm-docs.pages.dev/en/features/residential)
 - [OpenRung](https://openrung.org/)
 - [DeVPN 白皮书](https://devpn.org/whitepaper)
+
+## 独立输出与准入流水线
+
+工作流：`.github/workflows/residential-publish.yml`
+
+- 每日 UTC 04:43（北京时间 12:43）生成一次，也支持手动运行；候选采集在 UTC 04:23，错开 20 分钟。
+- 输出只作为独立研究 artifact，不写入 `src/`、Cloudflare 扫描候选池或现有订阅。
+- `candidate-inventory.json` 汇总三个来源并按 IP 去重，保留来源记录；候选默认标记 `candidate_only / unverified`。
+- `tunnel-verified.json` 只收录成功建立隧道、至少两个探测目标均走 tun 接口且默认路由未改变的实测出口。
+- `residential-verified.json` 与 IPv4/IPv6 文本订阅只接收同时满足 `validation_level=residential_verified`、`residential_status=verified`、`residential_review_status=approved` 且附有非空 `residential_evidence` 的记录。当前没有这样的批准记录，因此正式家宽 IPv4/IPv6 文件应为空。
+- 工作流以只读权限运行，产物保留 30 天，不会自动把 ISP/ASN 分类升级成家宽，也不会自动连接候选节点。
+
+这一步建立了住宅项目独立的数据输出层；并不表示当前已发现可发布的真实家宽 IP。真实家宽订阅只有在人工审核的证据达到准入要求后才会出现。
