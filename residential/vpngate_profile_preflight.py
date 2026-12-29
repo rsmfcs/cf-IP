@@ -14,18 +14,21 @@ from residential.vpngate_collector import (
 from residential.vpngate_config_guard import validate_vpngate_config
 
 
-def select_country_candidate(records: list[dict[str, str]], country_code: str) -> str:
+def select_country_candidates(
+    records: list[dict[str, str]], country_code: str, limit: int = 3
+) -> list[str]:
+    """Return a bounded, ranked list of distinct live candidates for one country."""
     country = country_code.strip().upper()
     if len(country) != 2 or not country.isalpha():
         raise ValueError("country code must be a two-letter ISO code")
+    if limit < 1:
+        raise ValueError("candidate limit must be positive")
     eligible = [
         row for row in records
         if row.get("CountryShort", "").upper() == country
         and not is_known_official_relay(row)
         and row.get("OpenVPN_ConfigData_Base64")
     ]
-    if not eligible:
-        raise ValueError(f"no eligible VPN Gate candidate with a profile for country {country}")
     eligible.sort(
         key=lambda row: (
             int(float(row.get("Score") or 0)),
@@ -33,7 +36,21 @@ def select_country_candidate(records: list[dict[str, str]], country_code: str) -
         ),
         reverse=True,
     )
-    return str(ipaddress.ip_address(eligible[0]["IP"]))
+    result: list[str] = []
+    for row in eligible:
+        address = str(ipaddress.ip_address(row["IP"]))
+        if address not in result:
+            result.append(address)
+        if len(result) >= limit:
+            break
+    if not result:
+        raise ValueError(f"no eligible VPN Gate candidate with a profile for country {country}")
+    return result
+
+
+def select_country_candidate(records: list[dict[str, str]], country_code: str) -> str:
+    """Backward-compatible single-candidate selector."""
+    return select_country_candidates(records, country_code, limit=1)[0]
 
 
 def extract_safe_profile(records: list[dict[str, str]], candidate_ip: str) -> str:
