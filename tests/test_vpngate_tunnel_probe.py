@@ -67,3 +67,21 @@ def test_profile_authentication_mode_order_includes_official_fallback():
 
     assert _authentication_modes(True) == [True, False]
     assert _authentication_modes(False) == [False, True]
+
+
+def test_load_verified_relay_ips_reads_only_tunnel_verified_records(tmp_path):
+    import json
+    from residential.vpngate_tunnel_probe import load_verified_relay_ips
+
+    ledger = tmp_path / "ledger.json"
+    ledger.write_text(json.dumps({"records": {
+        "175.199.235.10": {"validation_level": "tunnel_verified"},
+        "198.51.100.10": {"validation_level": "candidate_only"},
+    }}), encoding="utf-8")
+    assert load_verified_relay_ips(ledger) == {"175.199.235.10"}
+
+
+def test_load_verified_relay_ips_returns_empty_for_missing_ledger(tmp_path):
+    from residential.vpngate_tunnel_probe import load_verified_relay_ips
+
+    assert load_verified_relay_ips(tmp_path / "missing.json") == set()

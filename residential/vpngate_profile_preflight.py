@@ -15,7 +15,8 @@ from residential.vpngate_config_guard import validate_vpngate_config
 
 
 def select_country_candidates(
-    records: list[dict[str, str]], country_code: str, limit: int = 3
+    records: list[dict[str, str]], country_code: str, limit: int = 3,
+    excluded_ips: set[str] | None = None,
 ) -> list[str]:
     """Return a bounded, ranked list of distinct live candidates for one country."""
     country = country_code.strip().upper()
@@ -28,6 +29,7 @@ def select_country_candidates(
         if row.get("CountryShort", "").upper() == country
         and not is_known_official_relay(row)
         and row.get("OpenVPN_ConfigData_Base64")
+        and str(row.get("IP", "")) not in (excluded_ips or set())
     ]
     eligible.sort(
         key=lambda row: (
