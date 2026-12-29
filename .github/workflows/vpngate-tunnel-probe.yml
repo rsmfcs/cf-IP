@@ -81,14 +81,20 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Append verified result to the evidence ledger
+      - name: Append verified result and cool down failed fallback candidates
         if: needs.probe.result == 'success'
+        env:
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
         run: |
           python -m residential.record_tunnel_validation --result /tmp/vpngate-validation/vpngate-probe-result.json --ledger residential/data/validation-results.json
-          if ! git diff --quiet -- residential/data/validation-results.json; then
+          if jq -e '.failed_candidates | length > 0' /tmp/vpngate-validation/vpngate-probe-result.json >/dev/null; then
+            python -m residential.vpngate_failure_cooldown --result /tmp/vpngate-validation/vpngate-probe-result.json --ledger residential/data/failed-attempts.json --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT"
+          fi
+          if ! git diff --quiet -- residential/data/validation-results.json residential/data/failed-attempts.json; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add residential/data/validation-results.json
+            git add residential/data/validation-results.json residential/data/failed-attempts.json
             git commit -m "data(residential): record VPN Gate tunnel verification"
             git push
           else
