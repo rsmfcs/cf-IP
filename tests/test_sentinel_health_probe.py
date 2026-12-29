@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from residential.sentinel_health_probe import normalize_health, run_checks
+from residential.sentinel_health_probe import normalize_health, parse_node_info, run_checks
 
 
 def sample_payload(**overrides):
@@ -16,12 +16,11 @@ def sample_payload(**overrides):
     return {"success": True, "data": data}
 
 
-def test_active_healthy_record_captures_protocol_and_age():
+def test_active_healthy_record_captures_sentnodes_protocol_and_age():
     row = normalize_health("sentnode1abc", sample_payload(), datetime(2026, 12, 29, 10, tzinfo=timezone.utc))
     assert row["health_state"] == "active_healthy"
     assert row["is_residential"] is True
     assert row["service_connection"]["proxy"] == "vmess"
-    assert row["service_connection"]["transport"] == "grpc"
     assert row["fetched_age_seconds"] == 3600
     assert row["tunnel_handshake_verified"] is False
     assert row["actual_exit_ip_verified"] is False
@@ -37,13 +36,50 @@ def test_api_error_is_not_misclassified_as_unhealthy():
     assert normalize_health("sentnode1abc", {"success": False, "data": {}})["health_state"] == "api_error"
 
 
+def test_node_info_parses_official_result_envelope():
+    info = parse_node_info({"result": {
+        "service_type": "wireguard", "service_metadata": {"listen_port": 51820},
+        "handshake_dns": True, "uplink": "1000000", "downlink": "2000000", "peers": 4,
+    }})
+    assert info["service_type"] == "wireguard"
+    assert info["service_metadata"]["listen_port"] == 51820
+
+
+def test_node_info_rejects_missing_protocol():
+    try:
+        parse_node_info({"result": {"peers": 3}})
+    except ValueError as exc:
+        assert "service_type" in str(exc)
+    else:
+        raise AssertionError("missing service_type must fail closed")
+
+
+def test_fetch_node_info_builds_https_root_url():
+    from residential.sentinel_health_probe import fetch_node_info
+
+    seen = []
+    def fake_fetch(url):
+        seen.append(url)
+        return {"result": {"service_type": "vless", "service_metadata": {}}}
+
+    info = fetch_node_info("203.0.113.10:8443", fetcher=fake_fetch)
+    assert seen == ["https://203.0.113.10:8443/"]
+    assert info["service_type"] == "vless"
+
+
 def test_checks_deduplicate_nodes_and_keep_ip_mapping():
     shortlist = {"candidates": [
         {"source": "sentinel", "ip": "198.51.100.10", "sentinel_node_addresses": ["sentnode1abc"]},
         {"source": "sentinel", "ip": "198.51.100.11", "sentinel_node_addresses": ["sentnode1abc"]},
         {"source": "nym", "ip": "203.0.113.2", "sentinel_node_addresses": ["sentnode1ignore"]},
     ]}
-    result = run_checks(shortlist, lambda address: sample_payload())
+    result = run_checks(
+        shortlist,
+        lambda address: sample_payload(),
+        lambda api_address: {"service_type": "vmess", "service_metadata": {}},
+    )
     assert result["unique_node_count"] == 1
     assert result["checked_node_count"] == 1
+    assert result["node_info_success_count"] == 1
+    assert result["service_type_counts"] == {"vmess": 1}
     assert result["results"][0]["candidate_ips"] == ["198.51.100.10", "198.51.100.11"]

@@ -13,28 +13,31 @@ from typing import Any
 API = "https://api.sentnodes.com/v2/node/"
 INPUT = Path("residential/data/isp-candidate-shortlist.json")
 OUTPUT = Path("residential/data/sentinel-health-checks.json")
-USER_AGENT = "cf-IP-residential-research/0.4"
+USER_AGENT = "cf-IP-residential-research/0.5"
 MAX_WORKERS = 4
 MAX_RESPONSE_BYTES = 256 * 1024
 
 
-def _fetch_record(node_address: str, timeout: int = 25) -> dict[str, Any]:
-    if not node_address.startswith("sentnode1") or len(node_address) > 128:
-        raise ValueError("invalid Sentinel node address")
-    url = API + urllib.parse.quote(node_address, safe="")
+def _get_json(url: str, timeout: int = 15) -> dict[str, Any]:
     request = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": USER_AGENT})
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             raw = response.read(MAX_RESPONSE_BYTES + 1)
     except urllib.error.HTTPError as exc:
         detail = exc.read(2048).decode("utf-8", "replace")
-        raise RuntimeError(f"SentNodes API HTTP {exc.code}: {detail[:300]}") from exc
+        raise RuntimeError(f"HTTP {exc.code}: {detail[:300]}") from exc
     if len(raw) > MAX_RESPONSE_BYTES:
-        raise ValueError("SentNodes API response exceeded size limit")
+        raise ValueError("response exceeded size limit")
     payload = json.loads(raw.decode("utf-8"))
     if not isinstance(payload, dict):
-        raise ValueError("SentNodes API returned non-object JSON")
+        raise ValueError("API returned non-object JSON")
     return payload
+
+
+def _fetch_record(node_address: str, timeout: int = 25) -> dict[str, Any]:
+    if not node_address.startswith("sentnode1") or len(node_address) > 128:
+        raise ValueError("invalid Sentinel node address")
+    return _get_json(API + urllib.parse.quote(node_address, safe=""), timeout=timeout)
 
 
 def _parse_timestamp(value: Any) -> str | None:
@@ -94,7 +97,38 @@ def normalize_health(node_address: str, payload: dict[str, Any], checked_at: dat
     }
 
 
-def run_checks(shortlist: dict[str, Any], fetcher=_fetch_record) -> dict[str, Any]:
+def parse_node_info(payload: dict[str, Any]) -> dict[str, Any]:
+    # The official Go SDK's GetInfo decodes the standard response's Result object.
+    info = payload.get("result") if isinstance(payload.get("result"), dict) else payload
+    if not isinstance(info, dict):
+        raise ValueError("node info response has no result object")
+    service_type = info.get("service_type")
+    if not isinstance(service_type, str) or not service_type.strip():
+        raise ValueError("node info response has no service_type")
+    return {
+        "service_type": service_type.lower(),
+        "service_metadata": info.get("service_metadata"),
+        "node_version": info.get("version"),
+        "handshake_dns": info.get("handshake_dns"),
+        "uplink": info.get("uplink"),
+        "downlink": info.get("downlink"),
+        "peer_count": info.get("peers"),
+    }
+
+
+def fetch_node_info(api_address: str, fetcher=_get_json) -> dict[str, Any]:
+    if not isinstance(api_address, str) or not api_address.strip():
+        raise ValueError("missing node API address")
+    parsed = urllib.parse.urlsplit("//" + api_address.strip())
+    if not parsed.hostname or parsed.port is None or parsed.username or parsed.password:
+        raise ValueError("invalid node API address")
+    # The Sentinel SDK's node.GetInfo performs HTTPS GET on the remote address root.
+    url = f"https://{parsed.netloc}/"
+    payload = fetcher(url)
+    return parse_node_info(payload)
+
+
+def run_checks(shortlist: dict[str, Any], fetcher=_fetch_record, info_fetcher=fetch_node_info) -> dict[str, Any]:
     candidates = [item for item in shortlist.get("candidates", []) if item.get("source") == "sentinel"]
     nodes: dict[str, list[str]] = {}
     for item in candidates:
@@ -109,13 +143,21 @@ def run_checks(shortlist: dict[str, Any], fetcher=_fetch_record) -> dict[str, An
             try:
                 row = normalize_health(address, future.result())
                 row["candidate_ips"] = sorted(set(nodes[address]))
+                try:
+                    row["node_info"] = info_fetcher(row.get("node_api_address"))
+                    row["node_info_status"] = "available"
+                except Exception as exc:
+                    row["node_info"] = None
+                    row["node_info_status"] = "unavailable"
+                    row["node_info_error"] = str(exc)[:300]
                 rows.append(row)
             except Exception as exc:
                 errors.append({"node_address": address, "candidate_ips": sorted(set(nodes[address])), "error": str(exc)[:400]})
     rows.sort(key=lambda row: row["node_address"])
+    info_ok = sum(row.get("node_info_status") == "available" for row in rows)
     return {
-        "schema_version": 2,
-        "source": "SentNodes documented public single-node API",
+        "schema_version": 3,
+        "source": "SentNodes documented public single-node API + Sentinel node.GetInfo HTTPS endpoint",
         "fetched_at_utc": datetime.now(timezone.utc).isoformat(),
         "candidate_ip_count": len(candidates),
         "unique_node_count": len(nodes),
@@ -124,14 +166,20 @@ def run_checks(shortlist: dict[str, Any], fetcher=_fetch_record) -> dict[str, An
         "active_unhealthy_node_count": sum(row["health_state"] == "active_unhealthy" for row in rows),
         "inactive_node_count": sum(row["health_state"] == "inactive" for row in rows),
         "api_error_count": len(errors) + sum(row["health_state"] == "api_error" for row in rows),
+        "node_info_success_count": info_ok,
+        "node_info_error_count": len(rows) - info_ok,
+        "service_type_counts": {
+            service: sum(row.get("node_info", {}).get("service_type") == service for row in rows)
+            for service in sorted({row.get("node_info", {}).get("service_type") for row in rows if row.get("node_info")})
+        },
         "results": rows,
         "errors": errors,
-        "warning": "SentNodes is a third-party monitor. Its isResidential/isActive/isHealthy labels do not prove a physical household. This API does not perform a fresh VPN handshake or observe actual tunnel egress IP.",
+        "warning": "SentNodes is a third-party monitor. Its isResidential/isActive/isHealthy labels do not prove a physical household. Node.GetInfo discovers service type but does not perform a fresh VPN handshake or observe actual tunnel egress IP.",
     }
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Check Sentinel records through the documented SentNodes API.")
+    parser = argparse.ArgumentParser(description="Check Sentinel health and discover protocol via the official node info endpoint.")
     parser.add_argument("--input", type=Path, default=INPUT)
     parser.add_argument("--output", type=Path, default=OUTPUT)
     args = parser.parse_args()
@@ -139,7 +187,7 @@ def main() -> int:
     result = run_checks(shortlist)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"SentNodes record checks: {result['active_healthy_node_count']}/{result['unique_node_count']} active+healthy, {result['active_unhealthy_node_count']} unhealthy, {result['inactive_node_count']} inactive, {result['api_error_count']} API errors.")
+    print(f"SentNodes records: {result['active_healthy_node_count']}/{result['unique_node_count']} active+healthy; node info {result['node_info_success_count']}/{result['unique_node_count']}; protocols {json.dumps(result['service_type_counts'], sort_keys=True)}.")
     for error in result["errors"]:
         print("SentNodes API error: " + json.dumps(error, ensure_ascii=False))
     return 0 if result["checked_node_count"] == result["unique_node_count"] else 1
