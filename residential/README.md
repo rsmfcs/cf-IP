@@ -84,6 +84,10 @@ Discovery API：<https://discovery.mysterium.network/api/v4>
 | FunkFeuer Wien | 有节点监控和拓扑数据；完整节点 IP/身份数据需要 Redeemer 登录，公开地图匿名化 | 不绕过访问控制，不导入节点地址 |
 | Ninux / AWMN / AlterMundi / Coolab | 已确认社区网络组织入口，尚未核实逐户公网出口 API | 待逐一联系，不计入可用 IP 来源 |
 | OpenASN / NanoIP | 网络分类或 ASN 名录，不是 IP 来源 | 仅作交叉核验/参考 |
+| Lantern Unbounded / Action Mode | 官方明确描述志愿者提供短时住宅网络路径，项目仍有维护 | 未发现可供第三方批量使用的公开出口目录；不枚举生产 peer | 高优先级研究正式合作/测试许可，不接入候选池 |
+| ByteConnect | 明确 opt-in、Wi-Fi/外接电源限制及客户 KYC 的商业住宅网络 | 无匿名公开 IP 目录或免合作测试 API | 仅商业合作评估，不抓取动态出口 |
+| BentoProxy | 开源 ESP32 家庭节点代理架构 | Alpha 阶段，无成熟公开节点池 | 技术参考，不采集 IP |
+| Mass Mesh | 邻里志愿者共享家庭互联网的社区 mesh | 无独立家庭公网出口目录 | 社区合作入口，不采集 mesh 地址 |
 
 
 ### VPN Gate 配置安全预检
@@ -102,7 +106,7 @@ Discovery API：<https://discovery.mysterium.network/api/v4>
 
 ## 外部项目调查
 
-已核查 OpenRung、VPN Gate 派生项目、HY2 SCALE、OrbMesh/Hylon、Globalping，以及 Freifunk、Guifi Network Commons、FunkFeuer、Ninux、AWMN、AlterMundi 和 Coolab。新核查的社区目录主要发布社区元数据、mesh 拓扑或基础设施登记，不是可直接接入的家庭公网出口 IP 清单。详细核查、技术边界和后续准入条件见 [来源调查补充](SOURCE-RESEARCH.md)。
+已核查 OpenRung、VPN Gate 派生项目、HY2 SCALE、OrbMesh/Hylon、Globalping，以及 Freifunk、Guifi Network Commons、FunkFeuer、Ninux、AWMN、AlterMundi、Coolab、Lantern Unbounded、ByteConnect、BentoProxy 和 Mass Mesh。新核查中，Unbounded 是高优先级志愿者住宅路径研究对象，但没有公开可供第三方批量使用的出口目录；其他商业/社区项目也没有发现可直接合法接入的家庭公网出口 IP 清单。详细核查、技术边界和后续准入条件见 [来源调查补充](SOURCE-RESEARCH.md)。
 
 ## 数据准入与安全原则
 
