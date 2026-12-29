@@ -36,6 +36,46 @@ def test_normalize_nym_probe_keeps_ipv4_ipv6_and_wireguard_dimensions():
     assert result["wireguard"]["downloaded_file_size_bytes_v4"] == 1048576
 
 
+
+def test_normalize_current_gateway_last_probe_result_with_root_timestamp():
+    payload = {
+        "gateway_identity_key": "node-a",
+        "last_updated_utc": "2026-12-29T10:00:00Z",
+        "last_probe_result": {
+            "outcome": {
+                "as_exit": {
+                    "can_route_ip_external_v4": True,
+                    "can_route_ip_external_v6": True,
+                },
+                "wg": {
+                    "can_register": True,
+                    "can_handshake_v4": True,
+                    "can_handshake_v6": True,
+                    "download_duration_milliseconds_v6": 1800,
+                    "downloaded_file_size_bytes_v6": 1048576,
+                },
+            }
+        },
+    }
+    result = normalize_probe_status(
+        payload, now=datetime(2026, 12, 29, 11, 0, tzinfo=timezone.utc)
+    )
+    assert result["status"] == "available"
+    assert result["probe_path"] == "$.last_probe_result"
+    assert result["outcome_path"] == "$.last_probe_result.outcome"
+    assert result["last_updated_utc"] == "2026-12-29T10:00:00Z"
+    assert result["exit"]["can_route_ip_external_v6"] is True
+    assert result["wireguard"]["can_handshake_v6"] is True
+    assert result["wireguard"]["download_duration_milliseconds_v6"] == 1800
+
+
+def test_last_probe_result_without_probe_dimensions_is_incomplete():
+    result = normalize_probe_status({
+        "last_updated_utc": "2026-12-29T10:00:00Z",
+        "last_probe_result": {"message": "probe data unavailable"},
+    })
+    assert result["status"] == "incomplete"
+
 def test_probe_freshness_is_marked_stale_after_six_hours():
     result = normalize_probe_status(
         {"last_probe": {"last_updated_utc": "2026-12-29T00:00:00Z", "outcome": {}}},
