@@ -155,7 +155,8 @@ def normalize_gateways(gateways: list[dict[str, Any]]) -> tuple[list[dict[str, A
         "public_ip_count": 0,
         "duplicate_ip_count": 0,
         "invalid_or_non_global_ip_count": 0,
-        "bgp_prefix_status_counts": prefix_status_counts,
+        "asn_route_hint_status_counts": prefix_status_counts,
+        "bgp_prefix_status_counts": {"matched": 0, "unrouted": 0, "lookup_error": 0, "invalid_response": 0},
     }
 
     for gateway in gateways:
@@ -203,8 +204,9 @@ def normalize_gateways(gateways: list[dict[str, Any]]) -> tuple[list[dict[str, A
                 "asn_name": asn_name,
                 "asn_domain": asn.get("domain"),
                 "asn_route_hint": asn_route_hint,
-                "bgp_prefix": bgp_prefix,
-                "bgp_prefix_status": prefix_status,
+                "bgp_prefix": None,
+                "bgp_prefix_status": "pending",
+                "asn_route_hint_status": prefix_status,
                 "nym_identity_key": identity,
                 "nym_name": gateway.get("name"),
                 "nym_performance": gateway.get("performance"),
@@ -316,7 +318,9 @@ def collect_inventory(gateways: list[dict[str, Any]], fetched_at: str | None = N
             "gateway score, not a direct uptime percentage. Source observation history "
             "measures repeated directory appearances, not continuous uptime. bgp_prefix "
             "is populated only when the source route is valid, matches the candidate "
-            "address family, and contains the IP; asn_route_hint preserves the upstream route."
+            "address family, and contains the IP. The authoritative bgp_prefix and origin ASN "
+        "are independently looked up from RIPEstat network-info (RIPE RIS/RISwhois); "
+        "asn_route_hint is retained only as the source-provided hint."
         ),
         "collection_stats": stats,
         "candidates": candidates,
@@ -343,6 +347,12 @@ def main(argv: list[str] | None = None) -> int:
         previous_history = _read_json_if_present(history_path)
         gateways = fetch_gateways()
         inventory = collect_inventory(gateways)
+        bgp_counts = enrich_bgp_routes(inventory["candidates"])
+        inventory["collection_stats"]["bgp_prefix_status_counts"] = bgp_counts
+        inventory["collection_stats"]["asn_route_hint_status_counts"] = {
+            status: sum(item.get("asn_route_hint_status") == status for item in inventory["candidates"])
+            for status in ("matched", "missing", "invalid", "family_mismatch", "not_contained")
+        }
         observation_history = update_observation_history(
             inventory["candidates"],
             inventory["fetched_at"],
@@ -357,7 +367,7 @@ def main(argv: list[str] | None = None) -> int:
             f"Nym exit directory: {stats['exit_gateway_count']} exit gateways; "
             f"{stats['residential_asn_gateway_count']} ISP-classified; "
             f"{inventory['candidate_count']} unique public IP candidates; "
-            f"BGP prefix matches={stats['bgp_prefix_status_counts']['matched']}; "
+            f"RIPEstat BGP prefixes={stats['bgp_prefix_status_counts']['matched']}; "
             f"observation history records={len(observation_history['records'])}"
         )
         return 0
