@@ -4,7 +4,7 @@
 
 ## 当前接入来源
 
-| 来源 | 当前采集内容 | 最新快照（2026-12-28 UTC） | 证据边界 |
+| 来源 | 当前采集内容 | 最新快照（2026-12-29 UTC） | 证据边界 |
 |---|---|---:|---|
 | VPN Gate | 官方志愿者 VPN 中继目录 IP 与公开性能元数据 | 78 个候选（全部 IPv4）；OpenASN：`residential_isp` 72、`business` 4、`hosting` 1、`vpn` 1 | `residential_isp` 仅是网络分类，不是家庭数量或住宅证明；志愿者可能使用家宽、校园、企业、移动或机房网络 |
 | Nym Exit Directory | 官方可用 Exit Gateway 的 ISP-classified 节点及公布主机 IP | 444 个出口网关；38 个 ISP 分类节点；45 个唯一 IP（IPv4 38、IPv6 7）；上游路由字段仅有 38 条与地址族及地址匹配，7 条 IPv6 记录不再错误继承 IPv4 前缀 | Nym 的 residential 是 ASN/IP 网络分类，不证明节点实际在家庭，也不证明公布 IP 是隧道最终出口 |
