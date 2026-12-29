@@ -50,11 +50,47 @@ def _bool_or_none(value: Any) -> bool | None:
     return value if isinstance(value, bool) else None
 
 
+def _find_last_probe(value: Any, path: str = "$", depth: int = 0) -> tuple[dict[str, Any] | None, str | None]:
+    """Find last_probe in documented API envelopes without assuming one wrapper depth."""
+    if depth > 8:
+        return None, None
+    if isinstance(value, dict):
+        probe = value.get("last_probe")
+        if isinstance(probe, dict):
+            return probe, f"{path}.last_probe"
+        for key, nested in value.items():
+            if isinstance(nested, (dict, list)):
+                found, found_path = _find_last_probe(nested, f"{path}.{key}", depth + 1)
+                if found is not None:
+                    return found, found_path
+    elif isinstance(value, list):
+        for index, nested in enumerate(value[:100]):
+            found, found_path = _find_last_probe(nested, f"{path}[{index}]", depth + 1)
+            if found is not None:
+                return found, found_path
+    return None, None
+
+
+def _object_paths(value: Any, path: str = "$", depth: int = 0) -> list[str]:
+    """Return bounded structural hints for diagnosing API schema drift."""
+    if depth > 3:
+        return []
+    paths: list[str] = []
+    if isinstance(value, dict):
+        paths.append(f"{path} keys={','.join(sorted(str(k) for k in value.keys())[:30])}")
+        for key, nested in value.items():
+            if isinstance(nested, (dict, list)):
+                paths.extend(_object_paths(nested, f"{path}.{key}", depth + 1))
+    elif isinstance(value, list) and value:
+        paths.extend(_object_paths(value[0], f"{path}[0]", depth + 1))
+    return paths[:20]
+
+
 def normalize_probe_status(payload: dict[str, Any], now: datetime | None = None) -> dict[str, Any]:
-    probe = payload.get("last_probe")
+    probe, probe_path = _find_last_probe(payload)
     if not isinstance(probe, dict):
         return {"status": "missing", "last_updated_utc": None, "is_stale": None,
-                "exit": {}, "wireguard": {}}
+                "exit": {}, "wireguard": {}, "response_shape": _object_paths(payload)}
     timestamp = probe.get("last_updated_utc")
     parsed: datetime | None = None
     if isinstance(timestamp, str):
@@ -95,6 +131,7 @@ def normalize_probe_status(payload: dict[str, Any], now: datetime | None = None)
     return {
         "status": "available" if parsed else "invalid_timestamp",
         "last_updated_utc": timestamp if isinstance(timestamp, str) else None,
+        "probe_path": probe_path,
         "is_stale": is_stale,
         "exit": exit_result,
         "wireguard": wg_result,
