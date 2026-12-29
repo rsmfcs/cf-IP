@@ -7,7 +7,7 @@
 | 来源 | 当前采集内容 | 最新快照（2026-12-29 UTC） | 证据边界 |
 |---|---|---:|---|
 | VPN Gate | 官方志愿者 VPN 中继目录 IP 与公开性能元数据 | 78 个候选（全部 IPv4）；OpenASN：`residential_isp` 72、`business` 4、`hosting` 1、`vpn` 1 | `residential_isp` 仅是网络分类，不是家庭数量或住宅证明；志愿者可能使用家宽、校园、企业、移动或机房网络 |
-| Nym Exit Directory | 官方可用 Exit Gateway 的 ISP-classified 节点及公布主机 IP | 444 个出口网关；38 个 ISP 分类节点；45 个唯一 IP（IPv4 38、IPv6 7）；上游路由字段仅有 38 条与地址族及地址匹配，7 条 IPv6 记录不再错误继承 IPv4 前缀 | Nym 的 residential 是 ASN/IP 网络分类，不证明节点实际在家庭，也不证明公布 IP 是隧道最终出口 |
+| Nym Exit Directory | 官方可用 Exit Gateway 的 ISP-classified 节点及公布主机 IP | 444 个出口网关；38 个 ISP 分类节点；45 个唯一 IP（IPv4 38、IPv6 7）；每个地址独立查询 RIPEstat network-info，记录 RIS 路由前缀及起源 ASN | Nym 的 residential 是 ASN/IP 网络分类，不证明节点实际在家庭，也不证明公布 IP 是隧道最终出口；RIPEstat 路由查询不依赖 RIPE Atlas |
 | Sentinel / SentNodes | SentNodes 第三方 Residential 标签筛选 + Sentinel 链上 `remote_addrs` | 2,128 个目录节点；34 个活跃健康非重复筛选节点；30 个唯一 IP（IPv4 23、IPv6 7） | `isResidential` 是第三方标签；`remote_addrs` 是运营者公布的连接地址，不是物理家宽证明或最终 NAT 出口验证 |
 | Mysterium | 按国家和网络类型统计公开服务提案数 | residential 21,962 proposals | 不是独立节点数，也不是 IP 数；不导出节点地址 |
 
@@ -60,6 +60,8 @@ Mysterium 当前 residential proposal 计数中，US 13,866、KR 224、SG 223、
 当前目录/节点状态数据显示 4 个 Oceanus Switzerland CH 节点位于 Thalwil、ASN AS13030 Init7，对应 4 个节点身份、8 个公布地址（4 IPv4 + 4 IPv6）。这与 Nym 所描述的瑞士家庭部署条件相容，因此是值得优先跟踪的 ISP 线路集群；但现有公开资料不足以确认设备实际位于住宅、每个 IP 都来自 Fiber7 家庭订阅，或公布地址就是隧道实际出口。4 个节点同属 Oceanus、同一城市和同一 ASN，地址也集中在同一前缀；当前只按一个运营者/站点集群处理，不计算为 4 户家庭。
 
 Nym gateway performance 是滚动 24 小时性能评分，不等于独立测得的 24 小时在线率，更不能证明家宽。采集器现记录每个 IP 的首次出现时间、最近出现时间和成功目录快照出现次数；这些字段只表示反复出现在公开目录，不表示连续在线。只有获得运营者/节点层面的明确家庭部署证据，并独立验证隧道真实出口后，才可考虑升级验证等级。
+
+**BGP 路由核验：** Nym 的 `asn.route` 只保留为 `asn_route_hint`，不再作为独立 BGP 证据。采集器对每个 IPv4/IPv6 候选分别调用 RIPEstat `network-info`，基于 RIPE RIS/RISwhois 返回的前缀和起源 ASN 填充 `bgp_prefix`、`bgp_origin_asns`，并验证前缀确实包含候选 IP、地址族一致。记录 `bgp_origin_asn_match` 用于比较 Nym ASN 与 BGP 起源 ASN；多起源或缺少 ASN 时保留不确定状态。API 失败、无路由或响应异常均单独标记，不回退使用跨地址族前缀。每轮最多 6 个并发查询，单次超时 12 秒；不需要 RIPE Atlas 探针或 token。RIPEstat 数据基于 RIS 路由观测，属于路由归属证据，不是家庭宽带或隧道出口证明。参考 [RIPEstat Network Info API](https://stat.ripe.net/docs/data-api/api-endpoints/network-info)。
 
 ### Sentinel / SentNodes
 
