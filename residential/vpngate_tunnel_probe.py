@@ -114,7 +114,7 @@ def _curl_json(host: str, address: str, interface: str) -> dict[str, Any]:
 
 
 def _authentication_modes(profile_requires_auth: bool) -> list[bool]:
-    """Try the profile-declared mode first, then VPN Gate's documented vpn/vpn mode."""
+    """Try the profile-declared mode first, then the alternate VPN Gate auth mode."""
     return [profile_requires_auth, not profile_requires_auth]
 
 
