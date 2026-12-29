@@ -90,13 +90,22 @@ def main() -> int:
     parser.add_argument("--run-attempt", default="1")
     args = parser.parse_args()
     result = json.loads(Path(args.result).read_text(encoding="utf-8"))
-    if result.get("status") != "candidate_probe_failed":
-        raise ValueError("only a failed candidate probe result can update the cooldown ledger")
+    status = result.get("status")
+    if status not in {"candidate_probe_failed", "connected_and_verified"}:
+        raise ValueError(f"unsupported probe result status for cooldown recording: {status!r}")
+    failures = result.get("failed_candidates", [])
+    if not isinstance(failures, list):
+        raise ValueError("failed_candidates must be a list")
+    if not failures:
+        print("No failed fallback candidates to cool down.")
+        return 0
+    attempted_at = result.get("attempted_at") or result.get("validated_at")
+    if not attempted_at:
+        raise ValueError("probe result is missing attempted_at/validated_at timestamp")
     ledger_path = Path(args.ledger)
     ledger = json.loads(ledger_path.read_text(encoding="utf-8")) if ledger_path.exists() else {}
     updated = record_failed_attempts(
-        result.get("failed_candidates", []), ledger,
-        result["attempted_at"], args.run_id, args.run_attempt,
+        failures, ledger, attempted_at, args.run_id, args.run_attempt,
     )
     ledger_path.parent.mkdir(parents=True, exist_ok=True)
     temporary = ledger_path.with_suffix(ledger_path.suffix + ".tmp")
