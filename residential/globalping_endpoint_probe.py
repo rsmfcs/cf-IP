@@ -241,6 +241,8 @@ def main() -> int:
     )
     if result["errors"]:
         print(f"Measurement errors: {len(result['errors'])}")
+        for error in result["errors"]:
+            print("Globalping probe error: " + json.dumps(error, ensure_ascii=False))
     return 0 if result["result_count"] == result["candidate_count"] else 1
 
 
