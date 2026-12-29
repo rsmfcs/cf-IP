@@ -51,7 +51,7 @@ Mysterium 当前 residential proposal 计数中，US 13,956、KR 304、SG 256、
 
 官方目录：<https://mainnet-node-status-api.nymtech.cc/dvpn/v1/directory/gateways/exit>
 
-只采集官方 Exit Directory 中 `location.asn.kind=residential` 的可用节点及其公开 `ip_addresses`。不执行 Nym 文档引用的第三方 Gist Shell 脚本，也不依赖第三方临时 residential JSON API。Nym 官方区分 ISP-classified gateway 与 home-hosted node：前者是网络归属分类，后者才涉及节点实际运行在家庭线路上；目前没有发现可公开、稳定、全球化的 home-hosted IP 清单。
+只采集官方 Exit Directory 中 `location.asn.kind=residential` 的可用节点及其公开 `ip_addresses`。不执行 Nym 文档引用的第三方 Gist Shell 脚本，也不依赖第三方临时 residential JSON API。Nym 官方明确区分 ISP-classified gateway 与 home-hosted node：前者只是网络归属分类，后者才涉及节点实际运行在家庭线路上。**本轮找到一组高可信度的真实家宽线索：** Nym 官方 home-hosted 文档说明其瑞士家庭节点方案运行在 Init7 Fiber7；当前目录/节点状态数据同时显示 4 个 Oceanus Switzerland CH 节点位于 Thalwil、ASN AS13030 Init7，与该方案吻合。现有 Nym 快照对应 4 个节点、8 个公开地址（4 IPv4 + 4 IPv6）。这组数据应列为优先验证对象，但单个地址的物理安装位置和实际隧道出口仍未逐一独立验证，不能直接标记为 residential_verified。
 
 ### Sentinel / SentNodes
 
@@ -84,10 +84,12 @@ Discovery API：<https://discovery.mysterium.network/api/v4>
 | FunkFeuer Wien | 有节点监控和拓扑数据；完整节点 IP/身份数据需要 Redeemer 登录，公开地图匿名化 | 不绕过访问控制，不导入节点地址 |
 | Ninux / AWMN / AlterMundi / Coolab | 已确认社区网络组织入口，尚未核实逐户公网出口 API | 待逐一联系，不计入可用 IP 来源 |
 | OpenASN / NanoIP | 网络分类或 ASN 名录，不是 IP 来源 | 仅作交叉核验/参考 |
-| Lantern Unbounded / Action Mode | 官方明确描述志愿者提供短时住宅网络路径，项目仍有维护 | 未发现可供第三方批量使用的公开出口目录；不枚举生产 peer | 高优先级研究正式合作/测试许可，不接入候选池 |
+| Lantern Unbounded / Action Mode | 志愿者设备提供临时桥接，但 Lantern 服务器是最终互联网出口 | 不提供第三方可批量使用的志愿者出口 IP 目录 | 不符合家庭公网出口目标；排除 |
 | ByteConnect | 明确 opt-in、Wi-Fi/外接电源限制及客户 KYC 的商业住宅网络 | 无匿名公开 IP 目录或免合作测试 API | 仅商业合作评估，不抓取动态出口 |
 | BentoProxy | 开源 ESP32 家庭节点代理架构 | Alpha 阶段，无成熟公开节点池 | 技术参考，不采集 IP |
 | Mass Mesh | 邻里志愿者共享家庭互联网的社区 mesh | 无独立家庭公网出口目录 | 社区合作入口，不采集 mesh 地址 |
+| Psiphon Conduit | 志愿者设备只转发加密流量，Psiphon 服务器完成最终互联网访问 | 官方明确不是 exit point | 不符合家庭公网出口目标；排除 |
+| Tor Exit Relays | 有公开、可核验的实际出口 IP 目录 | 公开目录可用，但 Tor 官方明确不建议在家庭网络运行 Exit Relay | 不作为家宽来源，避免把家庭线路置于高风险出口角色 |
 
 
 ### VPN Gate 配置安全预检
@@ -106,7 +108,7 @@ Discovery API：<https://discovery.mysterium.network/api/v4>
 
 ## 外部项目调查
 
-已核查 OpenRung、VPN Gate 派生项目、HY2 SCALE、OrbMesh/Hylon、Globalping，以及 Freifunk、Guifi Network Commons、FunkFeuer、Ninux、AWMN、AlterMundi、Coolab、Lantern Unbounded、ByteConnect、BentoProxy 和 Mass Mesh。新核查中，Unbounded 是高优先级志愿者住宅路径研究对象，但没有公开可供第三方批量使用的出口目录；其他商业/社区项目也没有发现可直接合法接入的家庭公网出口 IP 清单。详细核查、技术边界和后续准入条件见 [来源调查补充](SOURCE-RESEARCH.md)。
+已核查 OpenRung、VPN Gate 派生项目、HY2 SCALE、OrbMesh/Hylon、Globalping，以及 Freifunk、Guifi Network Commons、FunkFeuer、Ninux、AWMN、AlterMundi、Coolab、Lantern Unbounded、Psiphon Conduit、Tor Exit、ByteConnect、BentoProxy 和 Mass Mesh。新核查确认 Unbounded/Conduit 都不是志愿者最终公网出口；Tor Exit 虽有公开出口目录，但官方不建议家庭线路运行。当前最强的真实家宽线索来自 Nym 的 Init7 瑞士 home-hosted 节点组（4 节点、8 个地址，尚待逐节点出口验证）。详细核查、技术边界和后续准入条件见 [来源调查补充](SOURCE-RESEARCH.md)。
 
 ## 数据准入与安全原则
 
