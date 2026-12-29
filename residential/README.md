@@ -17,7 +17,7 @@ OpenASN 只提供 IPv4/IPv6 网络分类，不产生 IP。最新快照结果：
 
 - **Nym 45 个 IP：** 12 residential_isp、31 hosting、2 unknown；与 Nym 标签相互印证 12 个、冲突 31 个、无法判断 2 个。
 - **Sentinel 31 个 IP：** 13 residential_isp、13 hosting、5 business；与 SentNodes Residential 标签相互印证 13 个、冲突 18 个。
-- **VPN Gate：** 当前 78 条记录全部完成 ASN 与 OpenASN 查询，73 residential_isp、3 business、1 hosting、1 vpn。它们仍是志愿者中继，不等于 82 条已验证家宽。
+- **VPN Gate：** 当前 78 条记录全部完成 ASN 与 OpenASN 查询，73 residential_isp、3 business、1 hosting、1 vpn。它们仍是志愿者中继，不等于 78 条已验证家宽。
 
 即使两个分类来源都判定为 ISP/residential，也只能说明网络分类相互印证，不能证明设备位于家庭。OpenASN 的 `residential_isp` 不等于真实家庭用户，也无法检测 residential proxy。
 
