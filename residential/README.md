@@ -55,7 +55,11 @@ Mysterium 当前 residential proposal 计数中，US 13,866、KR 224、SG 223、
 
 官方目录：<https://mainnet-node-status-api.nymtech.cc/dvpn/v1/directory/gateways/exit>
 
-只采集官方 Exit Directory 中 `location.asn.kind=residential` 的可用节点及其公开 `ip_addresses`。不执行 Nym 文档引用的第三方 Gist Shell 脚本，也不依赖第三方临时 residential JSON API。Nym 官方明确区分 ISP-classified gateway 与 home-hosted node：前者只是网络归属分类，后者才涉及节点实际运行在家庭线路上。**本轮找到一组高可信度的真实家宽线索：** Nym 官方 home-hosted 文档说明其瑞士家庭节点方案运行在 Init7 Fiber7；当前目录/节点状态数据同时显示 4 个 Oceanus Switzerland CH 节点位于 Thalwil、ASN AS13030 Init7，与该方案吻合。现有 Nym 快照对应 4 个节点、8 个公开地址（4 IPv4 + 4 IPv6）。这组数据应列为优先验证对象，但单个地址的物理安装位置和实际隧道出口仍未逐一独立验证，不能直接标记为 residential_verified。4 个节点同属 Oceanus、同一城市和同一 ASN，地址也集中在同一前缀；不能据此计算成 4 个独立家庭，当前只按一个运营者/站点集群处理。
+只采集官方 Exit Directory 中 `location.asn.kind=residential` 的可用节点及其公开 `ip_addresses`。不执行 Nym 文档引用的第三方 Gist Shell 脚本，也不依赖第三方临时 residential JSON API。Nym 官方明确说明，`kind=residential` 来自 IP/ASN 注册归属分类；即使节点实际放在数据中心机柜，也可能显示为 residential。Nym 的 home-hosted 文档把瑞士 Init7 Fiber7 列为可行案例，但**没有证明当前任何一个 Oceanus 节点就是该文档中的家庭部署**。
+
+当前目录/节点状态数据显示 4 个 Oceanus Switzerland CH 节点位于 Thalwil、ASN AS13030 Init7，对应 4 个节点身份、8 个公布地址（4 IPv4 + 4 IPv6）。这与 Nym 所描述的瑞士家庭部署条件相容，因此是值得优先跟踪的 ISP 线路集群；但现有公开资料不足以确认设备实际位于住宅、每个 IP 都来自 Fiber7 家庭订阅，或公布地址就是隧道实际出口。4 个节点同属 Oceanus、同一城市和同一 ASN，地址也集中在同一前缀；当前只按一个运营者/站点集群处理，不计算为 4 户家庭。
+
+Nym gateway performance 是滚动 24 小时性能评分，不等于独立测得的 24 小时在线率，更不能证明家宽。采集器现记录每个 IP 的首次出现时间、最近出现时间和成功目录快照出现次数；这些字段只表示反复出现在公开目录，不表示连续在线。只有获得运营者/节点层面的明确家庭部署证据，并独立验证隧道真实出口后，才可考虑升级验证等级。
 
 ### Sentinel / SentNodes
 
