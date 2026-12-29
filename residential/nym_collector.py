@@ -43,15 +43,38 @@ def _public_ip(value: Any) -> ipaddress.IPv4Address | ipaddress.IPv6Address | No
     return address
 
 
-def normalize_gateways(gateways: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, int]]:
+def _matching_bgp_prefix(route: Any, address: ipaddress.IPv4Address | ipaddress.IPv6Address) -> tuple[str | None, str]:
+    """Only attach a route when it is valid, same-family, and contains this candidate IP."""
+    if not isinstance(route, str) or not route.strip():
+        return None, "missing"
+    try:
+        network = ipaddress.ip_network(route, strict=False)
+    except ValueError:
+        return None, "invalid"
+    if network.version != address.version:
+        return None, "family_mismatch"
+    if address not in network:
+        return None, "not_contained"
+    return str(network), "matched"
+
+
+def normalize_gateways(gateways: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     candidates: list[dict[str, Any]] = []
     seen_ips: set[str] = set()
-    stats = {
+    prefix_status_counts = {
+        "matched": 0,
+        "missing": 0,
+        "invalid": 0,
+        "family_mismatch": 0,
+        "not_contained": 0,
+    }
+    stats: dict[str, Any] = {
         "exit_gateway_count": len(gateways),
         "residential_asn_gateway_count": 0,
         "public_ip_count": 0,
         "duplicate_ip_count": 0,
         "invalid_or_non_global_ip_count": 0,
+        "bgp_prefix_status_counts": prefix_status_counts,
     }
 
     for gateway in gateways:
@@ -71,6 +94,7 @@ def normalize_gateways(gateways: list[dict[str, Any]]) -> tuple[list[dict[str, A
         country = str(location.get("two_letter_iso_country_code") or "").upper()
         asn_number = asn.get("asn")
         asn_name = asn.get("name")
+        asn_route_hint = asn.get("route")
         ip_values = gateway.get("ip_addresses")
         if not isinstance(ip_values, list):
             ip_values = []
@@ -86,6 +110,8 @@ def normalize_gateways(gateways: list[dict[str, Any]]) -> tuple[list[dict[str, A
                 continue
             seen_ips.add(ip)
             stats["public_ip_count"] += 1
+            bgp_prefix, prefix_status = _matching_bgp_prefix(asn_route_hint, address)
+            prefix_status_counts[prefix_status] += 1
             candidates.append({
                 "ip": ip,
                 "ip_version": address.version,
@@ -95,7 +121,9 @@ def normalize_gateways(gateways: list[dict[str, Any]]) -> tuple[list[dict[str, A
                 "asn": asn_number,
                 "asn_name": asn_name,
                 "asn_domain": asn.get("domain"),
-                "bgp_prefix": asn.get("route"),
+                "asn_route_hint": asn_route_hint,
+                "bgp_prefix": bgp_prefix,
+                "bgp_prefix_status": prefix_status,
                 "nym_identity_key": identity,
                 "nym_name": gateway.get("name"),
                 "nym_performance": gateway.get("performance"),
@@ -122,7 +150,9 @@ def collect_inventory(gateways: list[dict[str, Any]], fetched_at: str | None = N
         "warning": (
             "Nym residential means ASN/IP intelligence classifies the network as ISP. "
             "It does not prove the node is physically home-hosted or that its advertised "
-            "host IP is the actual tunnel egress IP."
+            "host IP is the actual tunnel egress IP. bgp_prefix is populated only when "
+            "the source route is valid, matches the candidate address family, and contains the IP; "
+            "asn_route_hint preserves the unverified upstream route field."
         ),
         "collection_stats": stats,
         "candidates": candidates,
@@ -142,7 +172,8 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"Nym exit directory: {stats['exit_gateway_count']} exit gateways; "
             f"{stats['residential_asn_gateway_count']} ISP-classified; "
-            f"{inventory['candidate_count']} unique public IP candidates"
+            f"{inventory['candidate_count']} unique public IP candidates; "
+            f"BGP prefix matches={stats['bgp_prefix_status_counts']['matched']}"
         )
         return 0
     except Exception as exc:
