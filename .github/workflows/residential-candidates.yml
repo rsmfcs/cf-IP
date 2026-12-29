@@ -12,7 +12,8 @@ on:
       - "residential/nym_collector.py"
       - "residential/nym_probe_enricher.py"
       - "residential/sentinel_collector.py"
-      - "residential/validate_inventory.py"\n      - "residential/shortlist_candidates.py"
+      - "residential/validate_inventory.py"
+      - "residential/shortlist_candidates.py"
       - ".github/workflows/residential-candidates.yml"
   workflow_dispatch:
   schedule:
@@ -58,6 +59,8 @@ jobs:
           --output residential/data/sentinel-residential-candidates.json
       - name: Audit Mysterium residential availability by country
         run: python -m residential.mysterium_audit
+      - name: Build conservative ISP-corroborated candidate shortlist
+        run: python -m residential.shortlist_candidates
       - name: Validate generated candidate inventory counts
         run: python -m residential.validate_inventory
       - name: Commit candidate inventory when changed
