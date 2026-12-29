@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import ssl
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -18,10 +19,11 @@ MAX_WORKERS = 4
 MAX_RESPONSE_BYTES = 256 * 1024
 
 
-def _get_json(url: str, timeout: int = 15) -> dict[str, Any]:
+def _get_json(url: str, timeout: int = 15, verify_tls: bool = True) -> dict[str, Any]:
     request = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": USER_AGENT})
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        context = None if verify_tls else ssl._create_unverified_context()
+        with urllib.request.urlopen(request, timeout=timeout, context=context) as response:
             raw = response.read(MAX_RESPONSE_BYTES + 1)
     except urllib.error.HTTPError as exc:
         detail = exc.read(2048).decode("utf-8", "replace")
@@ -124,7 +126,10 @@ def fetch_node_info(api_address: str, fetcher=_get_json) -> dict[str, Any]:
         raise ValueError("invalid node API address")
     # The Sentinel SDK's node.GetInfo performs HTTPS GET on the remote address root.
     url = f"https://{parsed.netloc}/"
-    payload = fetcher(url)
+    # Some Sentinel nodes use self-signed certificates. This metadata-only GET
+    # sends no credentials or signatures; TLS peer identity is therefore not
+    # authenticated when verification is disabled. Treat the response as a hint.
+    payload = fetcher(url, verify_tls=False)
     return parse_node_info(payload)
 
 
@@ -145,7 +150,8 @@ def run_checks(shortlist: dict[str, Any], fetcher=_fetch_record, info_fetcher=fe
                 row["candidate_ips"] = sorted(set(nodes[address]))
                 try:
                     row["node_info"] = info_fetcher(row.get("node_api_address"))
-                    row["node_info_status"] = "available"
+                    row["node_info_status"] = "available_unverified_tls"
+                    row["node_info_tls_peer_verified"] = False
                 except Exception as exc:
                     row["node_info"] = None
                     row["node_info_status"] = "unavailable"
@@ -154,7 +160,7 @@ def run_checks(shortlist: dict[str, Any], fetcher=_fetch_record, info_fetcher=fe
             except Exception as exc:
                 errors.append({"node_address": address, "candidate_ips": sorted(set(nodes[address])), "error": str(exc)[:400]})
     rows.sort(key=lambda row: row["node_address"])
-    info_ok = sum(row.get("node_info_status") == "available" for row in rows)
+    info_ok = sum(row.get("node_info_status") == "available_unverified_tls" for row in rows)
     return {
         "schema_version": 3,
         "source": "SentNodes documented public single-node API + Sentinel node.GetInfo HTTPS endpoint",
