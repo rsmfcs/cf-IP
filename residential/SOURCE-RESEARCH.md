@@ -425,3 +425,84 @@ README 描述 ESP32 家庭 Wi-Fi 节点、Rust orchestrator、WebSocket/TLS 管�
 | Mass Mesh | 志愿者共享家庭互联网给邻居 | 无独立住宅出口目录 | 低：社区合作入口 |
 
 **本轮没有新增任何可采集住宅 IP。** 下一步工作重点应转向 Unbounded 的官方合作/测试许可和出口角色确认，并保持当前三类公共候选源与主订阅完全隔离。
+
+### 2026-12-29 出口路径复核与首组真实家宽线索
+
+本轮重点不再只看项目是否宣传“志愿者住宅网络”，而是核实**最终互联网请求从哪个网络出口**，并寻找可证明设备实际接入家庭宽带的节点。
+
+#### 首组高可信度家宽线索：Nym / Oceanus Switzerland / Init7
+
+Nym 官方文档明确说明：
+- location.asn.kind=residential 是 IP/ASN 注册归属分类，不等于机器实际在家中；机房设备只要使用 ISP 注册并由该 ISP 宣告的地址，也可能被分类为 residential。
+- Nym 将真实 home-hosted 节点单独定义为运行在消费者家庭线路上的节点，并说明目前可行的具体案例在瑞士 Init7 Fiber7。
+- Nym 文档指出 Init7 的住宅 Fiber7 支持服务器、提供静态 IPv4 和 IPv6、无端口封锁；这使家庭安装节点成为可能，但不代表所有 AS13030 地址都来自家庭用户。
+
+公开节点状态目录与现有本仓库 Nym 快照交叉核对：
+- 发现 4 个 Oceanus Switzerland CH 1–4 节点；
+- 节点位置均为瑞士 Thalwil，网络为 Init7 / AS13030；
+- 每个节点公开 IPv4 与 IPv6，各 1 个；
+- 4 个节点合计 8 个地址；
+- 当前性能记录约 99%–100%，但这是节点服务状态指标，不是我们独立测得的端到端出口性能。
+
+**证据等级：** high_confidence_home_line_candidate（高可信度家宽线路候选），高于单纯 ASN/ISP 分类。Nym 官方明确记载该瑞士 home-hosted 方案，且当前目录节点名称、位置和 ASN 与该方案吻合。不过，官方文档没有逐条列出这 4 个节点对应的物理住宅安装证明；也没有通过本项目客户端逐一建立隧道核实最终出口。因此：
+- 可作为首批优先验证对象；
+- 不得自动升级为 residential_verified；
+- 不在文档中重复公开具体家庭节点 IP/身份清单，避免扩大对运营者的暴露；地址仍以 Nym 官方目录为准；
+- 若后续要建立隧道，必须使用官方允许的消费者流程并先确认费用/授权；不得绕过支付或直接对节点做批量探测。
+
+参考：
+- [Nym：Home-hosted Nym Nodes](https://nym.com/docs/operators/residential-ip/home)
+- [Nym：Residential IPs](https://nym.com/docs/operators/residential-ip)
+- [Nym：Partnership with a Small ISP](https://nym.com/docs/operators/residential-ip/isp)
+- [Nym 节点状态目录](https://node-status.nym.com/nodes)
+- [Nym residential gateway live view](https://load.nymte.ch/residential.html)
+
+#### Lantern Unbounded：从优先研究降级为不适用来源
+
+复核 Lantern Action Mode 官方 FAQ 后，确认志愿者设备只是安全桥接；Lantern 服务器处理后续互联网访问并作为最终出口。Unbounded 源码中的 peer/WebRTC 地址不是最终公网出口地址。
+
+因此此前将 Unbounded 设为高优先级家宽 IP 来源是不准确的，现正式更正：它是志愿者桥接网络，不符合“家庭宽带公网出口 IP”采集目标。不枚举生产 peer、不采集 WebRTC 地址，也不继续为此开发采集器。
+
+参考：
+- [Lantern Action Mode FAQ](https://actionmode.lantern.io/en)
+- [getlantern/unbounded](https://github.com/getlantern/unbounded)
+
+#### Psiphon Conduit：不适用来源
+
+Psiphon 官方 FAQ 明确说明 Conduit Station 只负责把加密流量转发给 Psiphon 服务器；Conduit Station 本身不是 exit point，最终互联网访问由 Psiphon 完成。故不能把 Conduit 志愿者的公网 IP 当作目标网站看到的住宅出口 IP。
+
+参考：
+- [Conduit FAQ](https://conduit.psiphon.ca/faq)
+- [Psiphon Conduit Station deployment guide](https://github.com/Psiphon-Inc/conduit/blob/main/cli/GUIDE.md)
+
+#### Tor Exit：有出口 IP，但排除家庭宽带采集
+
+Tor Onionoo 提供公开 relay/exit 状态和实际 exit address 数据，技术上可以识别真实出口 IP。但 Tor 官方明确建议不要在家庭网络运行 Exit Relay，原因包括法律、隐私和运营风险。把这类地址转为家宽候选池会鼓励或放大不适合家庭用户承担的出口风险，因此本项目不接入、不导入 Tor Exit IP。
+
+参考：
+- [Tor Metrics Onionoo API](https://metrics.torproject.org/onionoo.html)
+- [Tor：Why you should avoid running an exit relay from your home](https://support.torproject.org/relays/getting-started/run-exit-from-home/)
+
+#### Mysterium：通过官方源码确认 API 边界
+
+检查了 Mysterium 官方 discovery 与 node 源码：
+- Discovery 的公开 proposal 结构包含 provider_id、location、contacts、quality，不包含顶层 provider exit IP 字段。
+- 当前 nats/p2p/v1 ContactDefinition 的 broker_addresses 是 NATS rendezvous broker 地址，不是节点实际出口 IP。
+- 因此国家统计和 proposal 数量不能转换成可连接的家庭出口 IP 清单。继续保持只统计，不把 broker 地址误导入候选池。
+
+源码：
+- [mysteriumnetwork/discovery proposal API](https://github.com/mysteriumnetwork/discovery/blob/master/proposal/api.go)
+- [mysteriumnetwork/discovery proposal schema](https://github.com/mysteriumnetwork/discovery/blob/master/proposal/v3/proposal.go)
+- [mysteriumnetwork/node P2P contact schema](https://github.com/mysteriumnetwork/node/blob/master/p2p/contact.go)
+
+#### 本轮结论
+
+本轮没有新增自动采集器，但找到了一组有明确官方 home-hosted 方案依据的瑞士 Init7 节点群：4 个节点、8 个公开地址（4 IPv4 + 4 IPv6）。这是目前最值得优先做合规、单节点、端到端出口验证的候选群。
+
+其余方向：
+- Unbounded、Conduit：志愿者是中继，不是最终出口；
+- Tor Exit：有公开出口，但家庭运行风险高，排除；
+- Mysterium：公开 API 暴露的是 broker 联系方式，不是节点出口地址；
+- 纯商业住宅代理：继续只做许可和来源审查，不抓取动态 IP、不未经许可再分发。
+
+**住宅正式订阅仍只允许人工审核并具有逐节点家庭线路证据、实际出口验证和明确使用授权的记录。**
