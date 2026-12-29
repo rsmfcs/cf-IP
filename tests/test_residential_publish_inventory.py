@@ -102,3 +102,5 @@ def test_writes_only_approved_residential_ips_to_subscription_text_files(tmp_pat
     assert (tmp_path / "residential-ipv4.txt").read_text() == "59.135.146.174\n"
     assert (tmp_path / "residential-ipv6.txt").read_text() == "2001:4860:4860::8888\n"
     assert json.loads((tmp_path / "summary.json").read_text())["residential_verified_count"] == 2
+
+# Regression coverage for explicit residential review approval.
