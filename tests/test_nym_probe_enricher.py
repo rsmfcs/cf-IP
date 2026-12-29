@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 
 from residential.nym_probe_enricher import enrich_probe_status, fetch_gateway_status, normalize_probe_status
 
@@ -118,7 +118,7 @@ def test_fetch_gateway_status_preserves_probe_sibling_to_nested_identity_metadat
             "outcome": {"as_exit": {"can_route_ip_external_v6": True}},
         },
     }
-    response = Mock()
+    response = MagicMock()
     response.__enter__.return_value = response
     response.read.return_value = __import__("json").dumps(response_payload).encode("utf-8")
     with patch("residential.nym_probe_enricher.urllib.request.urlopen", return_value=response):
