@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source": "https://mainnet-node-status-api.nymtech.cc/dvpn/v1/directory/gateways/exit",
-  "fetched_at": "2026-12-29T09:07:02.057766+00:00",
+  "fetched_at": "2026-12-29T09:12:36.261113+00:00",
   "candidate_count": 44,
   "source_type": "public volunteer-operated dVPN exit gateways with ISP-classified ASN",
   "warning": "Nym residential means ASN/IP intelligence classifies the network as ISP. It does not prove the node is physically home-hosted or that its advertised host IP is the actual tunnel egress IP. Nym performance is a rolling 24-hour gateway score, not a direct uptime percentage. Source observation history measures repeated directory appearances, not continuous uptime. asn_route_hint preserves the Nym-provided route only as a hint. bgp_prefix and bgp_origin_asns come from independent RIPEstat network-info lookups based on RIPE RIS/RISwhois; the returned prefix is accepted only when it matches the candidate address family and contains the candidate IP.",
@@ -57,8 +57,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "2AsjMhoLU4J5f4mFtrY4tVHL1UW4a7rXrjK5MabzGtCH"
       ],
@@ -67,7 +67,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 6696,
@@ -127,8 +149,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "2Z2xnZNnaCnL1ERtDxzfSfVAnzt68Y5W7RNsSG6NMG2v"
       ],
@@ -137,7 +159,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 6696,
@@ -197,8 +241,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "5MnESKSpjHovBDAs4N6MwHa3JcaL9tVwtf22qVoXStpi"
       ],
@@ -207,7 +251,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 6696,
@@ -267,8 +333,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "6Rg6qQmaGwF4gRtc52B5FL4tUBgwUwFBAUY5TVBcMoSP"
       ],
@@ -277,7 +343,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 6696,
@@ -337,8 +425,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "6amXvGQR81fuHz9qgWhLBDLZoXwWxAvLb2Tw2PciNS2p"
       ],
@@ -347,7 +435,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 6696,
@@ -407,8 +517,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "6dgRjcCjdP4Qhiau79TEUyJrSxXd7E6s9ZVEhfWQeQXc"
       ],
@@ -417,7 +527,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 6696,
@@ -477,8 +609,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "7DfXy5Ucptc5AbMWL9gHzEJ7f688a5B2eRESw9EZcsP4"
       ],
@@ -487,7 +619,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 6696,
@@ -547,8 +701,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "7P2NBAUSpMCR3fXVfxEmcju9kiRFxrQEpej8wFCgRKDK"
       ],
@@ -557,7 +711,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 6696,
@@ -617,8 +793,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "89bwd5pEpKUUCeUiysy7J1dR6uADMZ3ANra8jA3ZwUrq"
       ],
@@ -627,7 +803,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 6696,
@@ -687,8 +885,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "8gVEpkz8ae1vrGazCrt5jcmNUia3zGSe3udJtDQmqPif"
       ],
@@ -697,7 +895,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 6696,
@@ -757,8 +977,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "8s4ogDh5ik5NanW94aZv7NKLaRCBfRpLw7ZSQw2nEwuE"
       ],
@@ -767,7 +987,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 6696,
@@ -827,8 +1069,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "9Dv3cRjaLgLNZM1zV4XNwjsjEqMmJ43VMbBabkDXwMff"
       ],
@@ -837,7 +1079,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 6696,
@@ -897,8 +1161,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "9jid5yGFCJSRuMDd5YD6FweL8G9srDJsZ1yrUEsi6ibv"
       ],
@@ -907,7 +1171,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 6696,
@@ -967,8 +1253,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "9mtq2LUCx3dTc6xpyxgy2TBeNyyqdyaHnPNW5XnGUUxa"
       ],
@@ -977,7 +1263,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 6696,
@@ -1037,8 +1345,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "A87Dg2wJ9zjd9tQ568oCUcRYSi6EcxMPSgDb1gdFWdKn"
       ],
@@ -1047,7 +1355,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 6696,
@@ -1107,8 +1437,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "ADyNZzZYTfSBgE4uDqecDWBbCZnpkmdrNvPvfM9xLPc6"
       ],
@@ -1117,7 +1447,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 6696,
@@ -1177,8 +1529,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "APENnQPjJ2cbTTJddxe5bW3o2ih1cJst5cg74XcGurRC"
       ],
@@ -1187,7 +1539,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 6696,
@@ -1247,8 +1621,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "BgWTgm2oNaXuqj9WApBsGMJLgAzxpn3iBhnUQmackfwr"
       ],
@@ -1257,7 +1631,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 6696,
@@ -1317,8 +1713,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "CU998ZAs3UKDwv85eHkeUQCwNaCMYrH6voiSdSDejhgQ"
       ],
@@ -1327,7 +1723,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 6696,
@@ -1387,8 +1805,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "E7Eqv9MaHZpDfLL5QZ3WjNsWHnpNrEMgqtCTRciHFcrW"
       ],
@@ -1397,7 +1815,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 6696,
@@ -1457,8 +1897,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "EQrwJBzw9BsfevMrynFUTsk3AAUALruTDv7bJo7U9w1v"
       ],
@@ -1467,7 +1907,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 6696,
@@ -1527,8 +1989,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "FwJso2mZyS13yH9XK3ugPWnz7crJca5ig2wxquCUdaTW"
       ],
@@ -1537,7 +1999,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 6696,
@@ -1597,8 +2081,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "G6nFDsiC4JFq3RoguhsniUUd3cqf9p6WbohD3tFtfzSM"
       ],
@@ -1607,7 +2091,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 6696,
@@ -1667,8 +2173,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "GZ8AmCWvUosQcotiR9SbiYkoJb22RKPTSkcze7NKhbaM"
       ],
@@ -1677,7 +2183,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 6696,
@@ -1737,8 +2265,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "H9xPVcUMMu6mujhh4Ajv3W8Rb7wLaSvBf81u2XZDZGd9"
       ],
@@ -1747,7 +2275,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 6696,
@@ -1807,8 +2357,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "HQ6ppDFwJD5tyKzGwKv79pzeYajmyKgAtGnLft5hZyMY"
       ],
@@ -1817,7 +2367,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 6696,
@@ -1877,8 +2449,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "JeCi3qnJvmLCC3yT2XGFxJZ3NFqeK1TWezwWdjUPZvq"
       ],
@@ -1887,7 +2459,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 6696,
@@ -1947,8 +2541,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "caiMpEiwW11MdGu3FbamRSmS7PV6qgr32n9uJA1TFqq"
       ],
@@ -1957,7 +2551,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 6696,
@@ -2017,8 +2633,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "37Uher7D6kMVgqoKVRWv4oRnS5sV6hLtv4friY2xK3YT"
       ],
@@ -2027,7 +2643,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 13030,
@@ -2087,8 +2725,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "37Uher7D6kMVgqoKVRWv4oRnS5sV6hLtv4friY2xK3YT"
       ],
@@ -2097,7 +2735,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 13030,
@@ -2157,8 +2817,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "4ej3eKmGG5qpBEVs7Z6XGAqu9scDdyXTjirdZVENpQkT"
       ],
@@ -2167,7 +2827,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 13030,
@@ -2227,8 +2909,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "4ej3eKmGG5qpBEVs7Z6XGAqu9scDdyXTjirdZVENpQkT"
       ],
@@ -2237,7 +2919,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 13030,
@@ -2297,8 +3001,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "5k434EhsMhrsFJVnupQzmjx8bK5qRqBtEhR4pv1EGLdi"
       ],
@@ -2307,7 +3011,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 13030,
@@ -2367,8 +3093,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "5k434EhsMhrsFJVnupQzmjx8bK5qRqBtEhR4pv1EGLdi"
       ],
@@ -2377,7 +3103,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 13030,
@@ -2437,8 +3185,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "9ZmhwnWhWqsQrMBV9XUwUZJSYNr57jN6NTrEZPiD1RwL"
       ],
@@ -2447,7 +3195,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 13030,
@@ -2507,8 +3277,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "9ZmhwnWhWqsQrMBV9XUwUZJSYNr57jN6NTrEZPiD1RwL"
       ],
@@ -2517,7 +3287,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 13030,
@@ -2577,8 +3369,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "6Ht9hkK6GukUtgAsmJw6n5eVXQvGhFbVETWVj4thqNkc"
       ],
@@ -2587,7 +3379,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 3209,
@@ -2647,8 +3461,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "28tXg9mEW4mifgU1TdetVVAN5PvmhtLpHzFRMfJBT6ND"
       ],
@@ -2657,7 +3471,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 55391,
@@ -2717,8 +3553,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "3vK8umDkMXeuFekzANTx96rzqeFrv6dkjMuKe97DrgN6"
       ],
@@ -2727,7 +3563,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 9902,
@@ -2787,8 +3645,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "3vK8umDkMXeuFekzANTx96rzqeFrv6dkjMuKe97DrgN6"
       ],
@@ -2797,7 +3655,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 9902,
@@ -2857,8 +3737,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "72SCrUZ3u81QrryUVL65pr8jWfQC3LpC3CyQgqLgJnrQ"
       ],
@@ -2867,7 +3747,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 60042,
@@ -2927,8 +3829,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "72SCrUZ3u81QrryUVL65pr8jWfQC3LpC3CyQgqLgJnrQ"
       ],
@@ -2937,7 +3839,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 60042,
@@ -2997,8 +3921,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "4guGXvkFNN6He39aBKyhyWDeALijQBioEFaN3QENSnXk"
       ],
@@ -3007,7 +3931,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 174,
@@ -3067,8 +4013,8 @@
       "bgp_origin_asn_match": true,
       "bgp_prefix_source": "RIPEstat network-info (RIPE RIS/RISwhois)",
       "source_first_seen_at": "2026-12-29T08:03:49.094908+00:00",
-      "source_last_seen_at": "2026-12-29T09:07:02.057766+00:00",
-      "source_observation_count": 4,
+      "source_last_seen_at": "2026-12-29T09:12:36.261113+00:00",
+      "source_observation_count": 5,
       "source_identity_keys": [
         "4guGXvkFNN6He39aBKyhyWDeALijQBioEFaN3QENSnXk"
       ],
@@ -3077,7 +4023,29 @@
         "last_updated_utc": null,
         "is_stale": null,
         "exit": {},
-        "wireguard": {}
+        "wireguard": {},
+        "response_shape": [
+          "$ keys=bonded,bridges,config_score,description,explorer_pretty_bond,gateway_identity_key,last_ports_check_utc,last_probe_log,last_probe_result,last_testrun_utc,last_updated_utc,performance,ports_check,routing_score,self_described",
+          "$.self_described keys=authenticator,auxiliary_details,build_information,declared_role,host_information,ip_packet_router,last_polled,lewes_protocol,mixnet_websockets,network_requester,wireguard",
+          "$.self_described.authenticator keys=address",
+          "$.self_described.auxiliary_details keys=accepted_operator_terms_and_conditions,announce_ports,location",
+          "$.self_described.auxiliary_details.announce_ports keys=mix_port,verloc_port",
+          "$.self_described.build_information keys=binary_name,build_timestamp,build_version,cargo_profile,cargo_triple,commit_branch,commit_sha,commit_timestamp,rustc_channel,rustc_version",
+          "$.self_described.declared_role keys=entry,exit_ipr,exit_nr,mixnode",
+          "$.self_described.host_information keys=hostname,ip_address,keys",
+          "$.self_described.host_information.keys keys=current_x25519_sphinx_key,ed25519,pre_announced_x25519_sphinx_key,x25519,x25519_versioned_noise",
+          "$.self_described.ip_packet_router keys=address",
+          "$.self_described.lewes_protocol keys=content,signature",
+          "$.self_described.lewes_protocol.content keys=control_port,data_port,enabled,kem_keys,x25519",
+          "$.self_described.mixnet_websockets keys=ws_port,wss_port",
+          "$.self_described.network_requester keys=address,uses_exit_policy",
+          "$.self_described.wireguard keys=metadata_port,port,public_key,tunnel_port",
+          "$.explorer_pretty_bond keys=identity_key,location,owner,pledge_amount",
+          "$.explorer_pretty_bond.pledge_amount keys=amount,denom",
+          "$.explorer_pretty_bond.location keys=asn,city,ip_address,latitude,longitude,org,postal,region,timezone,two_letter_iso_country_code",
+          "$.explorer_pretty_bond.location.asn keys=asn,domain,kind,name,route",
+          "$.description keys=details,moniker,security_contact,website"
+        ]
       },
       "openasn": {
         "asn": 174,
