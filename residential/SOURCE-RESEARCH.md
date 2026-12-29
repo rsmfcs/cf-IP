@@ -667,3 +667,48 @@ Nym 还列出 AaITR 等 Real last-mile 商业线路产品作为研究对象，�
 - 只有再取得物理住宅线路证据、实际出口证据和使用/公开许可，才允许人工审核升级；否则仍是 `candidate_only`。
 
 **本次没有发起 Sentinel session、没有支付代币、没有探测候选端口，也没有改变住宅订阅。**
+
+
+### 2026-12-29 免费来源路线复核：VPN Gate、OpenASN、公开镜像与 Strait
+
+本轮按“零付费、公开数据、自愿参与、未经授权不连接”的约束复核现有实现。结论是：仓库已经具备 VPN Gate 官方目录采集和 OpenASN 离线交叉分类能力；本轮没有必要再造一套重复采集器。需要补充的是来源边界、镜像独立性和分类结果的解释。
+
+#### VPN Gate：保留官方 API 为唯一上游
+
+- 官方目录页面说明其公共 VPN Relay 由世界各地志愿者运营，并提供 CSV List 供客户端使用；页面同时提示展示列表只是可用服务器的一部分，且节点信息可能不准确。官方目录当前页面显示的服务器总数是实时变化值，不能与仓库某次采集快照直接比较。参考：[VPN Gate 官方目录](https://www.vpngate.net/en/)。
+- 官方 CSV/API 地址仍为 [https://www.vpngate.net/api/iphone/](https://www.vpngate.net/api/iphone/)。本轮网页读取器无法直接解析该 API 响应，因此没有声称完成了 2026-12-29 的实时 API 拉取；仓库最近可核对快照仍是 2026-12-28 09:58 UTC。
+- 当前仓库的 `residential/vpngate_collector.py` 只解析 CSV 元数据，保存 IP、国家、运营者、速度、Ping、在线时长和会话数；明确不保存 OpenVPN 配置、证书或密钥，也不自动连接。过滤规则只排除已知官方节点前缀和已知官方地址段，不能被解释为住宅识别。
+- 当前快照有 78 个候选地址：韩国 38、日本 29、泰国 5，其余国家各 1。OpenASN 结果为 `residential_isp` 73、`business` 3、`hosting` 1、`vpn` 1。这里的 73 只是“所属网络没有命中已知基础设施信号”的网络分类，不是 73 户家庭，也不是 73 个已验证住宅出口。
+- VPN Gate 官方目录页目前还会展示节点会话数、在线时长、吞吐、Ping 和运营者留言等信息；这些是上游目录数据，不是我们独立测量的性能保证。官方页面注明节点会记录日志（具体时长以节点声明为准），使用时应考虑隐私和运营者策略。参考：[VPN Gate 官方说明](https://www.vpngate.net/en/)。
+
+#### OpenASN：免费离线分类数据，不是住宅证明服务
+
+- OpenASN 提供免费的 SQLite、CSV、MMDB 和原生数据发布，适合在 GitHub Actions 中本地查询，不需要逐 IP 调用付费 API。参考：[OpenASN 数据仓库](https://github.com/openasn/openasn)。
+- 必须沿用其自身的语义：`residential_isp` 表示 ISP 网络未命中已知基础设施信号；项目明确说明它不证明某个设备或连接来自家庭，也无法识别所有 residential proxy。分类结果必须与来源标签、运营者授权和真实隧道出口验证分开保存。
+- OpenASN 的核心 Tier A 数据与单独运行时抓取的 Tier B VPN/Relay/Hosting 清单不同。当前仓库的 `openasn_enricher.py` 明确下载并校验核心 SQLite 导出（文件大小、SHA-256、schema、build_id），没有把 Tier B 的动态供应商名单误当作核心数据已包含。
+- 数据版本必须随快照记录；OpenASN 的 `latest` 可能因上游构建门禁失败而暂时不是当天版本。不能仅凭文件 URL 含 `latest` 就声称数据是实时的。参考：[OpenASN 发布和版本说明](https://github.com/openasn/openasn)。
+
+#### VPN Gate 镜像：便利分发，不是第二个来源
+
+社区项目 [vpngate-list-mirror](https://github.com/GeorgeXie2333/vpngate-list-mirror) 声明其数据来自 VPN Gate 官方 CSV API，并提供 CSV/JSON 快照及哈希索引。它是官方数据的镜像/缓存，不是独立志愿者网络；不能把镜像记录与官方 API 记录相加，也不能把镜像抓取频率当成上游节点新增频率。当前仓库已直接读取官方 API，因此不增加该镜像作为第二个采集源，避免重复计数和引入不必要的中间信任层。
+
+#### Strait：适合熟人之间共享，不是全球公共节点目录
+
+[Strait](https://github.com/daniad6/strait) 的项目说明是两名用户在各自设备上运行软件，由一方主动分享自己的家庭网络，另一方通过设备间隧道使用其出口。它符合“明确自愿、无需租用 VPS”的共享模式，但没有证据表明存在公开全球节点目录、匿名节点发现 API 或可供本仓库批量读取的 IP 列表。它需要主机用户主动生成邀请并交给客户端。
+
+处理决定：将 Strait 作为未来“志愿者主动报名/邀请式接入”的架构参考，不抓取邀请码、不扫描用户设备、不把其私有隧道地址列为公开候选。若未来有参与者明确授权，可由其在本机主动执行出口自检，再由验证流程复核。
+
+#### People's Open Network：真实社区带宽共享，但出口是网络网关角色
+
+[People's Open Network FAQ](https://peoplesopen.net/learn/faqs/) 说明该网络由社区运营，家庭和商户节点共享互联网连接；其构建文档明确区分 Home Nodes、Exit Nodes 和 Meshnode Database。故它能证明免费社区共享带宽模式真实存在，但不能把每个 Home Node 当成独立公网出口 IP。当前不导入节点地图或 mesh 地址；只保留为未来社区合作和志愿者招募的联系方向。
+
+#### 本轮执行结论
+
+1. 不新增 VPN Gate 镜像采集器；继续以官方 CSV/API 为唯一上游。
+2. 不新增 OpenASN 在线 API 调用；继续使用校验过哈希的离线 SQLite 导出，且分类只作网络层交叉证据。
+3. 不接入 Strait 私有邀请隧道，也不扫描任何社区 Mesh 节点。
+4. 不启动自动 VPN 拨号，不对全量志愿者节点做端口扫描或批量握手。
+5. 现有 78 条 VPN Gate 记录保持 `candidate_only` / `residential_status=unverified`；即使 OpenASN 为 `residential_isp`，也不升级为已验证家宽。
+6. 以上来源发现与分类流程只服务于独立住宅研究模块，不进入 CF-IP Cloudflare 主扫描或正式订阅。
+
+本轮是来源审计与规则澄清，没有新增候选 IP、没有建立任何节点会话、没有付费，也没有改变正式住宅订阅。

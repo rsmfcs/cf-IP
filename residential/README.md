@@ -6,7 +6,7 @@
 
 | 来源 | 当前采集内容 | 最新快照（2026-12-28 UTC） | 证据边界 |
 |---|---|---:|---|
-| VPN Gate | 官方志愿者 VPN 中继目录 IP 与公开性能元数据 | 78 个候选（全部 IPv4），`candidate_count` 与数组长度一致；国家分布 JP 29、KR 38、TH 5、AR/FR/IR/MX/RO/UA 各 1 | 志愿者可能使用家宽、校园、企业、移动或机房网络；不是全部家宽 |
+| VPN Gate | 官方志愿者 VPN 中继目录 IP 与公开性能元数据 | 78 个候选（全部 IPv4）；JP 29、KR 38、TH 5，其余国家各 1；OpenASN：`residential_isp` 73、`business` 3、`hosting` 1、`vpn` 1 | `residential_isp` 仅是网络分类，不是家庭数量或住宅证明；志愿者可能使用家宽、校园、企业、移动或机房网络 |
 | Nym Exit Directory | 官方可用 Exit Gateway 的 ISP-classified 节点及公布主机 IP | 437 个出口网关；38 个 ISP/residential 分类节点；45 个唯一 IP（IPv4 38、IPv6 7） | Nym 的 residential 是 ASN/IP 网络分类，不证明节点实际在家庭，也不证明公布 IP 是隧道最终出口 |
 | Sentinel / SentNodes | SentNodes 第三方 Residential 标签筛选 + Sentinel 链上 `remote_addrs` | 2,129 个目录节点；36 个活跃健康非重复筛选节点；31 个唯一 IP（IPv4 24、IPv6 7） | `isResidential` 是第三方标签；`remote_addrs` 是运营者公布的连接地址，不是物理家宽证明或最终 NAT 出口验证 |
 | Mysterium | 按国家和网络类型统计公开服务提案数 | residential 22,361 proposals | 不是独立节点数，也不是 IP 数；不导出节点地址 |
@@ -24,6 +24,9 @@ OpenASN 只提供 IPv4/IPv6 网络分类，不产生 IP。最新快照结果：
 ### 地区覆盖提示
 
 Mysterium 当前 residential proposal 计数中，US 13,956、KR 304、SG 256、JP 109、HK 94。它们只是服务提案计数，不是 IP 资源。Sentinel 当前 31 个候选仅有 JP 1 个，未发现 HK、KR、SG。Nym 当前快照也没有 HK、KR、SG 候选，日本仅 1 个。**香港、韩国、新加坡的真实家宽来源仍未解决。**
+
+
+> **免费来源原则（2026-12-29 更新）：** VPN Gate 官方 CSV/API 是唯一上游，第三方镜像不重复计数；OpenASN 只做离线网络分类；Strait 属于邀请式熟人共享，People's Open 属于社区 Mesh，均不是可批量下载的全球家宽出口目录。未经节点所有者明确授权，不自动连接、不扫描、不把候选升级为已验证家宽。详见 [来源调查补充](SOURCE-RESEARCH.md)。
 
 ## 采集流程
 
