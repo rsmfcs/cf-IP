@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "description": "Evidence ledger for explicitly run single-relay validation. A verified tunnel and ISP/rDNS clues do not prove that a device is physically located in a home.",
-  "record_count": 2,
+  "record_count": 3,
   "records": {
     "59.135.146.174": {
       "relay_ip": "59.135.146.174",
@@ -50,6 +50,37 @@
           "region": "Busan",
           "city": "Busan",
           "network_org": "AS4766 Korea Telecom",
+          "hostname": null,
+          "probe_routes": {
+            "api.ipify.org": "tun0",
+            "ipinfo.io": "tun0"
+          },
+          "default_route_unchanged": true
+        }
+      ]
+    },
+    "211.117.54.119": {
+      "relay_ip": "211.117.54.119",
+      "source": "VPN Gate volunteer relay",
+      "validation_level": "tunnel_verified",
+      "residential_status": "unverified",
+      "attempts": [
+        {
+          "validated_at": "2026-12-29T07:43:35Z",
+          "workflow_run_id": "52475089342",
+          "workflow_run_attempt": "1",
+          "status": "connected_and_verified",
+          "validation_level": "tunnel_verified",
+          "auth_required_by_profile": false,
+          "auth_mode": "no credentials",
+          "relay_port": "1249",
+          "exit_ip": "211.117.54.119",
+          "exit_matches_relay": true,
+          "tunnel_interface": "tun0",
+          "country": "KR",
+          "region": "Seoul",
+          "city": "Seoul",
+          "network_org": "AS9318 SK Broadband Co Ltd",
           "hostname": null,
           "probe_routes": {
             "api.ipify.org": "tun0",
