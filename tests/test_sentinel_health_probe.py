@@ -58,12 +58,12 @@ def test_fetch_node_info_builds_https_root_url():
     from residential.sentinel_health_probe import fetch_node_info
 
     seen = []
-    def fake_fetch(url):
-        seen.append(url)
+    def fake_fetch(url, verify_tls=True):
+        seen.append((url, verify_tls))
         return {"result": {"service_type": "vless", "service_metadata": {}}}
 
     info = fetch_node_info("203.0.113.10:8443", fetcher=fake_fetch)
-    assert seen == ["https://203.0.113.10:8443/"]
+    assert seen == [("https://203.0.113.10:8443/", False)]
     assert info["service_type"] == "vless"
 
 
