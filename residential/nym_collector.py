@@ -316,11 +316,11 @@ def collect_inventory(gateways: list[dict[str, Any]], fetched_at: str | None = N
             "It does not prove the node is physically home-hosted or that its advertised "
             "host IP is the actual tunnel egress IP. Nym performance is a rolling 24-hour "
             "gateway score, not a direct uptime percentage. Source observation history "
-            "measures repeated directory appearances, not continuous uptime. bgp_prefix "
-            "is populated only when the source route is valid, matches the candidate "
-            "address family, and contains the IP. The authoritative bgp_prefix and origin ASN "
-        "are independently looked up from RIPEstat network-info (RIPE RIS/RISwhois); "
-        "asn_route_hint is retained only as the source-provided hint."
+            "measures repeated directory appearances, not continuous uptime. asn_route_hint "
+            "preserves the Nym-provided route only as a hint. bgp_prefix and bgp_origin_asns "
+            "come from independent RIPEstat network-info lookups based on RIPE RIS/RISwhois; "
+            "the returned prefix is accepted only when it matches the candidate address family "
+            "and contains the candidate IP."
         ),
         "collection_stats": stats,
         "candidates": candidates,
