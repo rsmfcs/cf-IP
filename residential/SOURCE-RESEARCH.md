@@ -658,14 +658,6 @@ Nym 还列出 AaITR 等 Real last-mile 商业线路产品作为研究对象，�
 
 
 
-Sentinel 官方文档说明：
-- 节点运营者可自行设置按 GB 或按小时价格；
-- 用户连接可使用新支付 channel（voucher / stream）、已有 channel 或 provider ticket；
-- 官方 CLI 的 `node inspect` 用于验证节点签名元数据并检查健康状态；建立 session 后才能进行授权隧道连接，测试后应显式停止 session；
-- 官方文档没有承诺这些公开节点免费开放。因此不能将公开 `remote_addrs` 当作无需付费即可连接的测试接口。
-
-参考：[Sentinel connect to a node](https://docs.sentinel.co/solana/clients/connect)、[Sentinel node earnings and pricing](https://docs.sentinel.co/dvpn-nodes/earnings)、[Sentinel residential node requirements](https://docs.sentinel.co/dvpn-nodes/setup/requirements)。
-
 #### 执行门槛
 
 - 当前只做静态候选筛选；不对公开节点做端口扫描、批量探测或未经授权的握手。
