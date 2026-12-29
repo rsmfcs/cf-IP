@@ -1,6 +1,8 @@
 from datetime import datetime, timezone
+from io import BytesIO
+from unittest.mock import patch
 
-from residential.nym_probe_enricher import enrich_probe_status, normalize_probe_status
+from residential.nym_probe_enricher import enrich_probe_status, fetch_gateway_status, normalize_probe_status
 
 
 def test_normalize_nym_probe_keeps_ipv4_ipv6_and_wireguard_dimensions():
@@ -106,3 +108,24 @@ def test_missing_probe_reports_bounded_response_shape_for_schema_diagnostics():
     result = normalize_probe_status({"data": {"gateway": {"identity_key": "node-a"}}})
     assert result["status"] == "missing"
     assert any("$.data.gateway" in path for path in result["response_shape"])
+
+
+
+def test_fetch_gateway_status_preserves_probe_sibling_to_nested_identity_metadata():
+    response_payload = {
+        "gateway": {"identity_key": "node-a"},
+        "last_probe": {
+            "last_updated_utc": "2026-12-29T10:00:00Z",
+            "outcome": {"as_exit": {"can_route_ip_external_v6": True}},
+        },
+    }
+    response = BytesIO(__import__("json").dumps(response_payload).encode("utf-8"))
+    response.__enter__ = lambda: response
+    response.__exit__ = lambda *args: None
+    with patch("residential.nym_probe_enricher.urllib.request.urlopen", return_value=response):
+        payload = fetch_gateway_status("node-a")
+    normalized = normalize_probe_status(
+        payload, now=datetime(2026, 12, 29, 11, 0, tzinfo=timezone.utc)
+    )
+    assert normalized["status"] == "available"
+    assert normalized["exit"]["can_route_ip_external_v6"] is True
