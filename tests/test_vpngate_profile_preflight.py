@@ -97,3 +97,14 @@ def test_country_selection_returns_top_three_distinct_candidates_in_rank_order()
 def test_country_selection_rejects_non_positive_limit():
     with pytest.raises(ValueError, match="positive"):
         select_country_candidates([], "KR", limit=0)
+
+
+def test_country_selection_skips_previously_verified_relays():
+    rows = []
+    for ip, score in (("198.51.100.41", "100"), ("198.51.100.42", "90"), ("198.51.100.43", "80")):
+        row = _record(ip=ip)
+        row.update({"CountryShort": "KR", "Score": score, "Speed": "100"})
+        rows.append(row)
+    assert select_country_candidates(
+        rows, "KR", limit=2, excluded_ips={"198.51.100.41"}
+    ) == ["198.51.100.42", "198.51.100.43"]
