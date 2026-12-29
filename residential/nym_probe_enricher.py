@@ -36,13 +36,8 @@ def fetch_gateway_status(identity_key: str, timeout: int = TIMEOUT) -> dict[str,
     value = json.loads(payload.decode("utf-8"))
     if not isinstance(value, dict):
         raise ValueError("Nym gateway status response is not an object")
-    # API deployments may wrap the gateway object; accept only documented
-    # object envelopes and never infer a probe from unrelated fields.
-    for key in ("data", "gateway", "result"):
-        nested = value.get(key)
-        if isinstance(nested, dict) and ("last_probe" in nested or "identity_key" in nested):
-            value = nested
-            break
+    # Keep the complete response. A shallow unwrap can discard a sibling
+    # last_probe field when identity metadata is nested separately.
     return value
 
 
