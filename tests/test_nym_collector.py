@@ -1,5 +1,6 @@
 from residential.nym_collector import (
     collect_inventory,
+    enrich_bgp_routes,
     normalize_gateways,
     update_observation_history,
 )
@@ -53,12 +54,12 @@ def test_bgp_prefix_is_not_attached_across_address_families():
     candidates, stats = normalize_gateways([
         gateway("dual-stack", ["106.1.2.3", "2001:4860:4860::8888"])
     ])
-    assert candidates[0]["bgp_prefix"] == "106.0.0.0/8"
-    assert candidates[0]["bgp_prefix_status"] == "matched"
+    assert candidates[0]["bgp_prefix"] is None
+    assert candidates[0]["bgp_prefix_status"] == "pending"
     assert candidates[1]["bgp_prefix"] is None
     assert candidates[1]["asn_route_hint"] == "106.0.0.0/8"
-    assert candidates[1]["bgp_prefix_status"] == "family_mismatch"
-    assert stats["bgp_prefix_status_counts"] == {
+    assert candidates[1]["asn_route_hint_status"] == "family_mismatch"
+    assert stats["asn_route_hint_status_counts"] == {
         "matched": 1,
         "missing": 0,
         "invalid": 0,
@@ -75,8 +76,8 @@ def test_ipv6_bgp_prefix_must_contain_the_candidate():
             route="2001:4860::/32",
         )
     ])
-    assert candidates[0]["bgp_prefix"] == "2001:4860::/32"
-    assert candidates[0]["bgp_prefix_status"] == "matched"
+    assert candidates[0]["bgp_prefix"] is None
+    assert candidates[0]["asn_route_hint_status"] == "matched"
 
 
 def test_out_of_prefix_candidate_is_not_mislabelled():
@@ -84,7 +85,7 @@ def test_out_of_prefix_candidate_is_not_mislabelled():
         gateway("outside-prefix", ["8.8.8.8"], route="106.0.0.0/8")
     ])
     assert candidates[0]["bgp_prefix"] is None
-    assert candidates[0]["bgp_prefix_status"] == "not_contained"
+    assert candidates[0]["asn_route_hint_status"] == "not_contained"
 
 
 def test_inventory_preserves_advertised_host_ip_caveat():
@@ -165,3 +166,67 @@ def test_same_timestamp_does_not_inflate_observation_count():
         history=first,
     )
     assert repeated_candidates[0]["source_observation_count"] == 1
+
+
+def test_ripestat_enrichment_fills_ipv6_route_without_reusing_ipv4_hint():
+    candidates, _ = normalize_gateways([
+        gateway("dual-stack", ["106.1.2.3", "2001:4860:4860::8888"])
+    ])
+    calls = []
+
+    def lookup(ip):
+        calls.append(ip)
+        if ":" in ip:
+            return {"prefix": "2001:4860::/32", "asns": ["AS2516"]}
+        return {"prefix": "106.0.0.0/8", "asns": ["2516"]}
+
+    counts = enrich_bgp_routes(candidates, lookup=lookup)
+    ipv4, ipv6 = candidates
+    assert len(calls) == 2
+    assert ipv4["bgp_prefix"] == "106.0.0.0/8"
+    assert ipv4["bgp_prefix_status"] == "matched"
+    assert ipv6["bgp_prefix"] == "2001:4860::/32"
+    assert ipv6["bgp_prefix_status"] == "matched"
+    assert ipv6["asn_route_hint_status"] == "family_mismatch"
+    assert ipv6["bgp_origin_asn_match"] is True
+    assert counts == {"matched": 2, "unrouted": 0, "lookup_error": 0, "invalid_response": 0}
+
+
+def test_ripestat_prefix_must_contain_ip_and_match_address_family():
+    candidates, _ = normalize_gateways([
+        gateway("bad-route", ["2001:4860:4860::8888"])
+    ])
+    counts = enrich_bgp_routes(
+        candidates,
+        lookup=lambda ip: {"prefix": "106.0.0.0/8", "asns": ["AS2516"]},
+    )
+    assert candidates[0]["bgp_prefix"] is None
+    assert candidates[0]["bgp_prefix_status"] == "invalid_response"
+    assert counts["invalid_response"] == 1
+
+
+def test_ripestat_lookup_failure_is_non_fatal_and_does_not_trust_hint():
+    candidates, _ = normalize_gateways([
+        gateway("lookup-fails", ["2001:4860:4860::8888"])
+    ])
+
+    def fail(ip):
+        raise TimeoutError("RIPEstat timeout")
+
+    counts = enrich_bgp_routes(candidates, lookup=fail)
+    assert candidates[0]["bgp_prefix"] is None
+    assert candidates[0]["bgp_prefix_status"] == "lookup_error"
+    assert candidates[0]["bgp_lookup_error"] == "RIPEstat timeout"
+    assert counts["lookup_error"] == 1
+
+
+def test_ripestat_origin_asn_mismatch_is_recorded_not_silently_accepted():
+    candidates, _ = normalize_gateways([
+        gateway("origin-mismatch", ["2001:4860:4860::8888"])
+    ])
+    enrich_bgp_routes(
+        candidates,
+        lookup=lambda ip: {"prefix": "2001:4860::/32", "asns": ["AS64500"]},
+    )
+    assert candidates[0]["bgp_prefix"] == "2001:4860::/32"
+    assert candidates[0]["bgp_origin_asn_match"] is False
