@@ -136,10 +136,14 @@ def fetch_node_info(api_address: str, fetcher=_get_json) -> dict[str, Any]:
 def run_checks(shortlist: dict[str, Any], fetcher=_fetch_record, info_fetcher=fetch_node_info) -> dict[str, Any]:
     candidates = [item for item in shortlist.get("candidates", []) if item.get("source") == "sentinel"]
     nodes: dict[str, list[str]] = {}
+    endpoint_map: dict[str, dict[str, set[str]]] = {}
     for item in candidates:
-        for address in item.get("sentinel_node_addresses", []):
-            if isinstance(address, str) and address.startswith("sentnode1"):
-                nodes.setdefault(address, []).append(item.get("ip", ""))
+        node_addresses = [x for x in item.get("sentinel_node_addresses", []) if isinstance(x, str) and x.startswith("sentnode1")]
+        for address in node_addresses:
+            nodes.setdefault(address, []).append(item.get("ip", ""))
+            for endpoint in item.get("advertised_remote_addrs", []):
+                if isinstance(endpoint, str) and endpoint.strip():
+                    endpoint_map.setdefault(address, {}).setdefault(endpoint.strip(), set()).add(item.get("ip", ""))
     rows, errors = [], []
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
         futures = {pool.submit(fetcher, address): address for address in nodes}
@@ -148,22 +152,63 @@ def run_checks(shortlist: dict[str, Any], fetcher=_fetch_record, info_fetcher=fe
             try:
                 row = normalize_health(address, future.result())
                 row["candidate_ips"] = sorted(set(nodes[address]))
-                try:
-                    row["node_info"] = info_fetcher(row.get("node_api_address"))
-                    row["node_info_status"] = "available_unverified_tls"
-                    row["node_info_tls_peer_verified"] = False
-                except Exception as exc:
-                    row["node_info"] = None
-                    row["node_info_status"] = "unavailable"
-                    row["node_info_error"] = str(exc)[:300]
                 rows.append(row)
             except Exception as exc:
                 errors.append({"node_address": address, "candidate_ips": sorted(set(nodes[address])), "error": str(exc)[:400]})
+
+    # Test each advertised address independently, including IPv6 siblings that
+    # share one Sentinel node identity. SentNodes' single-node record may only
+    # expose one API address and would otherwise hide a broken IPv6 endpoint.
+    row_by_node = {row["node_address"]: row for row in rows}
+    endpoint_jobs: dict[tuple[str, str], set[str]] = {}
+    for node_address, endpoints in endpoint_map.items():
+        for endpoint, candidate_ips in endpoints.items():
+            endpoint_jobs[(node_address, endpoint)] = candidate_ips
+    for node_address, row in row_by_node.items():
+        if not endpoint_map.get(node_address) and row.get("node_api_address"):
+            endpoint_jobs[(node_address, row["node_api_address"])] = set(row.get("candidate_ips", []))
+
+    endpoint_results: dict[str, list[dict[str, Any]]] = {address: [] for address in nodes}
+    with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
+        futures = {
+            pool.submit(info_fetcher, endpoint): (node_address, endpoint, candidate_ips)
+            for (node_address, endpoint), candidate_ips in endpoint_jobs.items()
+        }
+        for future in as_completed(futures):
+            node_address, endpoint, candidate_ips = futures[future]
+            try:
+                info = future.result()
+                endpoint_results[node_address].append({
+                    "advertised_address": endpoint,
+                    "candidate_ips": sorted(candidate_ips),
+                    "status": "available_unverified_tls",
+                    "tls_peer_verified": False,
+                    "node_info": info,
+                })
+            except Exception as exc:
+                endpoint_results[node_address].append({
+                    "advertised_address": endpoint,
+                    "candidate_ips": sorted(candidate_ips),
+                    "status": "unavailable",
+                    "tls_peer_verified": False,
+                    "error": str(exc)[:300],
+                })
+
+    for node_address, row in row_by_node.items():
+        checks = sorted(endpoint_results.get(node_address, []), key=lambda item: item["advertised_address"])
+        row["endpoint_checks"] = checks
+        successful = [item for item in checks if item["status"] == "available_unverified_tls"]
+        row["node_info"] = successful[0]["node_info"] if successful else None
+        row["node_info_status"] = "available_unverified_tls" if successful else "unavailable"
+        row["node_info_tls_peer_verified"] = False if successful else None
+
     rows.sort(key=lambda row: row["node_address"])
     info_ok = sum(row.get("node_info_status") == "available_unverified_tls" for row in rows)
+    endpoint_success = sum(item["status"] == "available_unverified_tls" for values in endpoint_results.values() for item in values)
+    endpoint_count = sum(len(values) for values in endpoint_results.values())
     return {
-        "schema_version": 3,
-        "source": "SentNodes documented public single-node API + Sentinel node.GetInfo HTTPS endpoint",
+        "schema_version": 4,
+        "source": "SentNodes documented public single-node API + per-advertised-address Sentinel node.GetInfo HTTPS checks",
         "fetched_at_utc": datetime.now(timezone.utc).isoformat(),
         "candidate_ip_count": len(candidates),
         "unique_node_count": len(nodes),
@@ -174,15 +219,17 @@ def run_checks(shortlist: dict[str, Any], fetcher=_fetch_record, info_fetcher=fe
         "api_error_count": len(errors) + sum(row["health_state"] == "api_error" for row in rows),
         "node_info_success_count": info_ok,
         "node_info_error_count": len(rows) - info_ok,
+        "advertised_endpoint_count": endpoint_count,
+        "advertised_endpoint_info_success_count": endpoint_success,
+        "advertised_endpoint_info_error_count": endpoint_count - endpoint_success,
         "service_type_counts": {
             service: sum(row.get("node_info", {}).get("service_type") == service for row in rows)
             for service in sorted({row.get("node_info", {}).get("service_type") for row in rows if row.get("node_info")})
         },
         "results": rows,
         "errors": errors,
-        "warning": "SentNodes is a third-party monitor. Its isResidential/isActive/isHealthy labels do not prove a physical household. Node.GetInfo is queried with certificate verification disabled because node certificates may be self-signed; its service metadata is untrusted and only a protocol hint. It does not perform a fresh VPN handshake or observe actual tunnel egress IP.",
+        "warning": "SentNodes is a third-party monitor. Its isResidential/isActive/isHealthy labels do not prove a physical household. Every advertised address is queried using HTTPS GET with certificate verification disabled because node certificates may be self-signed; returned service metadata is untrusted and only a protocol hint. No VPN session, cryptographic handshake, or actual tunnel egress IP is verified.",
     }
-
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Check Sentinel health and discover protocol via the official node info endpoint.")
