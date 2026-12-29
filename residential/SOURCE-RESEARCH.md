@@ -621,3 +621,49 @@ Nym 还列出 AaITR 等 Real last-mile 商业线路产品作为研究对象，�
 - **Init7 联系渠道：** 若 Oceanus 无法说明具体线路，Init7 的公开网络/合作联系渠道可用于询问 Fiber7 对服务器及家庭节点部署的政策；不向 abuse 地址发送商业合作询问。参考：[Init7 network contacts](https://as13030.net/)、[RIPE member record](https://www.ripe.net/membership/member-support/list-of-members/ch/kuenzler/)。
 
 **本次没有向任何运营者发送邮件，没有创建账户、支付费用或连接候选节点。住宅订阅与 Cloudflare 主扫描均未改变。**
+
+
+### 2026-12-29 Sentinel 代表节点验证顺序与费用门槛
+
+#### 对现有快照重新分层
+
+复核仓库 `residential/data/sentinel-residential-candidates.json`（抓取时间 2026-12-28 09:58 UTC）：
+- 31 个公开候选地址来自 SentNodes Residential 标签与 Sentinel 链上 `remote_addrs`；
+- 13 个地址同时得到 OpenASN `residential_isp` 交叉分类，对应 11 个 node identity、8 个 ASN；
+- 另外 18 个地址与 OpenASN 的 hosting 分类冲突，不能因 SentNodes 标签而继续保留为优先家宽候选；
+- 13 个交叉确认地址仍然全部是 `candidate_only`，实际隧道出口均未验证，物理家庭部署也未证实。
+
+交叉确认只说明网络标签彼此吻合，不等于 13 个真实家庭。地址数、节点身份数、家庭线路数必须分别统计。
+
+#### 少量代表节点的优先级
+
+若取得节点运营者授权并确认 session 费用后，优先从 13 个地址中选取每个已知消费者 ISP 的一个代表身份，而不是按 IP 数量批量验证：
+
+1. 法国 Free（AS12322）：优先选一个双栈节点身份，单次会话同时观察 IPv4/IPv6 出口；另一个 Free 节点暂不重复测试。
+2. 法国 Orange（AS3215）：一个 IPv4 代表节点。
+3. 法国 Bouygues Telecom（AS5410）：一个 IPv4 代表节点。
+4. 加拿大 Distributel（AS6407）：一个 IPv4 代表节点。
+5. 瑞典 Telia Company（AS3301）：一个 IPv4 代表节点。
+6. 泰国 National Telecom（AS9931）：一个 IPv4 代表节点。
+
+两个 ASN enrichment 缺少组织名称的候选（其中一个 ASN 虽被分类为 ISP，但组织未知）暂列低优先级，不先花费 session 额度。相同 ASN 下多个节点也不能据此视为多个家庭。
+
+#### Sentinel 官方客户端验证和付费限制
+
+Sentinel 官方文档说明：
+- 节点运营者可自行设置按 GB 或按小时价格；
+- 用户连接可使用新支付 channel（voucher / stream）、已有 channel 或 provider ticket；
+- 官方 CLI 的 `node inspect` 用于验证节点签名元数据并检查健康状态；建立 session 后才能进行授权隧道连接，测试后应显式停止 session；
+- 官方文档没有承诺这些公开节点免费开放。因此不能将公开 `remote_addrs` 当作无需付费即可连接的测试接口。
+
+参考：[Sentinel connect to a node](https://docs.sentinel.co/solana/clients/connect)、[Sentinel node earnings and pricing](https://docs.sentinel.co/dvpn-nodes/earnings)、[Sentinel residential node requirements](https://docs.sentinel.co/dvpn-nodes/setup/requirements)。
+
+#### 执行门槛
+
+- 当前只做静态候选筛选；不对公开节点做端口扫描、批量探测或未经授权的握手。
+- 只有节点运营者明确允许测试，且单次 session 的价格、付款方式、流量/时间上限已知后，才考虑一个代表节点。
+- 未经用户明确批准，不购买 P2P、SOL 或应用内额度，不建立付费 session。
+- 获准测试时使用自有 IP 回显端点，确认流量确实经过目标隧道、默认路由没有被意外改变、至少两个独立 HTTPS 回显服务观察到同一出口；完成后停止 session 并清理临时配置。
+- 只有再取得物理住宅线路证据、实际出口证据和使用/公开许可，才允许人工审核升级；否则仍是 `candidate_only`。
+
+**本次没有发起 Sentinel session、没有支付代币、没有探测候选端口，也没有改变住宅订阅。**
