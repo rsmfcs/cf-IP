@@ -29,6 +29,7 @@ jobs:
       - name: Run Sentinel advertised endpoint TCP checks from Globalping
         run: python -m residential.globalping_endpoint_probe
       - name: Upload independent endpoint probe results
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: sentinel-globalping-verification
