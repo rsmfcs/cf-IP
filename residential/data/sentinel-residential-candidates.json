@@ -2,16 +2,16 @@
   "schema_version": 1,
   "source": "https://api.sentnodes.com/v2/nodes",
   "chain_source": "https://lcd.sentinel.co/sentinel/node/v3/nodes",
-  "fetched_at": "2026-12-28T09:58:57.273992+00:00",
-  "candidate_count": 31,
+  "fetched_at": "2026-12-29T08:01:33.701738+00:00",
+  "candidate_count": 30,
   "source_type": "public Sentinel dVPN node endpoints filtered by SentNodes Residential label",
   "warning": "SentNodes is a third-party monitoring service. isResidential is an unverified network label, not proof of a physical home connection. Sentinel remote_addrs are operator-published connection addresses, not independently verified tunnel egress IPs.",
   "collection_stats": {
-    "residential_nodes_queried": 36,
-    "successful_chain_lookups": 36,
+    "residential_nodes_queried": 34,
+    "successful_chain_lookups": 34,
     "failed_chain_lookups": 0,
-    "unique_public_ip_candidates": 31,
-    "ipv4_candidates": 24,
+    "unique_public_ip_candidates": 30,
+    "ipv4_candidates": 23,
     "ipv6_candidates": 7
   },
   "lookup_errors": [],
@@ -853,55 +853,6 @@
       }
     },
     {
-      "ip": "163.61.30.169",
-      "ip_version": 4,
-      "country": "India",
-      "city": "Mumbai",
-      "asn": "150623",
-      "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
-      "sentnodes_residential_flag": true,
-      "network_type_hint": "sentnodes_residential_label",
-      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
-      "sentnodes_active": true,
-      "sentnodes_healthy": true,
-      "sentnodes_duplicate": false,
-      "sentinel_node_addresses": [
-        "sentnode1v9m9lazv3fekr3h446ykrqfgsc94wn6fz6wdgy"
-      ],
-      "advertised_remote_addrs": [
-        "163.61.30.169:50636"
-      ],
-      "residential_status": "unverified",
-      "actual_exit_ip_status": "not_verified",
-      "validation_status": "candidate_only",
-      "openasn": {
-        "asn": 150623,
-        "as_org": null,
-        "category": "business",
-        "network_role": "access_provider",
-        "bad_asn": 0,
-        "vpn_provider": 0,
-        "mobile_carrier": 0,
-        "enterprise_gw": 0,
-        "cdn": 0,
-        "hosting_extra": 0,
-        "vpn_range": 0,
-        "datacenter_range": 0,
-        "sources": [
-          "asn_category"
-        ],
-        "verdict": "business",
-        "lookup_status": "matched"
-      },
-      "openasn_lookup_status": "matched",
-      "classification_crosscheck": {
-        "source_claim": "sentnodes_isResidential_third_party_label",
-        "openasn_verdict": "business",
-        "status": "conflict",
-        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
-      }
-    },
-    {
       "ip": "43.167.238.147",
       "ip_version": 4,
       "country": "Japan",
@@ -1098,7 +1049,7 @@
       }
     },
     {
-      "ip": "136.176.75.22",
+      "ip": "136.176.75.150",
       "ip_version": 4,
       "country": "Switzerland",
       "city": "Zurich",
@@ -1114,7 +1065,7 @@
         "sentnode183z8xq9hqzfzd8u2vek2qvh9p0cn3hl2kklq4g"
       ],
       "advertised_remote_addrs": [
-        "136.176.75.22:1315"
+        "136.176.75.150:1518"
       ],
       "residential_status": "unverified",
       "actual_exit_ip_status": "not_verified",
@@ -1196,7 +1147,7 @@
       }
     },
     {
-      "ip": "2604:86c0:f401:18::9",
+      "ip": "2604:86c0:f401:11::107",
       "ip_version": 6,
       "country": "Switzerland",
       "city": "Zurich",
@@ -1212,7 +1163,7 @@
         "sentnode183z8xq9hqzfzd8u2vek2qvh9p0cn3hl2kklq4g"
       ],
       "advertised_remote_addrs": [
-        "[2604:86c0:f401:18::9]:1315"
+        "[2604:86c0:f401:11::107]:1518"
       ],
       "residential_status": "unverified",
       "actual_exit_ip_status": "not_verified",
@@ -1542,27 +1493,27 @@
     }
   ],
   "directory_stats": {
-    "directory_nodes_seen": 2129,
+    "directory_nodes_seen": 2128,
     "directory_pages_fetched": 11,
     "directory_last_page": 11,
-    "residential_active_healthy_nodes": 36
+    "residential_active_healthy_nodes": 34
   },
   "openasn_enrichment": {
     "source": "OpenASN core-v1 SQLite export",
-    "build_id": "2026-12-27T10:17:51Z",
+    "build_id": "2026-12-28T11:30:27Z",
     "scope": "tier_a",
-    "lookup_count": 31,
-    "matched_count": 31,
+    "lookup_count": 30,
+    "matched_count": 30,
     "unrouted_count": 0,
     "error_count": 0,
     "verdict_counts": {
       "hosting": 13,
       "residential_isp": 13,
-      "business": 5
+      "business": 4
     },
     "classification_crosscheck_counts": {
       "corroborated": 13,
-      "conflict": 18,
+      "conflict": 17,
       "inconclusive": 0,
       "not_checked": 0
     },
