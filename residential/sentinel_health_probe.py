@@ -180,7 +180,7 @@ def run_checks(shortlist: dict[str, Any], fetcher=_fetch_record, info_fetcher=fe
         },
         "results": rows,
         "errors": errors,
-        "warning": "SentNodes is a third-party monitor. Its isResidential/isActive/isHealthy labels do not prove a physical household. Node.GetInfo discovers service type but does not perform a fresh VPN handshake or observe actual tunnel egress IP.",
+        "warning": "SentNodes is a third-party monitor. Its isResidential/isActive/isHealthy labels do not prove a physical household. Node.GetInfo is queried with certificate verification disabled because node certificates may be self-signed; its service metadata is untrusted and only a protocol hint. It does not perform a fresh VPN handshake or observe actual tunnel egress IP.",
     }
 
 
