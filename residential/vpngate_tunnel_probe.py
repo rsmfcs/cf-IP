@@ -315,7 +315,7 @@ def run_probe(candidate_ip: str, country: str | None = None) -> dict[str, Any]:
                             "failure_category": category,
                             "diagnostic": message[:1200],
                         })
-                        diagnostic = message.replace("\\n", " | ")
+                        diagnostic = message.replace("\n", " | ")
                         print(
                             f"Candidate {selected_ip} failed ({category}) using {mode_name}; "
                             f"diagnostic: {diagnostic[:600]}",
