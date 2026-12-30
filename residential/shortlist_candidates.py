@@ -31,9 +31,18 @@ def _is_shortlist_candidate(source: str, item: dict[str, Any]) -> bool:
         return item.get("sentnodes_active") is True and item.get("sentnodes_healthy") is True
     if source == "nym":
         probe = item.get("nym_probe") or {}
+        wireguard = probe.get("wireguard") or {}
+        family_probe_pass = any(
+            wireguard.get(f"can_handshake_{family}") is True
+            and wireguard.get(f"can_resolve_dns_{family}") is True
+            and isinstance(wireguard.get(f"downloaded_file_size_bytes_{family}"), int)
+            and wireguard.get(f"downloaded_file_size_bytes_{family}") > 0
+            for family in ("v4", "v6")
+        )
         return (
             probe.get("status") == "available"
             and probe.get("is_stale") is False
+            and family_probe_pass
             and item.get("bgp_prefix_status") == "matched"
             and item.get("bgp_origin_asn_match") is True
         )
@@ -69,14 +78,30 @@ def _candidate_record(source: str, item: dict[str, Any]) -> dict[str, Any]:
         })
     else:
         probe = item.get("nym_probe") or {}
+        wireguard = probe.get("wireguard") or {}
+        validated_families = [
+            family for family in ("v4", "v6")
+            if wireguard.get(f"can_handshake_{family}") is True
+            and wireguard.get(f"can_resolve_dns_{family}") is True
+            and isinstance(wireguard.get(f"downloaded_file_size_bytes_{family}"), int)
+            and wireguard.get(f"downloaded_file_size_bytes_{family}") > 0
+        ]
         record.update({
             "nym_identity_key": item.get("nym_identity_key"),
             "nym_name": item.get("nym_name"),
             "nym_probe_status": probe.get("status"),
             "nym_probe_last_updated_utc": probe.get("last_updated_utc"),
-            "nym_ipv4_download_duration_ms": (probe.get("wireguard") or {}).get("download_duration_milliseconds_v4"),
-            "nym_ipv6_download_duration_ms": (probe.get("wireguard") or {}).get("download_duration_milliseconds_v6"),
-            "endpoint_status": "nym_gateway_probe_available_not_independent_egress_observation",
+            "nym_probe_validated_families": validated_families,
+            "nym_probe_wireguard_handshake_v4": wireguard.get("can_handshake_v4"),
+            "nym_probe_wireguard_handshake_v6": wireguard.get("can_handshake_v6"),
+            "nym_probe_dns_v4": wireguard.get("can_resolve_dns_v4"),
+            "nym_probe_dns_v6": wireguard.get("can_resolve_dns_v6"),
+            "nym_ipv4_download_duration_ms": wireguard.get("download_duration_milliseconds_v4"),
+            "nym_ipv4_downloaded_bytes": wireguard.get("downloaded_file_size_bytes_v4"),
+            "nym_ipv6_download_duration_ms": wireguard.get("download_duration_milliseconds_v6"),
+            "nym_ipv6_downloaded_bytes": wireguard.get("downloaded_file_size_bytes_v6"),
+            "nym_probe_scope": "Nym-operated gateway probe; handshake and download evidence, not independently observed client egress",
+            "endpoint_status": "nym_gateway_probe_handshake_and_download_available_not_independent_egress_observation",
         })
     return record
 
@@ -105,7 +130,7 @@ def build_shortlist(inventories: dict[str, dict[str, Any]]) -> dict[str, Any]:
             "OpenASN verdict must be residential_isp",
             "source classification cross-check must be corroborated",
             "Sentinel candidates must be reported active and healthy",
-            "Nym candidates must have a fresh available probe and matched same-family BGP origin",
+            "Nym candidates must have a fresh available probe, at least one address-family handshake+DNS+download success, and matched same-family BGP origin",
         ],
         "candidate_count": len(candidates),
         "cluster_count": len(clusters),
