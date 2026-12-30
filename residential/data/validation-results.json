@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "description": "Evidence ledger for explicitly run single-relay validation. A verified tunnel and ISP/rDNS clues do not prove that a device is physically located in a home.",
-  "record_count": 4,
+  "record_count": 5,
   "records": {
     "59.135.146.174": {
       "relay_ip": "59.135.146.174",
@@ -113,6 +113,35 @@
           "probe_routes": {
             "api.ipify.org": "tun0",
             "ipinfo.io": "tun0"
+          },
+          "default_route_unchanged": true
+        }
+      ]
+    },
+    "60.99.101.110": {
+      "relay_ip": "60.99.101.110",
+      "source": "VPN Gate volunteer relay",
+      "validation_level": "tunnel_verified",
+      "residential_status": "unverified",
+      "attempts": [
+        {
+          "validated_at": "2026-12-30T08:49:05Z",
+          "workflow_run_id": "52715035695",
+          "workflow_run_attempt": "1",
+          "status": "connected_and_verified",
+          "validation_level": "tunnel_verified",
+          "exit_ip": "60.99.101.110",
+          "exit_matches_relay": true,
+          "tunnel_interface": "tun0",
+          "country": null,
+          "region": null,
+          "city": null,
+          "network_org": null,
+          "hostname": null,
+          "probe_routes": {
+            "api.ipify.org": "tun0",
+            "checkip.amazonaws.com": "tun0",
+            "speed.cloudflare.com": "tun0"
           },
           "default_route_unchanged": true
         }

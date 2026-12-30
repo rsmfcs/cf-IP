@@ -1,6 +1,31 @@
 {
   "schema_version": 1,
   "description": "Only explicitly authorized protocol-tunnel tests with independently verified matching egress may count toward quality qualification. Provider-operated probes and bare TCP checks are not sufficient.",
-  "record_count": 0,
-  "records": {}
+  "record_count": 1,
+  "records": {
+    "60.99.101.110": {
+      "tests": [
+        {
+          "authorized": true,
+          "authorization_basis": "user_requested_single_candidate_test_on_public_vpngate_listing",
+          "test_type": "protocol_tunnel",
+          "protocol": "openvpn",
+          "exit_ip_verified": true,
+          "exit_ip": "60.99.101.110",
+          "tested_at": "2026-12-30T08:49:05Z",
+          "success": true,
+          "latency_ms": 974.3,
+          "download_mbps": 19.72,
+          "request_failure_pct": 0.0,
+          "latency_attempts": 5,
+          "latency_successes": 5,
+          "download_bytes": 5000000,
+          "download_limit_bytes": 5000000,
+          "workflow_run_id": "52715035695",
+          "workflow_run_attempt": "1",
+          "note": "HTTPS request failure rate is not ICMP packet loss; download capped at 5 MB."
+        }
+      ]
+    }
+  }
 }
