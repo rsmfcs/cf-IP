@@ -133,6 +133,8 @@ def run_batch(inventory_path: Path = Path("residential/data/vpngate-candidates.j
                 category = message.split(":", 1)[0] if ":" in message else "probe_failed"
                 failures.append({"relay_ip": relay_ip, "failure_category": category, "diagnostic": message[:1200]})
                 attempted.append({"relay_ip": relay_ip, "status": "failed", "failure_category": category})
+            if index < len(eligible):
+                time.sleep(2)
 
     return {
         "schema_version": 1,
