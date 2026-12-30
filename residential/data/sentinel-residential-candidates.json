@@ -2,20 +2,70 @@
   "schema_version": 1,
   "source": "https://api.sentnodes.com/v2/nodes",
   "chain_source": "https://lcd.sentinel.co/sentinel/node/v3/nodes",
-  "fetched_at": "2026-12-29T12:48:08.075901+00:00",
-  "candidate_count": 29,
+  "fetched_at": "2026-12-30T01:45:30.154109+00:00",
+  "candidate_count": 30,
   "source_type": "public Sentinel dVPN node endpoints filtered by SentNodes Residential label",
   "warning": "SentNodes is a third-party monitoring service. isResidential is an unverified network label, not proof of a physical home connection. Sentinel remote_addrs are operator-published connection addresses, not independently verified tunnel egress IPs.",
   "collection_stats": {
-    "residential_nodes_queried": 33,
-    "successful_chain_lookups": 33,
+    "residential_nodes_queried": 35,
+    "successful_chain_lookups": 35,
     "failed_chain_lookups": 0,
-    "unique_public_ip_candidates": 29,
-    "ipv4_candidates": 22,
+    "unique_public_ip_candidates": 30,
+    "ipv4_candidates": 23,
     "ipv6_candidates": 7
   },
   "lookup_errors": [],
   "candidates": [
+    {
+      "ip": "154.85.87.55",
+      "ip_version": 4,
+      "country": "Australia",
+      "city": "Sydney",
+      "asn": "139057",
+      "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
+      "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
+      "sentnodes_active": true,
+      "sentnodes_healthy": true,
+      "sentnodes_duplicate": false,
+      "sentinel_node_addresses": [
+        "sentnode16xcpruuhrsz9g35eh6x4w688jm5w48y9uu26m5"
+      ],
+      "advertised_remote_addrs": [
+        "154.85.87.55:58980"
+      ],
+      "residential_status": "unverified",
+      "actual_exit_ip_status": "not_verified",
+      "validation_status": "candidate_only",
+      "openasn": {
+        "asn": 139057,
+        "as_org": null,
+        "category": "hosting",
+        "network_role": "access_provider",
+        "bad_asn": 0,
+        "vpn_provider": 0,
+        "mobile_carrier": 0,
+        "enterprise_gw": 0,
+        "cdn": 1,
+        "hosting_extra": 0,
+        "vpn_range": 0,
+        "datacenter_range": 0,
+        "sources": [
+          "asn_cdn",
+          "asn_category"
+        ],
+        "verdict": "hosting",
+        "lookup_status": "matched"
+      },
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "hosting",
+        "status": "conflict",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
+    },
     {
       "ip": "158.69.254.38",
       "ip_version": 4,
@@ -1443,27 +1493,27 @@
     }
   ],
   "directory_stats": {
-    "directory_nodes_seen": 2128,
+    "directory_nodes_seen": 2119,
     "directory_pages_fetched": 11,
     "directory_last_page": 11,
-    "residential_active_healthy_nodes": 33
+    "residential_active_healthy_nodes": 35
   },
   "openasn_enrichment": {
     "source": "OpenASN core-v1 SQLite export",
     "build_id": "2026-12-29T10:59:18Z",
     "scope": "tier_a",
-    "lookup_count": 29,
-    "matched_count": 29,
+    "lookup_count": 30,
+    "matched_count": 30,
     "unrouted_count": 0,
     "error_count": 0,
     "verdict_counts": {
-      "hosting": 12,
+      "hosting": 13,
       "residential_isp": 13,
       "business": 4
     },
     "classification_crosscheck_counts": {
       "corroborated": 13,
-      "conflict": 16,
+      "conflict": 17,
       "inconclusive": 0,
       "not_checked": 0
     },
