@@ -326,13 +326,17 @@ def run_probe(candidate_ip: str, country: str | None = None) -> dict[str, Any]:
         raise RuntimeError("openvpn, curl, and iproute2 must be installed")
 
     records = parse_vpngate_csv(fetch_payload())
+    api_fetched_at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     if country:
         verified_ips = load_verified_relay_ips()
         cooling_ips = load_cooling_down_relay_ips()
         excluded_ips = verified_ips | cooling_ips
+        # A probe run is deliberately bounded to one current relay. Never walk
+        # down a stale or failing list of volunteer nodes in a single run.
         candidates = select_country_candidates(
-            records, country, limit=10, excluded_ips=excluded_ips
+            records, country, limit=1, excluded_ips=excluded_ips
         )
+        selection_mode = "fresh_live_api_single_country_candidate"
         if verified_ips:
             print(
                 f"Skipping {len(verified_ips)} previously tunnel-verified relay(s); "
@@ -346,6 +350,7 @@ def run_probe(candidate_ip: str, country: str | None = None) -> dict[str, Any]:
             )
     else:
         candidates = [str(ipaddress.ip_address(candidate_ip))]
+        selection_mode = "exact_ip_from_live_api"
     resolved = resolve_probe_hosts()
     default_routes_before = _run(["ip", "-4", "route", "show", "default"])
     failures: list[dict[str, str]] = []
@@ -379,6 +384,13 @@ def run_probe(candidate_ip: str, country: str | None = None) -> dict[str, Any]:
                         )
                         result["candidate_attempts"] = attempt_index
                         result["failed_candidates"] = failures
+                        result["candidate_selection"] = {
+                            "mode": selection_mode,
+                            "country_code": country.upper() if country else None,
+                            "live_api_fetched_at": api_fetched_at,
+                            "live_api_candidate_count": len(records),
+                            "selected_candidate_count": len(candidates),
+                        }
                         return result
                     except Exception as exc:
                         message = str(exc)
