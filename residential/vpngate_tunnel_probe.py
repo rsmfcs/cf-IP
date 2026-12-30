@@ -25,7 +25,7 @@ from residential.vpngate_profile_preflight import (
 )
 
 
-PROBE_HOSTS = ("api.ipify.org", "ipinfo.io", "speed.cloudflare.com")
+PROBE_HOSTS = ("api.ipify.org", "checkip.amazonaws.com", "speed.cloudflare.com")
 
 
 def resolve_probe_hosts(hosts: tuple[str, ...] = PROBE_HOSTS) -> dict[str, str]:
@@ -108,11 +108,9 @@ def _curl_json(host: str, address: str, interface: str) -> dict[str, Any]:
         "--resolve", f"{host}:443:{address}",
         f"https://{host}/json" if host == "ipinfo.io" else f"https://{host}",
     ], timeout=22)
-    if host == "api.ipify.org":
+    if host in {"api.ipify.org", "checkip.amazonaws.com"}:
         return {"ip": str(ipaddress.ip_address(raw))}
-    data = json.loads(raw)
-    data["ip"] = str(ipaddress.ip_address(data["ip"]))
-    return data
+    raise ValueError(f"unsupported plain-IP response host: {host}")
 
 
 def _measure_tunnel_quality(interface: str, resolved: dict[str, str]) -> dict[str, Any]:
@@ -184,6 +182,8 @@ def _failure_category(log_contents: str, error: Exception | None = None) -> str:
         return "tls_handshake_failed"
     if "CONNECTION TIMED OUT" in upper or "INACTIVITY TIMEOUT" in upper:
         return "connection_timeout"
+    if "RETURNED NON-ZERO EXIT STATUS 22" in upper or ("CURL" in upper and "HTTP" in upper):
+        return "https_request_failed"
     if error is not None and "timed out" in str(error).lower():
         return "connection_timeout"
     return "openvpn_connection_failed"
@@ -257,8 +257,10 @@ def _probe_one_candidate(
                 raise RuntimeError(f"probe route escaped tunnel interface: {devices}")
 
             ipify = _curl_json("api.ipify.org", resolved["api.ipify.org"], interface)
-            ipinfo = _curl_json("ipinfo.io", resolved["ipinfo.io"], interface)
-            if ipify["ip"] != ipinfo["ip"]:
+            checkip = _curl_json(
+                "checkip.amazonaws.com", resolved["checkip.amazonaws.com"], interface
+            )
+            if ipify["ip"] != checkip["ip"]:
                 raise RuntimeError("independent exit-IP checks disagreed")
 
             quality = _measure_tunnel_quality(interface, resolved)
@@ -276,11 +278,7 @@ def _probe_one_candidate(
                 "tunnel_interface": interface,
                 "exit_ip": ipify["ip"],
                 "exit_matches_relay": ipify["ip"] == selected_ip,
-                "country": ipinfo.get("country"),
-                "region": ipinfo.get("region"),
-                "city": ipinfo.get("city"),
-                "network_org": ipinfo.get("org"),
-                "hostname": ipinfo.get("hostname"),
+                "exit_ip_check_services": ["api.ipify.org", "checkip.amazonaws.com"],
                 "probe_routes": devices,
                 "default_route_unchanged": True,
             }
