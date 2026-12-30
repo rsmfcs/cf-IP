@@ -32,7 +32,7 @@ Mysterium 当前 residential proposal 计数中，US 13,866、KR 224、SG 223、
 
 工作流：`.github/workflows/residential-candidates.yml`
 
-- 每日 UTC 04:23（北京时间 12:23）运行，也支持手动触发。
+- 每日 UTC 04:23（北京时间 12:23）运行，也支持手动触发；本阶段保持每日一次，不为堆高观测次数而重复启动同日采集。
 - 并发组为 `residential-candidate-collection`，`cancel-in-progress: false`，不因后续运行取消正在执行的采集。
 - 顺序：VPN Gate → Team Cymru ASN enrichment → OpenASN → Nym → Nym OpenASN → Sentinel → Sentinel OpenASN → Mysterium 国家统计 → 提交数据。
 - 提交前校验三个 IP 清单的 `candidate_count`、数组长度及 ASN/OpenASN lookup_count 必须一致；同时统计跨来源记录数、去重 IP 数和重复 IP，避免把同一地址按多个来源重复计数。
@@ -43,7 +43,7 @@ Mysterium 当前 residential proposal 计数中，US 13,866、KR 224、SG 223、
 
 ## 各来源说明
 
-最新一次完整采集（2026-12-30 01:56 UTC）成功，三个 IP 清单均通过数量一致性校验：VPN Gate 86、Nym 44、Sentinel 30；共 160 条记录，跨来源去重后仍为 160 个唯一 IP（当前快照无跨来源重复）。其中严格优先核验池仍为 25 个 IP（IPv4 18、IPv6 7）：Nym 12、Sentinel 13。
+最新一次完整采集（2026-12-30 03:14 UTC）成功，三个 IP 清单均通过数量一致性校验：VPN Gate 83、Nym 44、Sentinel 30；共 157 条来源记录（跨来源去重数以本轮 artifact summary 为准）。其中严格优先核验池仍为 25 个 IP（IPv4 18、IPv6 7）：Nym 12、Sentinel 13。Nym 目录观测历史目前保留 45 个 IP 记录；当前 44 个候选的成功快照出现次数为 7–11 次，首次至最近观测跨度约 19.18 小时。该跨度仍不足以证明长期稳定，且不代表连续在线。
 
 ### VPN Gate
 
@@ -57,9 +57,9 @@ Mysterium 当前 residential proposal 计数中，US 13,866、KR 224、SG 223、
 
 只采集官方 Exit Directory 中 `location.asn.kind=residential` 的可用节点及其公开 `ip_addresses`。不执行 Nym 文档引用的第三方 Gist Shell 脚本，也不依赖第三方临时 residential JSON API。Nym 官方明确说明，`kind=residential` 来自 IP/ASN 注册归属分类；即使节点实际放在数据中心机柜，也可能显示为 residential。另有独立的部署证据：Nym 的 [Home-hosted Nym Nodes](https://nym.com/docs/operators/residential-ip/home) 明确称瑞士家庭节点方案由 Oceanus 建立，并将 Init7 Fiber7 描述为可在住宅线路运行服务器、提供静态 IPv4/IPv6 且不封锁端口的案例；[Swiss Setup](https://nym.com/docs/operators/residential-ip/home/swiss) 也将其定义为 Oceanus 在瑞士建立的 home-hosted 设计。
 
-当前目录/节点状态数据显示 4 个 Oceanus Switzerland CH 节点位于 Thalwil、ASN AS13030 Init7，对应 4 个节点身份、8 个公布地址（4 IPv4 + 4 IPv6）。这 4 个节点身份与 Nym 官方记录的 Oceanus 瑞士 home-hosted 运营者方案相对应，因此现在有**运营者级官方家庭部署证据**，不再只是“ASN 看起来像家宽”的推断。为避免过度外推，证据只标记在这 4 个节点身份上：公开资料没有逐个披露节点的物理安装地点、每个地址是否都绑定到消费者 Fiber7 订阅，也没有证明这些公布地址就是客户端隧道最终出口。4 个节点同属 Oceanus、同一城市和同一 ASN，当前仍只按一个运营者/站点集群处理，不计算为 4 户家庭。
+当前目录/节点状态数据显示 4 个 Oceanus Switzerland CH 节点位于 Thalwil、ASN AS13030 Init7，对应 4 个节点身份、8 个公布地址（4 IPv4 + 4 IPv6）。这 4 个节点身份与 Nym 官方记录的 Oceanus 瑞士 home-hosted 运营者方案相对应，因此现在有**运营者级官方家庭部署证据**，不再只是“ASN 看起来像家宽”的推断。为避免过度外推，证据只标记在这 4 个节点身份上：公开资料没有逐个披露节点的物理安装地点、每个地址是否都绑定到消费者 Fiber7 订阅，也没有证明这些公布地址就是客户端隧道最终出口。4 个节点同属 Oceanus、同一城市和同一 ASN，当前仍只按一个运营者/站点集群处理，不计算为 4 户家庭。 本项目已决定跳过 Oceanus 单节点授权联系与实际隧道验证，不再为这一路线安排后续任务；该公开资料仅作为运营者级背景证据保留，不改变候选的 `residential_status=unverified` 和 `actual_exit_ip_status=not_verified`。
 
-Nym gateway performance 是滚动 24 小时性能评分，不等于独立测得的 24 小时在线率，更不能证明家宽。采集器现记录每个 IP 的首次出现时间、最近出现时间和成功目录快照出现次数；这些字段只表示反复出现在公开目录，不表示连续在线。 严格 shortlist 同步展示首次/最近出现时间、成功快照次数及两次观测之间的时间跨度，便于比较候选的目录持续性；时间跨度不是在线时长，也不作为住宅验证或自动准入条件。当前 shortlist 仍未自动升级住宅验证等级。下一步需获得逐节点线路/部署确认、独立客户端隧道实际出口观测，以及运营者对测试和数据使用的明确许可，之后才可人工审核升级验证等级。
+Nym gateway performance 是滚动 24 小时性能评分，不等于独立测得的 24 小时在线率，更不能证明家宽。采集器现记录每个 IP 的首次出现时间、最近出现时间和成功目录快照出现次数；这些字段只表示反复出现在公开目录，不表示连续在线。 严格 shortlist 同步展示首次/最近出现时间、成功快照次数及两次观测之间的时间跨度，便于比较候选的目录持续性；时间跨度不是在线时长，也不作为住宅验证或自动准入条件。当前 shortlist 仍未自动升级住宅验证等级。后续以公开目录跨日持续性、节点身份稳定性、Nym 官方探测变化及 BGP 路由一致性为主；只有未来出现可公开复核且符合授权边界的独立证据时，才考虑人工审核升级验证等级。
 
 **Nym 官方功能探测：** 采集器还会按节点 identity key 查询 Node Status API `/v2/gateways/{identity_key}` 的 `last_probe_result`，记录最近一次成功探测时间、IPv4/IPv6 外网路由布尔值、WireGuard 注册/握手/DNS 状态，以及 API 提供的下载时长和文件大小。最新快照（2026-12-30 01:56 UTC）44/44 个地址均有新鲜探测，44/44 个均报告 IPv4 和 IPv6 WireGuard handshake、DNS 成功；IPv4 和 IPv6 各有 43/44 个地址报告非零下载结果，44/44 个地址至少有一个地址族下载成功。6 小时以上标记为 stale；API 查询失败或缺少探测记录时保留明确状态，不把未知值当作通过。相同 identity 的多个 IP 共用一次查询。优先名单现在要求至少一个地址族同时满足 handshake、DNS 和非零下载结果，并把验证地址族、握手状态、下载字节数和耗时写入 shortlist，避免仅凭 `probe available` 入选。该数据是 Nym 运营方探测器通过节点执行的功能测试，不是我们独立观察到的客户端出口 IP，也不能证明住宅部署。官方说明探测通常每约两小时执行一次，失败后数据可能过期。参考 [Node Status API](https://nym.com/docs/apis/ns-api)、[Gateway Probe Details](https://nym.com/docs/operators/performance-and-testing/gateway-probe-details) 和 [Probe Freshness](https://nym.com/docs/operators/performance-and-testing)。
 
