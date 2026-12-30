@@ -166,3 +166,50 @@ def test_shortlist_does_not_apply_oceanus_evidence_to_other_identity_or_asn():
     }
     candidate = build_shortlist(inventories)["candidates"][0]
     assert "operator_deployment_evidence" not in candidate
+
+ 
+ 
+def test_nym_shortlist_exposes_directory_persistence_without_promoting_verification():
+    nym = {
+        "ip": "2a01:e0a::1",
+        "ip_version": 6,
+        "country_code": "FR",
+        "city": "Paris",
+        "asn": "AS12322",
+        "nym_identity_key": "identity",
+        "source_first_seen_at": "2026-12-29T08:00:00+00:00",
+        "source_last_seen_at": "2026-12-30T02:00:00+00:00",
+        "source_observation_count": 10,
+        "nym_probe": {"status": "available", "is_stale": False, "wireguard": {
+            "can_handshake_v4": True, "can_resolve_dns_v4": True,
+            "downloaded_file_size_bytes_v4": 10485760,
+        }},
+        "bgp_prefix_status": "matched",
+        "bgp_origin_asn_match": True,
+        "openasn": {"asn": 12322, "as_org": "Free", "verdict": "residential_isp"},
+        "classification_crosscheck": {"status": "corroborated"},
+        "residential_status": "unverified",
+    }
+    inventories = {
+        "sentinel": {"candidate_count": 0, "candidates": []},
+        "nym": {"candidate_count": 1, "candidates": [nym]},
+    }
+    candidate = build_shortlist(inventories)["candidates"][0]
+    assert candidate["source_observation_count"] == 10
+    assert candidate["source_observation_span_hours"] == 18.0
+    assert candidate["source_observation_semantics"].startswith("Successful Nym directory snapshots")
+    assert candidate["residential_status"] == "unverified"
+    assert candidate["actual_exit_ip_status"] == "not_verified"
+
+
+def test_nym_observation_span_rejects_invalid_or_reversed_timestamps():
+    from residential.shortlist_candidates import _observation_span_hours
+
+    assert _observation_span_hours({
+        "source_first_seen_at": "not-a-time",
+        "source_last_seen_at": "2026-12-30T02:00:00Z",
+    }) is None
+    assert _observation_span_hours({
+        "source_first_seen_at": "2026-12-30T03:00:00Z",
+        "source_last_seen_at": "2026-12-30T02:00:00Z",
+    }) is None

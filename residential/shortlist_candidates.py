@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import ipaddress
 import json
+from datetime import datetime, timezone
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -61,6 +62,27 @@ def _is_shortlist_candidate(source: str, item: dict[str, Any]) -> bool:
     return False
 
 
+def _observation_span_hours(item: dict[str, Any]) -> float | None:
+    """Return elapsed time between first/last directory observations, not uptime."""
+    first = item.get("source_first_seen_at")
+    last = item.get("source_last_seen_at")
+    if not isinstance(first, str) or not isinstance(last, str):
+        return None
+    try:
+        first_dt = datetime.fromisoformat(first.replace("Z", "+00:00"))
+        last_dt = datetime.fromisoformat(last.replace("Z", "+00:00"))
+        if first_dt.tzinfo is None:
+            first_dt = first_dt.replace(tzinfo=timezone.utc)
+        if last_dt.tzinfo is None:
+            last_dt = last_dt.replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+    elapsed = (last_dt - first_dt).total_seconds()
+    if elapsed < 0:
+        return None
+    return round(elapsed / 3600, 2)
+
+
 def _candidate_record(source: str, item: dict[str, Any]) -> dict[str, Any]:
     openasn = item.get("openasn") or {}
     asn = str(openasn.get("asn") or item.get("asn") or "unknown")
@@ -99,6 +121,11 @@ def _candidate_record(source: str, item: dict[str, Any]) -> dict[str, Any]:
             and wireguard.get(f"downloaded_file_size_bytes_{family}") > 0
         ]
         record.update({
+            "source_first_seen_at": item.get("source_first_seen_at"),
+            "source_last_seen_at": item.get("source_last_seen_at"),
+            "source_observation_count": item.get("source_observation_count"),
+            "source_observation_span_hours": _observation_span_hours(item),
+            "source_observation_semantics": "Successful Nym directory snapshots only; elapsed span is not continuous uptime or residential proof.",
             "nym_identity_key": item.get("nym_identity_key"),
             "nym_name": item.get("nym_name"),
             "nym_probe_status": probe.get("status"),
