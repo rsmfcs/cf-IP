@@ -114,3 +114,41 @@ def test_quality_sample_rejects_exit_mismatch():
         assert "match" in str(exc)
     else:
         raise AssertionError("exit mismatch must be rejected")
+
+
+
+def test_report_includes_live_tested_relay_missing_from_latest_inventory():
+    inventory = {
+        "candidate_count": 1,
+        "source": "daily inventory",
+        "candidates": [{"ip": "59.135.146.174"}],
+    }
+    live_test_ip = "60.99.101.110"
+    ledger = {"records": {
+        live_test_ip: {"tests": [{
+            "authorized": True,
+            "test_type": "protocol_tunnel",
+            "protocol": "openvpn",
+            "exit_ip_verified": True,
+            "exit_ip": live_test_ip,
+            "tested_at": "2026-12-30T08:49:05Z",
+            "success": True,
+            "latency_ms": 974.3,
+            "download_mbps": 19.72,
+            "request_failure_pct": 0.0,
+        }]}
+    }}
+
+    report = build_report([inventory], ledger)
+
+    assert report["candidate_count"] == 2
+    assert report["tested_count"] == 1
+    tested = next(item for item in report["candidates"] if item["ip"] == live_test_ip)
+    assert tested["inventory_status"] == "not_in_latest_inventory"
+    assert tested["quality_status"] == "below_threshold"
+    assert tested["valid_sample_count"] == 1
+    assert tested["median_latency_ms"] == 974.3
+    assert tested["median_download_mbps"] == 19.72
+    assert tested["quality_pass"] is False
+    assert report["residential_verified_count"] == 0
+    assert report["subscription_ready_count"] == 0
