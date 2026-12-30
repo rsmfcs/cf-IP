@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from residential.quality_gate import build_report, evaluate_record
+from residential.record_tunnel_quality import append_quality_sample
 
 
 def test_no_provider_probe_or_unauthorized_test_can_pass():
@@ -13,7 +14,7 @@ def test_no_provider_probe_or_unauthorized_test_can_pass():
         "success": True,
         "latency_ms": 20,
         "download_mbps": 100,
-        "packet_loss_pct": 0,
+        "request_failure_pct": 0,
     }]}
     result = evaluate_record("59.135.146.174", record)
     assert result["quality_status"] == "not_tested"
@@ -37,7 +38,7 @@ def test_requires_three_samples_spanning_24_hours_and_thresholds():
             "success": True,
             "latency_ms": 120,
             "download_mbps": 12,
-            "packet_loss_pct": 0,
+            "request_failure_pct": 0,
         })
     result = evaluate_record("59.135.146.174", {"tests": tests})
     assert result["quality_pass"] is True
@@ -56,7 +57,7 @@ def test_wrong_exit_ip_is_ignored():
         "success": True,
         "latency_ms": 10,
         "download_mbps": 20,
-        "packet_loss_pct": 0,
+        "request_failure_pct": 0,
     }]})
     assert result["quality_status"] == "not_tested"
 
@@ -73,3 +74,43 @@ def test_report_never_promotes_residential_or_subscription_status():
     assert report["quality_pass_count"] == 0
     assert report["residential_verified_count"] == 0
     assert report["subscription_ready_count"] == 0
+
+
+
+def test_quality_sample_requires_verified_matching_exit_and_real_metrics():
+    result = {
+        "status": "connected_and_verified",
+        "relay_ip": "59.135.146.174",
+        "exit_ip": "59.135.146.174",
+        "validated_at": "2026-12-30T10:00:00Z",
+        "quality_measurement": {
+            "latency_ms": 145.0,
+            "download_mbps": 8.5,
+            "request_failure_pct": 0.0,
+            "latency_successes": 5,
+            "latency_attempts": 5,
+            "download_bytes": 5000000,
+            "download_limit_bytes": 5000000,
+        },
+    }
+    ledger = append_quality_sample(result, {"records": {}}, "12345", "1")
+    sample = ledger["records"]["59.135.146.174"]["tests"][0]
+    assert sample["test_type"] == "protocol_tunnel"
+    assert sample["request_failure_pct"] == 0
+    assert "packet_loss_pct" not in sample
+    assert ledger["record_count"] == 1
+
+
+def test_quality_sample_rejects_exit_mismatch():
+    result = {
+        "status": "connected_and_verified",
+        "relay_ip": "59.135.146.174",
+        "exit_ip": "175.193.150.198",
+        "quality_measurement": {"latency_ms": 10, "download_mbps": 20, "request_failure_pct": 0, "latency_successes": 5},
+    }
+    try:
+        append_quality_sample(result, {"records": {}}, "12345", "1")
+    except ValueError as exc:
+        assert "match" in str(exc)
+    else:
+        raise AssertionError("exit mismatch must be rejected")
