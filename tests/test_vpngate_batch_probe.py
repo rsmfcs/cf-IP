@@ -54,9 +54,10 @@ def test_batch_probe_visits_each_eligible_inventory_ip_and_categorizes_skips(mon
     monkeypatch.setattr(batch, "_probe_one_candidate", fake_probe)
     result = batch.run_batch(inventory_path)
 
-    assert visited == ["8.8.8.8", "1.1.1.1", "9.9.9.9"]
+    assert visited == ["8.8.8.8", "1.1.1.1", "1.1.1.1", "9.9.9.9"]
     assert len(result["successful_results"]) == 2
-    assert len(result["failed_candidates"]) == 1
+    assert len(result["failed_candidates"]) == 2
+    assert {item["relay_ip"] for item in result["failed_candidates"]} == {"1.1.1.1"}
     assert result["skipped_candidates"] == [
         {"relay_ip": "4.2.2.2", "reason": "already_tunnel_verified"},
         {"relay_ip": "208.67.222.222", "reason": "active_failure_cooldown"},
