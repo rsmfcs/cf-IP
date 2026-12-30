@@ -8,6 +8,18 @@ from pathlib import Path
 from typing import Any
 
 DATA_DIR = Path("residential/data")
+
+# Nym documents an Oceanus-built Swiss home-hosted setup. These four
+# identities are the Oceanus CH nodes currently listed in Thalwil on
+# Init7 AS13030. This is operator-level evidence, not per-node premises
+# confirmation or independent observation of the client egress IP.
+OCEANUS_SWISS_HOME_SETUP_IDENTITIES = {
+    "9ZmhwnWhWqsQrMBV9XUwUZJSYNr57jN6NTrEZPiD1RwL",
+    "5k434EhsMhrsFJVnupQzmjx8bK5qRqBtEhR4pv1EGLdi",
+    "4ej3eKmGG5qpBEVs7Z6XGAqu9scDdyXTjirdZVENpQkT",
+    "37Uher7D6kMVgqoKVRWv4oRnS5sV6hLtv4friY2xK3YT",
+}
+OCEANUS_HOME_SETUP_SOURCE = "https://nym.com/docs/operators/residential-ip/home"
 SOURCES = {
     "sentinel": DATA_DIR / "sentinel-residential-candidates.json",
     "nym": DATA_DIR / "nym-exit-candidates.json",
@@ -103,6 +115,22 @@ def _candidate_record(source: str, item: dict[str, Any]) -> dict[str, Any]:
             "nym_probe_scope": "Nym-operated gateway probe; handshake and download evidence, not independently observed client egress",
             "endpoint_status": "nym_gateway_probe_handshake_and_download_available_not_independent_egress_observation",
         })
+        if (
+            item.get("nym_identity_key") in OCEANUS_SWISS_HOME_SETUP_IDENTITIES
+            and str(item.get("nym_name") or "").startswith("🐬 Oceanus Switzerland CH ")
+            and str(item.get("asn") or "").removeprefix("AS") == "13030"
+            and str(country).upper() == "CH"
+            and str(city).lower() == "thalwil"
+        ):
+            record["operator_deployment_evidence"] = {
+                "status": "official_operator_level_home_hosted_setup_documented",
+                "operator": "Oceanus",
+                "deployment": "Swiss home-hosted Nym node setup",
+                "scope": "Nym documents an Oceanus-built Swiss home-hosted setup; the public directory maps this identity to an Oceanus Switzerland node in Thalwil on Init7 AS13030. Per-node premises and household-line mapping are not independently disclosed.",
+                "source_url": OCEANUS_HOME_SETUP_SOURCE,
+                "per_node_household_confirmed": False,
+                "actual_client_egress_verified": False,
+            }
     return record
 
 
