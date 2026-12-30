@@ -2,16 +2,16 @@
   "schema_version": 1,
   "source": "https://api.sentnodes.com/v2/nodes",
   "chain_source": "https://lcd.sentinel.co/sentinel/node/v3/nodes",
-  "fetched_at": "2026-12-30T03:14:57.103792+00:00",
-  "candidate_count": 30,
+  "fetched_at": "2026-12-30T11:59:53.478124+00:00",
+  "candidate_count": 31,
   "source_type": "public Sentinel dVPN node endpoints filtered by SentNodes Residential label",
   "warning": "SentNodes is a third-party monitoring service. isResidential is an unverified network label, not proof of a physical home connection. Sentinel remote_addrs are operator-published connection addresses, not independently verified tunnel egress IPs.",
   "collection_stats": {
-    "residential_nodes_queried": 34,
-    "successful_chain_lookups": 34,
+    "residential_nodes_queried": 35,
+    "successful_chain_lookups": 35,
     "failed_chain_lookups": 0,
-    "unique_public_ip_candidates": 30,
-    "ipv4_candidates": 23,
+    "unique_public_ip_candidates": 31,
+    "ipv4_candidates": 24,
     "ipv6_candidates": 7
   },
   "lookup_errors": [],
@@ -1443,6 +1443,55 @@
       }
     },
     {
+      "ip": "96.239.90.171",
+      "ip_version": 4,
+      "country": "United States",
+      "city": "Roslyn",
+      "asn": null,
+      "source": "SentNodes Residential filter + Sentinel on-chain remote_addrs",
+      "sentnodes_residential_flag": true,
+      "network_type_hint": "sentnodes_residential_label",
+      "network_type_evidence": "SentNodes isResidential=true; third-party network label only",
+      "sentnodes_active": true,
+      "sentnodes_healthy": true,
+      "sentnodes_duplicate": false,
+      "sentinel_node_addresses": [
+        "sentnode1t2cqc58cy03dhe3qs78f8rt3a56n6920fm2cj4"
+      ],
+      "advertised_remote_addrs": [
+        "96.239.90.171:23206"
+      ],
+      "residential_status": "unverified",
+      "actual_exit_ip_status": "not_verified",
+      "validation_status": "candidate_only",
+      "openasn": {
+        "asn": 701,
+        "as_org": "Verizon Business (UUNET)",
+        "category": "isp",
+        "network_role": "access_provider",
+        "bad_asn": 0,
+        "vpn_provider": 0,
+        "mobile_carrier": 0,
+        "enterprise_gw": 0,
+        "cdn": 0,
+        "hosting_extra": 0,
+        "vpn_range": 0,
+        "datacenter_range": 0,
+        "sources": [
+          "asn_category"
+        ],
+        "verdict": "residential_isp",
+        "lookup_status": "matched"
+      },
+      "openasn_lookup_status": "matched",
+      "classification_crosscheck": {
+        "source_claim": "sentnodes_isResidential_third_party_label",
+        "openasn_verdict": "residential_isp",
+        "status": "corroborated",
+        "warning": "Network classifications are cross-checks only; neither source proves a physical home connection."
+      }
+    },
+    {
       "ip": "2a09:54c6:1bf::a",
       "ip_version": 6,
       "country": "United States",
@@ -1493,26 +1542,26 @@
     }
   ],
   "directory_stats": {
-    "directory_nodes_seen": 2119,
+    "directory_nodes_seen": 2120,
     "directory_pages_fetched": 11,
     "directory_last_page": 11,
-    "residential_active_healthy_nodes": 34
+    "residential_active_healthy_nodes": 35
   },
   "openasn_enrichment": {
     "source": "OpenASN core-v1 SQLite export",
-    "build_id": "2026-12-29T10:59:18Z",
+    "build_id": "2026-12-30T10:45:29Z",
     "scope": "tier_a",
-    "lookup_count": 30,
-    "matched_count": 30,
+    "lookup_count": 31,
+    "matched_count": 31,
     "unrouted_count": 0,
     "error_count": 0,
     "verdict_counts": {
       "hosting": 13,
-      "residential_isp": 13,
+      "residential_isp": 14,
       "business": 4
     },
     "classification_crosscheck_counts": {
-      "corroborated": 13,
+      "corroborated": 14,
       "conflict": 17,
       "inconclusive": 0,
       "not_checked": 0
