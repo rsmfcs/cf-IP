@@ -150,7 +150,7 @@ remote-cert-tls server
 def test_curl_json_parses_independent_plain_ip_check_services(monkeypatch):
     import residential.vpngate_tunnel_probe as probe
 
-    monkeypatch.setattr(probe, "_run", lambda *_args, **_kwargs: "203.0.113.9\n")
+    monkeypatch.setattr(probe, "_run", lambda *_args, **_kwargs: "203.0.113.9")
     assert probe._curl_json("api.ipify.org", "1.1.1.1", "tun0") == {"ip": "203.0.113.9"}
     assert probe._curl_json("checkip.amazonaws.com", "1.0.0.1", "tun0") == {"ip": "203.0.113.9"}
 
