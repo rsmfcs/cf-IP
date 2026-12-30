@@ -59,17 +59,33 @@ def record_failed_attempts(
     records = ledger.setdefault("records", {})
     if not isinstance(records, dict):
         raise ValueError("failure ledger records must be an object")
+    # A relay may appear more than once in failed_candidates when multiple
+    # authentication modes were tried. Cooldown history is per relay/run,
+    # not per credential attempt, so collapse those rows before persisting.
+    failures_by_relay: dict[str, str] = {}
     for failure in failures:
         relay_ip = str(ipaddress.ip_address(failure["relay_ip"]))
         category = str(failure.get("failure_category") or "probe_failed")[:80]
+        failures_by_relay[relay_ip] = category
+
+    for relay_ip, category in failures_by_relay.items():
         record = records.setdefault(relay_ip, {"relay_ip": relay_ip, "attempts": []})
         attempts = record.setdefault("attempts", [])
-        attempts.append({
+        run_key = (str(run_id), str(run_attempt))
+        existing = next((
+            item for item in attempts
+            if (str(item.get("workflow_run_id")), str(item.get("workflow_run_attempt"))) == run_key
+        ), None)
+        entry = {
             "attempted_at": timestamp,
             "workflow_run_id": str(run_id),
             "workflow_run_attempt": str(run_attempt),
             "failure_category": category,
-        })
+        }
+        if existing is None:
+            attempts.append(entry)
+        else:
+            existing.update(entry)
         record["attempts"] = attempts[-10:]
         record["last_failed_at"] = timestamp
         record["failure_category"] = category
