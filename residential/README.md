@@ -6,7 +6,7 @@
 
 | 来源 | 当前采集内容 | 最新快照（2026-12-30 UTC） | 证据边界 |
 |---|---|---:|---|
-| VPN Gate | 官方志愿者 VPN 中继目录 IP 与公开性能元数据 | 86 个候选（全部 IPv4）；OpenASN：`residential_isp` 81、`business` 2、`hosting` 2、`vpn` 1 | `residential_isp` 仅是网络分类，不是家庭数量或住宅证明；志愿者可能使用家宽、校园、企业、移动或机房网络 |
+| VPN Gate | 官方志愿者 VPN 中继目录 IP 与公开性能元数据 | 83 个候选（全部 IPv4）；OpenASN：`residential_isp` 81、`business` 2、`hosting` 2、`vpn` 1 | `residential_isp` 仅是网络分类，不是家庭数量或住宅证明；志愿者可能使用家宽、校园、企业、移动或机房网络 |
 | Nym Exit Directory | 官方可用 Exit Gateway 的 ISP-classified 节点及公布主机 IP | 44 个候选 IP（IPv4 37、IPv6 7）；OpenASN：`residential_isp` 12、`hosting` 30、`unknown` 2；每个地址独立查询 RIPEstat network-info，记录 RIS 路由前缀及起源 ASN | Nym 的 residential 是 ASN/IP 网络分类，不证明节点实际在家庭，也不证明公布 IP 是隧道最终出口；RIPEstat 路由查询不依赖 RIPE Atlas |
 | Sentinel / SentNodes | SentNodes 第三方 Residential 标签筛选 + Sentinel 链上 `remote_addrs` | 30 个候选 IP；OpenASN：`residential_isp` 13、`hosting` 13、`business` 4 | `isResidential` 是第三方标签；`remote_addrs` 是运营者公布的连接地址，不是物理家宽证明或最终 NAT 出口验证 |
 | Mysterium | 按国家和网络类型统计公开服务提案数 | residential 21,962 proposals | 不是独立节点数，也不是 IP 数；不导出节点地址 |
@@ -17,7 +17,7 @@ OpenASN 只提供 IPv4/IPv6 网络分类，不产生 IP。最新快照结果：
 
 - **Nym 44 个 IP：** 12 `residential_isp`、30 `hosting`、2 `unknown`；与 Nym 标签相互印证 12 个、冲突 29 个、无法判断 2 个。
 - **Sentinel 30 个 IP：** 13 `residential_isp`、13 `hosting`、4 `business`；与 SentNodes Residential 标签相互印证 13 个、冲突 17 个。
-- **VPN Gate：** 当前 86 条记录全部完成 ASN 与 OpenASN 查询，81 `residential_isp`、2 `business`、2 `hosting`、1 `vpn`。它们仍是志愿者中继，不等于已验证家宽。
+- **VPN Gate：** 当前 83 条记录全部完成 ASN 与 OpenASN 查询，81 `residential_isp`、2 `business`、2 `hosting`、1 `vpn`。它们仍是志愿者中继，不等于已验证家宽。
 
 即使两个分类来源都判定为 ISP/residential，也只能说明网络分类相互印证，不能证明设备位于家庭。OpenASN 的 `residential_isp` 不等于真实家庭用户，也无法检测 residential proxy。
 
@@ -112,9 +112,9 @@ Discovery API：<https://discovery.mysterium.network/api/v4>
 
 独立工作流 `.github/workflows/vpngate-tunnel-probe.yml` 只用于人工选择的单节点验证，不属于每日采集，也不会自动批量连接。它先从当前官方 API 取得单个候选配置，经严格白名单校验后才尝试连接；凭据仅在运行器临时目录中以权限 0600 保存，结束后清理，不上传配置、证书、密钥或日志。
 
-为避免 VPN 节点接管整个运行器网络，测试配置启用 `route-nopull`，只为两个固定 HTTPS 出口查询服务添加 /32 主机路由，并在发送请求前核对默认路由未改变、两个目标路由均指向隧道接口。随后分别通过 ipify 与 ipinfo 查询出口 IP，要求两者一致，并记录出口国家、地区及网络组织字段。连接失败、路由不符合预期或出口查询不一致时均判定失败。
+为避免 VPN 节点接管整个运行器网络，测试配置启用 `route-nopull`，只为三个固定 HTTPS 测试服务添加 /32 主机路由，并在发送请求前核对默认路由未改变、两个目标路由均指向隧道接口。随后分别通过 ipify 与 ipinfo 查询出口 IP，要求两者一致，并记录出口国家、地区及网络组织字段。出口核验成功后，才在隧道内执行 5 次 HTTPS 请求计时，并从 speed.cloudflare.com 下载最多 5,000,000 字节的测试数据；记录中位请求耗时、HTTPS 请求失败率和下载 Mbps。该失败率不是 ICMP 丢包率。连接失败、路由不符合预期或出口查询不一致时均判定失败。
 
-**验证边界：** 这只能证明指定时刻该 VPN Gate 中继可连接并呈现某个实际出口；IPinfo 的 ASN/组织名称只能作为网络类型线索。它不能证明节点设备位于住宅，也不能证明长期稳定、获得运营者对持续测速的许可，结果不会进入 CF-IP 主订阅。
+**验证边界：** 这只能证明指定时刻该 VPN Gate 中继可连接并呈现某个实际出口；IPinfo 的 ASN/组织名称只能作为网络类型线索。它不能证明节点设备位于住宅，也不能证明长期稳定。每次仅对人工指定的一个节点做 5 次轻量 HTTPS 计时和最多 5 MB 下载；不会自动批量连接。质量样本至少需要 3 次且跨度不少于 24 小时才参与准入评估。质量通过仍不等于家宽身份通过，结果不会进入 CF-IP 主订阅。
 
 **首次实拨结果（2026-12-28 10:20 UTC）：** 日本候选 `59.135.146.174:1598` 成功建立 `tun0`；ipify 与 ipinfo 均返回出口 `59.135.146.174`，IPinfo 标记为 JP / Ehime / Niihama / AS2516 KDDI，反向主机名为 `zv146174.ppp.dion.ne.jp`。两个探测目标均经 `tun0`，运行器默认路由未改变。该结果证明单节点隧道和真实出口核验链路可用；`ppp.dion.ne.jp` 是住宅 ISP 线索，但仍不等于物理家庭线路证明。运行记录：[Actions #52274540248](https://github.com/rsmfcs/cf-IP/actions/runs/52274540248)。
 
