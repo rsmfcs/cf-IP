@@ -144,3 +144,18 @@ remote-cert-tls server
     assert result["candidate_selection"]["live_api_candidate_count"] == 2
     assert result["candidate_selection"]["selected_candidate_count"] == 1
     assert result["candidate_selection"]["live_api_fetched_at"]
+
+
+
+def test_curl_json_parses_independent_plain_ip_check_services(monkeypatch):
+    import residential.vpngate_tunnel_probe as probe
+
+    monkeypatch.setattr(probe, "_run", lambda *_args, **_kwargs: "203.0.113.9\n")
+    assert probe._curl_json("api.ipify.org", "1.1.1.1", "tun0") == {"ip": "203.0.113.9"}
+    assert probe._curl_json("checkip.amazonaws.com", "1.0.0.1", "tun0") == {"ip": "203.0.113.9"}
+
+
+def test_classifies_http_probe_failure_separately_from_tunnel_failure():
+    from residential.vpngate_tunnel_probe import _failure_category
+
+    assert _failure_category("Command curl returned non-zero exit status 22.") == "https_request_failed"
