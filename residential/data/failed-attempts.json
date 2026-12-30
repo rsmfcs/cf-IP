@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "description": "Finite cooldown history for failed VPN Gate volunteer relay probes; this is not a success or residential-verification ledger.",
-  "record_count": 9,
+  "record_count": 10,
   "records": {
     "121.132.59.51": {
       "relay_ip": "121.132.59.51",
@@ -119,6 +119,25 @@
       ],
       "last_failed_at": "2026-12-30T08:53:55Z",
       "failure_category": "connection_timeout"
+    },
+    "36.14.180.163": {
+      "relay_ip": "36.14.180.163",
+      "attempts": [
+        {
+          "attempted_at": "2026-12-30T08:58:10Z",
+          "workflow_run_id": "52716404845",
+          "workflow_run_attempt": "1",
+          "failure_category": "authentication_rejected"
+        },
+        {
+          "attempted_at": "2026-12-30T08:58:10Z",
+          "workflow_run_id": "52716404845",
+          "workflow_run_attempt": "1",
+          "failure_category": "authentication_rejected"
+        }
+      ],
+      "last_failed_at": "2026-12-30T08:58:10Z",
+      "failure_category": "authentication_rejected"
     }
   }
 }
