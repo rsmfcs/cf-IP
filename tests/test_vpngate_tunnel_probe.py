@@ -85,3 +85,62 @@ def test_load_verified_relay_ips_returns_empty_for_missing_ledger(tmp_path):
     from residential.vpngate_tunnel_probe import load_verified_relay_ips
 
     assert load_verified_relay_ips(tmp_path / "missing.json") == set()
+
+
+
+def test_country_probe_uses_exactly_one_candidate_from_the_fresh_live_api(monkeypatch):
+    import base64
+    import residential.vpngate_tunnel_probe as probe
+
+    profile_template = """client
+dev tun
+proto udp
+remote {ip} 1194
+nobind
+remote-cert-tls server
+"""
+    rows = []
+    for ip, score in (("8.8.8.8", "100"), ("1.1.1.1", "90")):
+        rows.append({
+            "IP": ip,
+            "CountryShort": "JP",
+            "Score": score,
+            "Speed": "100",
+            "HostName": "volunteer-node",
+            "OpenVPN_ConfigData_Base64": base64.b64encode(
+                profile_template.format(ip=ip).encode()
+            ).decode(),
+        })
+
+    monkeypatch.setattr(probe.os, "geteuid", lambda: 0)
+    monkeypatch.setattr(probe.shutil, "which", lambda _: "/usr/bin/tool")
+    monkeypatch.setattr(probe, "fetch_payload", lambda: "fresh-api-payload")
+    monkeypatch.setattr(probe, "parse_vpngate_csv", lambda _: rows)
+    monkeypatch.setattr(probe, "load_verified_relay_ips", lambda: set())
+    monkeypatch.setattr(probe, "load_cooling_down_relay_ips", lambda: set())
+    monkeypatch.setattr(
+        probe, "resolve_probe_hosts",
+        lambda: {
+            "api.ipify.org": "1.1.1.1",
+            "ipinfo.io": "1.0.0.1",
+            "speed.cloudflare.com": "8.8.8.8",
+        },
+    )
+    monkeypatch.setattr(probe, "_run", lambda *_args, **_kwargs: "default via 192.0.2.1")
+    attempted = []
+
+    def fake_probe_one(selected_ip, *_args, **_kwargs):
+        attempted.append(selected_ip)
+        return {"status": "connected_and_verified", "relay_ip": selected_ip}
+
+    monkeypatch.setattr(probe, "_probe_one_candidate", fake_probe_one)
+
+    result = probe.run_probe("", "JP")
+
+    assert attempted == ["8.8.8.8"]
+    assert result["candidate_attempts"] == 1
+    assert result["candidate_selection"]["mode"] == "fresh_live_api_single_country_candidate"
+    assert result["candidate_selection"]["country_code"] == "JP"
+    assert result["candidate_selection"]["live_api_candidate_count"] == 2
+    assert result["candidate_selection"]["selected_candidate_count"] == 1
+    assert result["candidate_selection"]["live_api_fetched_at"]
