@@ -1,6 +1,9 @@
 name: VPN Gate one-pass batch tunnel probe
 
 on:
+  push:
+    paths:
+      - '.github/vpngate-batch-trigger'
   workflow_dispatch:
 
 permissions:
