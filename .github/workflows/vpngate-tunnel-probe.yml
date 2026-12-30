@@ -1,11 +1,6 @@
 name: VPN Gate single-relay tunnel probe
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - '.github/one-shot-vpngate-test-trigger'
   workflow_dispatch:
     inputs:
       candidate_ip:
@@ -49,7 +44,7 @@ jobs:
           python-version: "3.11"
       - name: Connect to one relay and verify the actual tunnel egress
         env:
-          CANDIDATE_IP: ${{ inputs.candidate_ip || (github.event_name == 'push' && '59.135.146.174') }}
+          CANDIDATE_IP: ${{ inputs.candidate_ip }}
           COUNTRY_CODE: ${{ inputs.country_code || 'JP' }}
         run: |
           if [ -n "$CANDIDATE_IP" ]; then
