@@ -1,0 +1,402 @@
+{
+  "schema_version": 1,
+  "status": "batch_completed",
+  "attempted_at": "2026-12-30T10:04:42Z",
+  "candidate_selection": {
+    "mode": "one_pass_over_current_project_vpngate_inventory",
+    "inventory_candidate_count": 83,
+    "fresh_live_api_candidate_count": 97,
+    "eligible_attempt_count": 4,
+    "verified_skipped_count": 0,
+    "cooldown_skipped_count": 0,
+    "not_listed_count": 79
+  },
+  "attempted_candidates": [
+    {
+      "relay_ip": "103.152.178.63",
+      "status": "failed",
+      "failure_category": "authentication_rejected"
+    },
+    {
+      "relay_ip": "115.179.206.241",
+      "status": "failed",
+      "failure_category": "authentication_rejected"
+    },
+    {
+      "relay_ip": "180.198.201.15",
+      "status": "failed",
+      "failure_category": "authentication_rejected"
+    },
+    {
+      "relay_ip": "150.147.82.69",
+      "status": "failed",
+      "failure_category": "connection_timeout"
+    }
+  ],
+  "successful_results": [],
+  "failed_candidates": [
+    {
+      "relay_ip": "103.152.178.63",
+      "auth_mode": "no credentials",
+      "failure_category": "authentication_rejected",
+      "diagnostic": "authentication_rejected: 2026-12-30 10:04:44 Validating certificate extended key usage\n2026-12-30 10:04:44 ++ Certificate has EKU (str) TLS Web Server Authentication, expects TLS Web Server Authentication\n2026-12-30 10:04:44 VERIFY EKU OK\n2026-12-30 10:04:44 VERIFY X509NAME OK: CN=opengw.net\n2026-12-30 10:04:44 VERIFY OK: depth=0, CN=opengw.net\n2026-12-30 10:04:44 Control Channel: TLSv1.3, cipher TLSv1.3 TLS_AES_256_GCM_SHA384, peer certificate: 2048 bits RSA, signature: RSA-SHA256, peer temporary key: 253 bits X25519, peer signing digest/type: rsa_pss_rsae_sha256 RSASSA-PSS, key agreement: x25519\n2026-12-30 10:04:44 [opengw.net] Peer Connection Initiated with [AF_INET]103.152.178.63:443\n2026-12-30 10:04:44 TLS: move_session: dest=TM_ACTIVE src=TM_INITIAL reinit_src=1\n2026-12-30 10:04:44 TLS: tls_multi_process: initial untrusted session promoted to trusted\n2026-12-30 10:04:45 SENT CONTROL [opengw.net]: 'PUSH_REQUEST' (status=1)\n2026-12-30 10:04:45 AUTH: Received control message: AUTH_FAILED\n2026-12-30 10:04:45 SIGTERM[soft,auth-failure] received, process exiting"
+    },
+    {
+      "relay_ip": "103.152.178.63",
+      "auth_mode": "vpn/vpn",
+      "failure_category": "authentication_rejected",
+      "diagnostic": "authentication_rejected: 2026-12-30 10:04:47 Validating certificate extended key usage\n2026-12-30 10:04:47 ++ Certificate has EKU (str) TLS Web Server Authentication, expects TLS Web Server Authentication\n2026-12-30 10:04:47 VERIFY EKU OK\n2026-12-30 10:04:47 VERIFY X509NAME OK: CN=opengw.net\n2026-12-30 10:04:47 VERIFY OK: depth=0, CN=opengw.net\n2026-12-30 10:04:47 Control Channel: TLSv1.3, cipher TLSv1.3 TLS_AES_256_GCM_SHA384, peer certificate: 2048 bits RSA, signature: RSA-SHA256, peer temporary key: 253 bits X25519, peer signing digest/type: rsa_pss_rsae_sha256 RSASSA-PSS, key agreement: x25519\n2026-12-30 10:04:47 [opengw.net] Peer Connection Initiated with [AF_INET]103.152.178.63:443\n2026-12-30 10:04:47 TLS: move_session: dest=TM_ACTIVE src=TM_INITIAL reinit_src=1\n2026-12-30 10:04:47 TLS: tls_multi_process: initial untrusted session promoted to trusted\n2026-12-30 10:04:49 SENT CONTROL [opengw.net]: 'PUSH_REQUEST' (status=1)\n2026-12-30 10:04:49 AUTH: Received control message: AUTH_FAILED\n2026-12-30 10:04:49 SIGTERM[soft,auth-failure] received, process exiting"
+    },
+    {
+      "relay_ip": "115.179.206.241",
+      "auth_mode": "no credentials",
+      "failure_category": "authentication_rejected",
+      "diagnostic": "authentication_rejected: 2026-12-30 10:04:52 Validating certificate extended key usage\n2026-12-30 10:04:52 ++ Certificate has EKU (str) TLS Web Server Authentication, expects TLS Web Server Authentication\n2026-12-30 10:04:52 VERIFY EKU OK\n2026-12-30 10:04:52 VERIFY X509NAME OK: CN=opengw.net\n2026-12-30 10:04:52 VERIFY OK: depth=0, CN=opengw.net\n2026-12-30 10:04:53 Control Channel: TLSv1.3, cipher TLSv1.3 TLS_AES_256_GCM_SHA384, peer certificate: 2048 bits RSA, signature: RSA-SHA256, peer temporary key: 253 bits X25519, peer signing digest/type: rsa_pss_rsae_sha256 RSASSA-PSS, key agreement: x25519\n2026-12-30 10:04:53 [opengw.net] Peer Connection Initiated with [AF_INET]115.179.206.241:443\n2026-12-30 10:04:53 TLS: move_session: dest=TM_ACTIVE src=TM_INITIAL reinit_src=1\n2026-12-30 10:04:53 TLS: tls_multi_process: initial untrusted session promoted to trusted\n2026-12-30 10:04:54 SENT CONTROL [opengw.net]: 'PUSH_REQUEST' (status=1)\n2026-12-30 10:04:54 AUTH: Received control message: AUTH_FAILED\n2026-12-30 10:04:54 SIGTERM[soft,auth-failure] received, process exiting"
+    },
+    {
+      "relay_ip": "115.179.206.241",
+      "auth_mode": "vpn/vpn",
+      "failure_category": "authentication_rejected",
+      "diagnostic": "authentication_rejected: 2026-12-30 10:04:55 Validating certificate extended key usage\n2026-12-30 10:04:55 ++ Certificate has EKU (str) TLS Web Server Authentication, expects TLS Web Server Authentication\n2026-12-30 10:04:55 VERIFY EKU OK\n2026-12-30 10:04:55 VERIFY X509NAME OK: CN=opengw.net\n2026-12-30 10:04:55 VERIFY OK: depth=0, CN=opengw.net\n2026-12-30 10:04:55 Control Channel: TLSv1.3, cipher TLSv1.3 TLS_AES_256_GCM_SHA384, peer certificate: 2048 bits RSA, signature: RSA-SHA256, peer temporary key: 253 bits X25519, peer signing digest/type: rsa_pss_rsae_sha256 RSASSA-PSS, key agreement: x25519\n2026-12-30 10:04:55 [opengw.net] Peer Connection Initiated with [AF_INET]115.179.206.241:443\n2026-12-30 10:04:55 TLS: move_session: dest=TM_ACTIVE src=TM_INITIAL reinit_src=1\n2026-12-30 10:04:55 TLS: tls_multi_process: initial untrusted session promoted to trusted\n2026-12-30 10:04:57 SENT CONTROL [opengw.net]: 'PUSH_REQUEST' (status=1)\n2026-12-30 10:04:57 AUTH: Received control message: AUTH_FAILED\n2026-12-30 10:04:57 SIGTERM[soft,auth-failure] received, process exiting"
+    },
+    {
+      "relay_ip": "180.198.201.15",
+      "auth_mode": "no credentials",
+      "failure_category": "authentication_rejected",
+      "diagnostic": "authentication_rejected: 2026-12-30 10:05:01 Validating certificate extended key usage\n2026-12-30 10:05:01 ++ Certificate has EKU (str) TLS Web Server Authentication, expects TLS Web Server Authentication\n2026-12-30 10:05:01 VERIFY EKU OK\n2026-12-30 10:05:01 VERIFY X509NAME OK: CN=opengw.net\n2026-12-30 10:05:01 VERIFY OK: depth=0, CN=opengw.net\n2026-12-30 10:05:01 Control Channel: TLSv1.3, cipher TLSv1.3 TLS_AES_256_GCM_SHA384, peer certificate: 2048 bits RSA, signature: RSA-SHA256, peer temporary key: 253 bits X25519, peer signing digest/type: rsa_pss_rsae_sha256 RSASSA-PSS, key agreement: x25519\n2026-12-30 10:05:01 [opengw.net] Peer Connection Initiated with [AF_INET]180.198.201.15:1640\n2026-12-30 10:05:01 TLS: move_session: dest=TM_ACTIVE src=TM_INITIAL reinit_src=1\n2026-12-30 10:05:01 TLS: tls_multi_process: initial untrusted session promoted to trusted\n2026-12-30 10:05:02 SENT CONTROL [opengw.net]: 'PUSH_REQUEST' (status=1)\n2026-12-30 10:05:02 AUTH: Received control message: AUTH_FAILED\n2026-12-30 10:05:02 SIGTERM[soft,auth-failure] received, process exiting"
+    },
+    {
+      "relay_ip": "180.198.201.15",
+      "auth_mode": "vpn/vpn",
+      "failure_category": "authentication_rejected",
+      "diagnostic": "authentication_rejected: 2026-12-30 10:05:03 Validating certificate extended key usage\n2026-12-30 10:05:03 ++ Certificate has EKU (str) TLS Web Server Authentication, expects TLS Web Server Authentication\n2026-12-30 10:05:03 VERIFY EKU OK\n2026-12-30 10:05:03 VERIFY X509NAME OK: CN=opengw.net\n2026-12-30 10:05:03 VERIFY OK: depth=0, CN=opengw.net\n2026-12-30 10:05:03 Control Channel: TLSv1.3, cipher TLSv1.3 TLS_AES_256_GCM_SHA384, peer certificate: 2048 bits RSA, signature: RSA-SHA256, peer temporary key: 253 bits X25519, peer signing digest/type: rsa_pss_rsae_sha256 RSASSA-PSS, key agreement: x25519\n2026-12-30 10:05:03 [opengw.net] Peer Connection Initiated with [AF_INET]180.198.201.15:1640\n2026-12-30 10:05:03 TLS: move_session: dest=TM_ACTIVE src=TM_INITIAL reinit_src=1\n2026-12-30 10:05:03 TLS: tls_multi_process: initial untrusted session promoted to trusted\n2026-12-30 10:05:05 SENT CONTROL [opengw.net]: 'PUSH_REQUEST' (status=1)\n2026-12-30 10:05:05 AUTH: Received control message: AUTH_FAILED\n2026-12-30 10:05:05 SIGTERM[soft,auth-failure] received, process exiting"
+    },
+    {
+      "relay_ip": "150.147.82.69",
+      "auth_mode": "no credentials",
+      "failure_category": "connection_timeout",
+      "diagnostic": "connection_timeout: 2026-12-30 10:05:07 DEPRECATED OPTION: --persist-key option ignored. Keys are now always persisted across restarts. \n2026-12-30 10:05:07 Note: cipher 'AES-128-CBC' in --data-ciphers is not supported by ovpn-dco, disabling data channel offload.\n2026-12-30 10:05:07 OpenVPN 2.7.0 x86_64-pc-linux-gnu [SSL (OpenSSL)] [LZO] [LZ4] [EPOLL] [PKCS11] [MH/PKTINFO] [AEAD] [DCO]\n2026-12-30 10:05:07 library versions: OpenSSL 3.5.5 27 Jan 2026, LZO 2.10\n2026-12-30 10:05:07 DCO version: N/A\n2026-12-30 10:05:07 TCP/UDP: Preserving recently used remote address: [AF_INET]150.147.82.69:1386\n2026-12-30 10:05:07 Socket Buffers: R=[131072->131072] S=[16384->16384]\n2026-12-30 10:05:07 Attempting to establish TCP connection with [AF_INET]150.147.82.69:1386"
+    }
+  ],
+  "skipped_candidates": [],
+  "not_listed_candidates": [
+    {
+      "relay_ip": "119.83.242.105",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "153.211.4.150",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "126.214.226.73",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "110.132.228.211",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "210.147.155.135",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "133.203.26.64",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "153.232.32.101",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "60.122.72.195",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "222.118.238.58",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "118.159.28.138",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "121.132.59.51",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "211.63.219.212",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "119.194.16.155",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "221.161.109.10",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "175.210.59.102",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "119.202.83.192",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "118.156.174.68",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "36.2.152.214",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "60.126.0.2",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "121.162.34.104",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "58.95.141.223",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "112.223.241.142",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "112.69.10.38",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "112.186.230.96",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "175.205.205.169",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "211.185.142.92",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "222.109.32.160",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "14.42.117.133",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "119.64.168.108",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "118.33.153.180",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "111.234.171.25",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "183.106.84.223",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "211.184.24.38",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "203.228.110.251",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "124.216.168.202",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "219.54.200.47",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "220.118.231.65",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "221.145.88.114",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "126.79.124.253",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "153.176.78.15",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "59.138.72.186",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "61.72.94.214",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "126.108.218.53",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "218.148.156.132",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "217.178.231.12",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "106.161.41.4",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "203.153.77.210",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "182.52.253.186",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "61.245.61.150",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "27.130.45.253",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "121.181.175.215",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "1.55.166.146",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "221.166.184.153",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "153.208.131.192",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "101.96.72.93",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "222.96.16.242",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "169.212.34.41",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "185.86.2.104",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "121.104.130.103",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "86.149.25.118",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "119.83.235.168",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "60.97.115.241",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "133.175.119.68",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "60.93.146.33",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "60.93.139.188",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "106.163.114.156",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "184.22.68.1",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "126.91.244.38",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "60.86.187.164",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "60.133.254.104",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "175.129.64.205",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "152.165.202.17",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "218.112.23.210",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "202.239.201.40",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "77.90.161.53",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "119.25.64.239",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "125.58.83.173",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "133.32.180.103",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    },
+    {
+      "relay_ip": "219.104.130.224",
+      "reason": "not_present_in_fresh_live_vpngate_api"
+    }
+  ],
+  "residential_status": "unverified",
+  "note": "One pass only. Tunnel success is not proof of a residential connection or subscription readiness."
+}
