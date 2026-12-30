@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       candidate_ip:
-        description: Optional exact current VPN Gate candidate IP
+        description: Optional exact IP; it must still exist in the live VPN Gate API
         required: false
         type: string
       country_code:
-        description: Used only when candidate_ip is empty
+        description: Select one highest-ranked candidate from the live VPN Gate API when candidate_ip is empty
         required: false
         default: JP
         type: choice
