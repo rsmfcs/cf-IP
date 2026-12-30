@@ -22,7 +22,7 @@ MIN_SPAN_HOURS = 24.0
 MIN_SUCCESS_RATE = 0.95
 MAX_MEDIAN_LATENCY_MS = 300.0
 MIN_MEDIAN_DOWNLOAD_MBPS = 2.0
-MAX_MEDIAN_PACKET_LOSS_PCT = 5.0
+MAX_MEDIAN_REQUEST_FAILURE_PCT = 20.0
 
 
 def _valid_public_ip(value: Any) -> str:
@@ -64,17 +64,17 @@ def evaluate_record(ip: str, record: dict[str, Any]) -> dict[str, Any]:
             timestamp = _parse_time(item.get("tested_at"))
             latency = float(item.get("latency_ms"))
             speed = float(item.get("download_mbps"))
-            loss = float(item.get("packet_loss_pct"))
+            request_failure = float(item.get("request_failure_pct"))
         except (TypeError, ValueError):
             continue
-        if exit_ip != ip or latency < 0 or speed < 0 or not 0 <= loss <= 100:
+        if exit_ip != ip or latency < 0 or speed < 0 or not 0 <= request_failure <= 100:
             continue
         valid.append({
             "tested_at": timestamp,
             "success": item.get("success") is True,
             "latency_ms": latency,
             "download_mbps": speed,
-            "packet_loss_pct": loss,
+            "request_failure_pct": request_failure,
             "protocol": str(item.get("protocol") or "unknown"),
         })
 
@@ -93,9 +93,9 @@ def evaluate_record(ip: str, record: dict[str, Any]) -> dict[str, Any]:
     if successes:
         median_latency = statistics.median(x["latency_ms"] for x in successes)
         median_speed = statistics.median(x["download_mbps"] for x in successes)
-        median_loss = statistics.median(x["packet_loss_pct"] for x in successes)
+        median_failure = statistics.median(x["request_failure_pct"] for x in successes)
     else:
-        median_latency = median_speed = median_loss = None
+        median_latency = median_speed = median_failure = None
 
     reasons = []
     if len(valid) < MIN_SAMPLES:
@@ -108,8 +108,8 @@ def evaluate_record(ip: str, record: dict[str, Any]) -> dict[str, Any]:
         reasons.append(f"median latency exceeds {MAX_MEDIAN_LATENCY_MS:g} ms or no successful sample")
     if median_speed is None or median_speed < MIN_MEDIAN_DOWNLOAD_MBPS:
         reasons.append(f"median download below {MIN_MEDIAN_DOWNLOAD_MBPS:g} Mbps or no successful sample")
-    if median_loss is None or median_loss > MAX_MEDIAN_PACKET_LOSS_PCT:
-        reasons.append(f"median packet loss exceeds {MAX_MEDIAN_PACKET_LOSS_PCT:g}% or no successful sample")
+    if median_failure is None or median_failure > MAX_MEDIAN_REQUEST_FAILURE_PCT:
+        reasons.append(f"median HTTPS request failure rate exceeds {MAX_MEDIAN_REQUEST_FAILURE_PCT:g}% or no successful sample")
 
     passed = not reasons
     return {
@@ -120,7 +120,7 @@ def evaluate_record(ip: str, record: dict[str, Any]) -> dict[str, Any]:
         "success_rate": round(success_rate, 4),
         "median_latency_ms": round(median_latency, 2) if median_latency is not None else None,
         "median_download_mbps": round(median_speed, 2) if median_speed is not None else None,
-        "median_packet_loss_pct": round(median_loss, 2) if median_loss is not None else None,
+        "median_request_failure_pct": round(median_failure, 2) if median_failure is not None else None,
         "last_tested_at": valid[-1]["tested_at"].isoformat().replace("+00:00", "Z"),
         "protocols": sorted({x["protocol"] for x in valid}),
         "reason": "All quality thresholds passed." if passed else "; ".join(reasons),
@@ -172,7 +172,7 @@ def build_report(inventories: list[dict[str, Any]], ledger: dict[str, Any]) -> d
             "minimum_success_rate": MIN_SUCCESS_RATE,
             "maximum_median_latency_ms": MAX_MEDIAN_LATENCY_MS,
             "minimum_median_download_mbps": MIN_MEDIAN_DOWNLOAD_MBPS,
-            "maximum_median_packet_loss_pct": MAX_MEDIAN_PACKET_LOSS_PCT,
+            "maximum_median_request_failure_pct": MAX_MEDIAN_REQUEST_FAILURE_PCT,
         },
         "candidates": report,
         "quality_passed": passed,
