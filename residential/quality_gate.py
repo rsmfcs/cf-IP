@@ -142,6 +142,7 @@ def build_report(inventories: list[dict[str, Any]], ledger: dict[str, Any]) -> d
                 "ip": ip,
                 "ip_version": ipaddress.ip_address(ip).version,
                 "sources": [],
+                "inventory_status": "present_in_latest_inventory",
             })
             source = str(row.get("source") or payload.get("source") or "unknown")
             if source not in entry["sources"]:
@@ -150,6 +151,18 @@ def build_report(inventories: list[dict[str, Any]], ledger: dict[str, Any]) -> d
     records = ledger.get("records", {})
     if not isinstance(records, dict):
         raise ValueError("quality ledger records must be an object")
+    # Preserve measurements for live-probed relays that have already
+    # disappeared from the slower daily candidate inventory. Mark them
+    # explicitly so historical evidence is not mistaken for a current listing.
+    for raw_ip in records:
+        ip = _valid_public_ip(raw_ip)
+        if ip not in candidates:
+            candidates[ip] = {
+                "ip": ip,
+                "ip_version": ipaddress.ip_address(ip).version,
+                "sources": ["Authorized protocol-tunnel quality ledger"],
+                "inventory_status": "not_in_latest_inventory",
+            }
     report = []
     for ip, candidate in sorted(
         candidates.items(),
