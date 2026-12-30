@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: residential-quality-evaluation
@@ -25,6 +25,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -41,3 +43,26 @@ jobs:
           path: /tmp/residential-quality/quality-report.json
           if-no-files-found: error
           retention-days: 30
+
+      - name: Commit refreshed quality report without overwriting concurrent data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            python -m residential.quality_gate --output residential/output/quality-report.json
+            if git diff --quiet -- residential/output/quality-report.json; then
+              echo "Quality report is already current."
+              exit 0
+            fi
+            git add residential/output/quality-report.json
+            git commit -m "data(residential): refresh quality evaluation report"
+            if git push origin HEAD:main; then
+              echo "Quality report committed."
+              exit 0
+            fi
+            echo "Push race on attempt ${attempt}; retrying from latest main."
+          done
+          echo "Could not publish refreshed quality report after 3 attempts."
+          exit 1
