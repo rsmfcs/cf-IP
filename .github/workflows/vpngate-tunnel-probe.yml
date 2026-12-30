@@ -1,34 +1,19 @@
-name: VPN Gate single-relay tunnel probe
+name: VPN Gate one-pass batch tunnel probe
 
 on:
   workflow_dispatch:
-    inputs:
-      candidate_ip:
-        description: Optional exact IP; it must still exist in the live VPN Gate API
-        required: false
-        type: string
-      country_code:
-        description: Select one highest-ranked candidate from the live VPN Gate API when candidate_ip is empty
-        required: false
-        default: JP
-        type: choice
-        options:
-          - JP
-          - KR
-          - HK
-          - SG
 
 permissions:
   contents: write
 
 concurrency:
-  group: vpngate-single-relay-tunnel-probe
+  group: vpngate-one-pass-batch-probe
   cancel-in-progress: false
 
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 360
     permissions:
       contents: read
     steps:
@@ -42,30 +27,23 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Connect to one relay and verify the actual tunnel egress
-        env:
-          CANDIDATE_IP: ${{ inputs.candidate_ip }}
-          COUNTRY_CODE: ${{ inputs.country_code || 'JP' }}
+      - name: Test each current VPN Gate inventory candidate once
         run: |
-          if [ -n "$CANDIDATE_IP" ]; then
-            sudo python -m residential.vpngate_tunnel_probe --ip "$CANDIDATE_IP" --output /tmp/vpngate-probe-result.json
-          else
-            sudo python -m residential.vpngate_tunnel_probe --country "$COUNTRY_CODE" --output /tmp/vpngate-probe-result.json
-          fi
-          sudo chown "$USER":"$USER" /tmp/vpngate-probe-result.json
+          sudo python -m residential.vpngate_batch_probe --output /tmp/vpngate-batch-result.json
+          sudo chown "$USER":"$USER" /tmp/vpngate-batch-result.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: vpngate-tunnel-validation
-          path: /tmp/vpngate-probe-result.json
+          name: vpngate-batch-validation
+          path: /tmp/vpngate-batch-result.json
           if-no-files-found: warn
           retention-days: 30
 
   persist:
     needs: probe
-    if: always()
+    if: always() && needs.probe.result == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
@@ -75,57 +53,34 @@ jobs:
           fetch-depth: 0
           persist-credentials: true
       - uses: actions/download-artifact@v4
-        if: always()
-        continue-on-error: true
         with:
-          name: vpngate-tunnel-validation
+          name: vpngate-batch-validation
           path: /tmp/vpngate-validation
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Append verified result and cool down failed fallback candidates
-        if: needs.probe.result == 'success'
+      - name: Persist every tunnel success and failed attempt
         env:
           GITHUB_RUN_ID: ${{ github.run_id }}
           GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
         run: |
-          python -m residential.record_tunnel_validation --result /tmp/vpngate-validation/vpngate-probe-result.json --ledger residential/data/validation-results.json
-          python -m residential.record_tunnel_quality --result /tmp/vpngate-validation/vpngate-probe-result.json --ledger residential/data/quality-results.json --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT"
+          python -m residential.record_tunnel_batch \
+            --result /tmp/vpngate-validation/vpngate-batch-result.json \
+            --validation-ledger residential/data/validation-results.json \
+            --quality-ledger residential/data/quality-results.json \
+            --failure-ledger residential/data/failed-attempts.json \
+            --run-id "$GITHUB_RUN_ID" \
+            --run-attempt "$GITHUB_RUN_ATTEMPT"
           python -m residential.quality_gate --ledger residential/data/quality-results.json --output residential/output/quality-report.json
-          if jq -e '.failed_candidates | length > 0' /tmp/vpngate-validation/vpngate-probe-result.json >/dev/null; then
-            python -m residential.vpngate_failure_cooldown --result /tmp/vpngate-validation/vpngate-probe-result.json --ledger residential/data/failed-attempts.json --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT"
-          fi
-          if ! git diff --quiet -- residential/data/validation-results.json residential/data/quality-results.json residential/output/quality-report.json residential/data/failed-attempts.json; then
+          cp /tmp/vpngate-validation/vpngate-batch-result.json residential/output/vpngate-batch-report.json
+          if ! git diff --quiet -- residential/data/validation-results.json residential/data/quality-results.json residential/data/failed-attempts.json residential/output/quality-report.json residential/output/vpngate-batch-report.json; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add residential/data/validation-results.json residential/data/quality-results.json residential/output/quality-report.json residential/data/failed-attempts.json
-            git commit -m "data(residential): record VPN Gate tunnel verification"
+            git add residential/data/validation-results.json residential/data/quality-results.json residential/data/failed-attempts.json residential/output/quality-report.json residential/output/vpngate-batch-report.json
+            git commit -m "data(residential): record VPN Gate batch validation"
             git fetch origin main
             git rebase origin/main
             git push origin HEAD:main
           else
-            echo "Validation result already exists in the ledger; no commit needed."
-          fi
-
-      - name: Record failed candidates with a finite cooldown
-        if: always() && needs.probe.result == 'failure'
-        env:
-          GITHUB_RUN_ID: ${{ github.run_id }}
-          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
-        run: |
-          if [ ! -f /tmp/vpngate-validation/vpngate-probe-result.json ]; then
-            echo "No structured candidate-failure artifact was produced; nothing to cool down."
-            exit 0
-          fi
-          python -m residential.vpngate_failure_cooldown --result /tmp/vpngate-validation/vpngate-probe-result.json --ledger residential/data/failed-attempts.json --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT"
-          if ! git diff --quiet -- residential/data/failed-attempts.json; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add residential/data/failed-attempts.json
-            git commit -m "data(residential): record failed VPN Gate candidates"
-            git fetch origin main
-            git rebase origin/main
-            git push origin HEAD:main
-          else
-            echo "Failure cooldown ledger unchanged; no commit needed."
+            echo "Batch result already recorded; no commit needed."
           fi
