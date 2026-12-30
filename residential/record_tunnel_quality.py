@@ -25,7 +25,7 @@ def append_quality_sample(result: dict[str, Any], ledger: dict[str, Any], run_id
         raise ValueError("latency and capped download measurements are required")
     sample = {
         "authorized": True,
-        "authorization_basis": "user_requested_single_candidate_test_on_public_vpngate_listing",
+        "authorization_basis": "user_requested_one_pass_test_of_public_vpngate_listing",
         "test_type": "protocol_tunnel",
         "protocol": "openvpn",
         "exit_ip_verified": True,
@@ -44,7 +44,7 @@ def append_quality_sample(result: dict[str, Any], ledger: dict[str, Any], run_id
         "note": "HTTPS request failure rate is not ICMP packet loss; download capped at 5 MB.",
     }
     ledger.setdefault("schema_version", 1)
-    ledger.setdefault("description", "Real single-candidate protocol tunnel quality samples. Residential identity remains unverified.")
+    ledger.setdefault("description", "Real protocol tunnel quality samples from user-requested public VPN Gate tests. Residential identity remains unverified.")
     records = ledger.setdefault("records", {})
     entry = records.setdefault(relay_ip, {"tests": []})
     tests = entry.setdefault("tests", [])
