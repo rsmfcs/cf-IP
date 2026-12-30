@@ -107,3 +107,62 @@ def test_shortlist_rejects_nym_probe_without_handshake_and_download():
         "nym": {"candidate_count": 1, "candidates": [nym]},
     }
     assert build_shortlist(inventories)["candidate_count"] == 0
+
+
+def test_shortlist_marks_oceanus_operator_level_home_setup_without_verifying_household():
+    nym = {
+        "ip": "217.118.194.66",
+        "ip_version": 4,
+        "country_code": "CH",
+        "city": "Thalwil",
+        "asn": "AS13030",
+        "nym_name": "🐬 Oceanus Switzerland CH 1",
+        "nym_identity_key": "9ZmhwnWhWqsQrMBV9XUwUZJSYNr57jN6NTrEZPiD1RwL",
+        "nym_probe": {"status": "available", "is_stale": False, "wireguard": {
+            "can_handshake_v4": True, "can_resolve_dns_v4": True,
+            "downloaded_file_size_bytes_v4": 10485760,
+        }},
+        "bgp_prefix_status": "matched",
+        "bgp_origin_asn_match": True,
+        "openasn": {"asn": 13030, "as_org": "Init7", "verdict": "residential_isp"},
+        "classification_crosscheck": {"status": "corroborated"},
+        "residential_status": "unverified",
+    }
+    inventories = {
+        "sentinel": {"candidate_count": 0, "candidates": []},
+        "nym": {"candidate_count": 1, "candidates": [nym]},
+    }
+    candidate = build_shortlist(inventories)["candidates"][0]
+    evidence = candidate["operator_deployment_evidence"]
+    assert evidence["status"] == "official_operator_level_home_hosted_setup_documented"
+    assert evidence["per_node_household_confirmed"] is False
+    assert evidence["actual_client_egress_verified"] is False
+    assert candidate["residential_status"] == "unverified"
+    assert candidate["actual_exit_ip_status"] == "not_verified"
+
+
+def test_shortlist_does_not_apply_oceanus_evidence_to_other_identity_or_asn():
+    nym = {
+        "ip": "217.118.194.66",
+        "ip_version": 4,
+        "country_code": "CH",
+        "city": "Thalwil",
+        "asn": "AS64500",
+        "nym_name": "Other operator",
+        "nym_identity_key": "9ZmhwnWhWqsQrMBV9XUwUZJSYNr57jN6NTrEZPiD1RwL",
+        "nym_probe": {"status": "available", "is_stale": False, "wireguard": {
+            "can_handshake_v4": True, "can_resolve_dns_v4": True,
+            "downloaded_file_size_bytes_v4": 10485760,
+        }},
+        "bgp_prefix_status": "matched",
+        "bgp_origin_asn_match": True,
+        "openasn": {"asn": 64500, "as_org": "Other", "verdict": "residential_isp"},
+        "classification_crosscheck": {"status": "corroborated"},
+        "residential_status": "unverified",
+    }
+    inventories = {
+        "sentinel": {"candidate_count": 0, "candidates": []},
+        "nym": {"candidate_count": 1, "candidates": [nym]},
+    }
+    candidate = build_shortlist(inventories)["candidates"][0]
+    assert "operator_deployment_evidence" not in candidate
