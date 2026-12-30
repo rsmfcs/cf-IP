@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from residential.vpngate_collector import fetch_payload, parse_vpngate_csv
+from residential.vpngate_collector import fetch_payload, is_known_official_relay, parse_vpngate_csv
 from residential.vpngate_failure_cooldown import load_cooling_down_relay_ips
 from residential.vpngate_tunnel_probe import (
     _authentication_modes,
@@ -42,19 +42,25 @@ def run_batch(inventory_path: Path = Path("residential/data/vpngate-candidates.j
     records = parse_vpngate_csv(fetch_payload())
     live_by_ip: dict[str, dict[str, str]] = {}
     for row in records:
+        if is_known_official_relay(row):
+            continue
         try:
             address = str(ipaddress.ip_address(row.get("IP", "")))
         except ValueError:
             continue
         live_by_ip[address] = row
 
+    records_by_ip = live_by_ip
     fetched_at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     verified = load_verified_relay_ips()
     cooling = load_cooling_down_relay_ips()
+    # The fresh VPN Gate API is authoritative for this one-pass sweep.
+    # The saved inventory may be stale; it is used only to enrich metadata
+    # and to report candidates that have disappeared from the live listing.
     candidates = sorted(
-        inventory_by_ip,
+        live_by_ip,
         key=lambda ip: (
-            -int(inventory_by_ip[ip].get("score") or 0),
+            -int(float(live_by_ip[ip].get("Score") or 0)),
             ip,
         ),
     )
@@ -70,10 +76,11 @@ def run_batch(inventory_path: Path = Path("residential/data/vpngate-candidates.j
             skipped.append({"relay_ip": ip, "reason": "already_tunnel_verified"})
         elif ip in cooling:
             skipped.append({"relay_ip": ip, "reason": "active_failure_cooldown"})
-        elif ip not in live_by_ip:
-            not_listed.append({"relay_ip": ip, "reason": "not_present_in_fresh_live_vpngate_api"})
         else:
             eligible.append(ip)
+
+    for ip in sorted(set(inventory_by_ip) - set(live_by_ip)):
+        not_listed.append({"relay_ip": ip, "reason": "not_present_in_fresh_live_vpngate_api"})
 
     resolved = resolve_probe_hosts()
     default_routes_before = _run(["ip", "-4", "route", "show", "default"])
@@ -101,9 +108,9 @@ def run_batch(inventory_path: Path = Path("residential/data/vpngate-candidates.j
                             "validated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                             "validation_level": "tunnel_verified",
                             "residential_status": "unverified",
-                            "country": inventory_by_ip[relay_ip].get("country_name"),
-                            "country_code": inventory_by_ip[relay_ip].get("country_code"),
-                            "network_org": inventory_by_ip[relay_ip].get("asn_name"),
+                            "country": inventory_by_ip.get(relay_ip, {}).get("country_name") or records_by_ip[relay_ip].get("CountryLong"),
+                            "country_code": inventory_by_ip.get(relay_ip, {}).get("country_code") or records_by_ip[relay_ip].get("CountryShort"),
+                            "network_org": inventory_by_ip.get(relay_ip, {}).get("asn_name") or records_by_ip[relay_ip].get("Operator"),
                         })
                         break
                     except Exception as exc:
@@ -141,8 +148,9 @@ def run_batch(inventory_path: Path = Path("residential/data/vpngate-candidates.j
         "status": "batch_completed",
         "attempted_at": fetched_at,
         "candidate_selection": {
-            "mode": "one_pass_over_current_project_vpngate_inventory",
-            "inventory_candidate_count": len(candidates),
+            "mode": "one_pass_over_fresh_live_vpngate_api",
+            "inventory_candidate_count": len(inventory_by_ip),
+            "live_candidate_count": len(candidates),
             "fresh_live_api_candidate_count": len(live_by_ip),
             "eligible_attempt_count": len(eligible),
             "verified_skipped_count": sum(item["reason"] == "already_tunnel_verified" for item in skipped),
