@@ -6,8 +6,8 @@
 
 | 来源 | 当前采集内容 | 最新快照（2026-12-30 UTC） | 证据边界 |
 |---|---|---:|---|
-| VPN Gate | 官方志愿者 VPN 中继目录 IP 与公开性能元数据 | 81 个候选（全部 IPv4）；OpenASN：`residential_isp` 70、`business` 6、`hosting` 4、`vpn` 1 | `residential_isp` 仅是网络分类，不是家庭数量或住宅证明；志愿者可能使用家宽、校园、企业、移动或机房网络 |
-| Nym Exit Directory | 官方可用 Exit Gateway 的 ISP-classified 节点及公布主机 IP | 43 个候选 IP（IPv4 36、IPv6 7）；OpenASN：`residential_isp` 12、`hosting` 29、`unknown` 2；每个地址独立查询 RIPEstat network-info，记录 RIS 路由前缀及起源 ASN | Nym 的 residential 是 ASN/IP 网络分类，不证明节点实际在家庭，也不证明公布 IP 是隧道最终出口；RIPEstat 路由查询不依赖 RIPE Atlas |
+| VPN Gate | 官方志愿者 VPN 中继目录 IP 与公开性能元数据 | 86 个候选（全部 IPv4）；OpenASN：`residential_isp` 81、`business` 2、`hosting` 2、`vpn` 1 | `residential_isp` 仅是网络分类，不是家庭数量或住宅证明；志愿者可能使用家宽、校园、企业、移动或机房网络 |
+| Nym Exit Directory | 官方可用 Exit Gateway 的 ISP-classified 节点及公布主机 IP | 44 个候选 IP（IPv4 37、IPv6 7）；OpenASN：`residential_isp` 12、`hosting` 30、`unknown` 2；每个地址独立查询 RIPEstat network-info，记录 RIS 路由前缀及起源 ASN | Nym 的 residential 是 ASN/IP 网络分类，不证明节点实际在家庭，也不证明公布 IP 是隧道最终出口；RIPEstat 路由查询不依赖 RIPE Atlas |
 | Sentinel / SentNodes | SentNodes 第三方 Residential 标签筛选 + Sentinel 链上 `remote_addrs` | 30 个候选 IP；OpenASN：`residential_isp` 13、`hosting` 13、`business` 4 | `isResidential` 是第三方标签；`remote_addrs` 是运营者公布的连接地址，不是物理家宽证明或最终 NAT 出口验证 |
 | Mysterium | 按国家和网络类型统计公开服务提案数 | residential 21,962 proposals | 不是独立节点数，也不是 IP 数；不导出节点地址 |
 
@@ -15,9 +15,9 @@
 
 OpenASN 只提供 IPv4/IPv6 网络分类，不产生 IP。最新快照结果：
 
-- **Nym 43 个 IP：** 12 `residential_isp`、29 `hosting`、2 `unknown`；与 Nym 标签相互印证 12 个、冲突 29 个、无法判断 2 个。
+- **Nym 44 个 IP：** 12 `residential_isp`、30 `hosting`、2 `unknown`；与 Nym 标签相互印证 12 个、冲突 29 个、无法判断 2 个。
 - **Sentinel 30 个 IP：** 13 `residential_isp`、13 `hosting`、4 `business`；与 SentNodes Residential 标签相互印证 13 个、冲突 17 个。
-- **VPN Gate：** 当前 81 条记录全部完成 ASN 与 OpenASN 查询，70 `residential_isp`、6 `business`、4 `hosting`、1 `vpn`。它们仍是志愿者中继，不等于 76 条已验证家宽。
+- **VPN Gate：** 当前 86 条记录全部完成 ASN 与 OpenASN 查询，81 `residential_isp`、2 `business`、2 `hosting`、1 `vpn`。它们仍是志愿者中继，不等于已验证家宽。
 
 即使两个分类来源都判定为 ISP/residential，也只能说明网络分类相互印证，不能证明设备位于家庭。OpenASN 的 `residential_isp` 不等于真实家庭用户，也无法检测 residential proxy。
 
@@ -43,7 +43,7 @@ Mysterium 当前 residential proposal 计数中，US 13,866、KR 224、SG 223、
 
 ## 各来源说明
 
-最新一次完整采集（2026-12-30 01:45 UTC）成功，三个 IP 清单均通过数量一致性校验：VPN Gate 81、Nym 43、Sentinel 30；共 154 条记录，跨来源去重后仍为 154 个唯一 IP（当前快照无跨来源重复）。其中严格优先核验池为 25 个 IP（IPv4 18、IPv6 7）：Nym 12、Sentinel 13。
+最新一次完整采集（2026-12-30 01:56 UTC）成功，三个 IP 清单均通过数量一致性校验：VPN Gate 86、Nym 44、Sentinel 30；共 160 条记录，跨来源去重后仍为 160 个唯一 IP（当前快照无跨来源重复）。其中严格优先核验池仍为 25 个 IP（IPv4 18、IPv6 7）：Nym 12、Sentinel 13。
 
 ### VPN Gate
 
@@ -61,7 +61,7 @@ Mysterium 当前 residential proposal 计数中，US 13,866、KR 224、SG 223、
 
 Nym gateway performance 是滚动 24 小时性能评分，不等于独立测得的 24 小时在线率，更不能证明家宽。采集器现记录每个 IP 的首次出现时间、最近出现时间和成功目录快照出现次数；这些字段只表示反复出现在公开目录，不表示连续在线。当前 shortlist 仍未自动升级住宅验证等级。下一步需获得逐节点线路/部署确认、独立客户端隧道实际出口观测，以及运营者对测试和数据使用的明确许可，之后才可人工审核升级验证等级。
 
-**Nym 官方功能探测：** 采集器还会按节点 identity key 查询 Node Status API `/v2/gateways/{identity_key}` 的 `last_probe_result`，记录最近一次成功探测时间、IPv4/IPv6 外网路由布尔值、WireGuard 注册/握手/DNS 状态，以及 API 提供的下载时长和文件大小。最新快照（2026-12-30）43/43 个地址均有新鲜探测，43/43 个均报告 IPv4 和 IPv6 WireGuard handshake、DNS 成功；42/43 个地址族各自有非零下载结果。6 小时以上标记为 stale；API 查询失败或缺少探测记录时保留明确状态，不把未知值当作通过。相同 identity 的多个 IP 共用一次查询。优先名单现在要求至少一个地址族同时满足 handshake、DNS 和非零下载结果，并把验证地址族、握手状态、下载字节数和耗时写入 shortlist，避免仅凭 `probe available` 入选。该数据是 Nym 运营方探测器通过节点执行的功能测试，不是我们独立观察到的客户端出口 IP，也不能证明住宅部署。官方说明探测通常每约两小时执行一次，失败后数据可能过期。参考 [Node Status API](https://nym.com/docs/apis/ns-api)、[Gateway Probe Details](https://nym.com/docs/operators/performance-and-testing/gateway-probe-details) 和 [Probe Freshness](https://nym.com/docs/operators/performance-and-testing)。
+**Nym 官方功能探测：** 采集器还会按节点 identity key 查询 Node Status API `/v2/gateways/{identity_key}` 的 `last_probe_result`，记录最近一次成功探测时间、IPv4/IPv6 外网路由布尔值、WireGuard 注册/握手/DNS 状态，以及 API 提供的下载时长和文件大小。最新快照（2026-12-30 01:56 UTC）44/44 个地址均有新鲜探测，44/44 个均报告 IPv4 和 IPv6 WireGuard handshake、DNS 成功；IPv4 和 IPv6 各有 43/44 个地址报告非零下载结果，44/44 个地址至少有一个地址族下载成功。6 小时以上标记为 stale；API 查询失败或缺少探测记录时保留明确状态，不把未知值当作通过。相同 identity 的多个 IP 共用一次查询。优先名单现在要求至少一个地址族同时满足 handshake、DNS 和非零下载结果，并把验证地址族、握手状态、下载字节数和耗时写入 shortlist，避免仅凭 `probe available` 入选。该数据是 Nym 运营方探测器通过节点执行的功能测试，不是我们独立观察到的客户端出口 IP，也不能证明住宅部署。官方说明探测通常每约两小时执行一次，失败后数据可能过期。参考 [Node Status API](https://nym.com/docs/apis/ns-api)、[Gateway Probe Details](https://nym.com/docs/operators/performance-and-testing/gateway-probe-details) 和 [Probe Freshness](https://nym.com/docs/operators/performance-and-testing)。
 
 **BGP 路由核验：** Nym 的 `asn.route` 只保留为 `asn_route_hint`，不再作为独立 BGP 证据。采集器对每个 IPv4/IPv6 候选分别调用 RIPEstat `network-info`，基于 RIPE RIS/RISwhois 返回的前缀和起源 ASN 填充 `bgp_prefix`、`bgp_origin_asns`，并验证前缀确实包含候选 IP、地址族一致。记录 `bgp_origin_asn_match` 用于比较 Nym ASN 与 BGP 起源 ASN；多起源或缺少 ASN 时保留不确定状态。API 失败、无路由或响应异常均单独标记，不回退使用跨地址族前缀。每轮最多 6 个并发查询，单次超时 12 秒；不需要 RIPE Atlas 探针或 token。RIPEstat 数据基于 RIS 路由观测，属于路由归属证据，不是家庭宽带或隧道出口证明。参考 [RIPEstat Network Info API](https://stat.ripe.net/docs/data-api/api-endpoints/network-info)。
 
