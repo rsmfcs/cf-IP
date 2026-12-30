@@ -9,6 +9,7 @@ import shutil
 import signal
 import shlex
 import socket
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -24,7 +25,7 @@ from residential.vpngate_profile_preflight import (
 )
 
 
-PROBE_HOSTS = ("api.ipify.org", "ipinfo.io")
+PROBE_HOSTS = ("api.ipify.org", "ipinfo.io", "speed.cloudflare.com")
 
 
 def resolve_probe_hosts(hosts: tuple[str, ...] = PROBE_HOSTS) -> dict[str, str]:
@@ -112,6 +113,62 @@ def _curl_json(host: str, address: str, interface: str) -> dict[str, Any]:
     data = json.loads(raw)
     data["ip"] = str(ipaddress.ip_address(data["ip"]))
     return data
+
+
+def _measure_tunnel_quality(interface: str, resolved: dict[str, str]) -> dict[str, Any]:
+    """Run five bounded HTTPS latency requests and one capped 5 MB download."""
+    host = "api.ipify.org"
+    address = resolved[host]
+    samples: list[float] = []
+    attempts = 5
+    for _ in range(attempts):
+        try:
+            elapsed = _run([
+                "curl", "--fail", "--silent", "--show-error",
+                "--connect-timeout", "5", "--max-time", "12",
+                "--interface", interface, "--resolve", f"{host}:443:{address}",
+                "--output", os.devnull, "--write-out", "%{time_total}",
+                f"https://{host}/",
+            ], timeout=15)
+            samples.append(float(elapsed) * 1000.0)
+        except Exception as exc:
+            print(f"Latency request failed: {type(exc).__name__}", flush=True)
+
+    download_host = "speed.cloudflare.com"
+    download_address = resolved[download_host]
+    download_mbps: float | None = None
+    download_bytes = 0
+    download_seconds = 0.0
+    try:
+        measured = _run([
+            "curl", "--fail", "--silent", "--show-error",
+            "--connect-timeout", "8", "--max-time", "35",
+            "--max-filesize", "5500000",
+            "--interface", interface,
+            "--resolve", f"{download_host}:443:{download_address}",
+            "--output", os.devnull, "--write-out", "%{size_download} %{time_total}",
+            f"https://{download_host}/__down?bytes=5000000",
+        ], timeout=38)
+        size_text, seconds_text = measured.split()
+        download_bytes = int(float(size_text))
+        download_seconds = float(seconds_text)
+        if download_bytes > 0 and download_seconds > 0:
+            download_mbps = download_bytes * 8 / download_seconds / 1_000_000
+    except Exception as exc:
+        print(f"Bounded download test failed: {type(exc).__name__}", flush=True)
+
+    return {
+        "latency_attempts": attempts,
+        "latency_successes": len(samples),
+        "latency_samples_ms": [round(value, 2) for value in samples],
+        "latency_ms": round(statistics.median(samples), 2) if samples else None,
+        "request_failure_pct": round((attempts - len(samples)) / attempts * 100, 2),
+        "download_url_host": download_host,
+        "download_bytes": download_bytes,
+        "download_seconds": round(download_seconds, 3),
+        "download_mbps": round(download_mbps, 2) if download_mbps is not None else None,
+        "download_limit_bytes": 5_000_000,
+    }
 
 
 def _authentication_modes(profile_requires_auth: bool) -> list[bool]:
@@ -204,7 +261,10 @@ def _probe_one_candidate(
             if ipify["ip"] != ipinfo["ip"]:
                 raise RuntimeError("independent exit-IP checks disagreed")
 
+            quality = _measure_tunnel_quality(interface, resolved)
+
             return {
+                "quality_measurement": quality,
                 "status": "connected_and_verified",
                 "auth_required_by_profile": profile_auth_required,
                 "auth_mode": "vpn/vpn" if auth_required else "no credentials",
