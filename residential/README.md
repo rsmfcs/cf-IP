@@ -55,11 +55,11 @@ Mysterium 当前 residential proposal 计数中，US 13,866、KR 224、SG 223、
 
 官方目录：<https://mainnet-node-status-api.nymtech.cc/dvpn/v1/directory/gateways/exit>
 
-只采集官方 Exit Directory 中 `location.asn.kind=residential` 的可用节点及其公开 `ip_addresses`。不执行 Nym 文档引用的第三方 Gist Shell 脚本，也不依赖第三方临时 residential JSON API。Nym 官方明确说明，`kind=residential` 来自 IP/ASN 注册归属分类；即使节点实际放在数据中心机柜，也可能显示为 residential。Nym 的 home-hosted 文档把瑞士 Init7 Fiber7 列为可行案例，但**没有证明当前任何一个 Oceanus 节点就是该文档中的家庭部署**。
+只采集官方 Exit Directory 中 `location.asn.kind=residential` 的可用节点及其公开 `ip_addresses`。不执行 Nym 文档引用的第三方 Gist Shell 脚本，也不依赖第三方临时 residential JSON API。Nym 官方明确说明，`kind=residential` 来自 IP/ASN 注册归属分类；即使节点实际放在数据中心机柜，也可能显示为 residential。另有独立的部署证据：Nym 的 [Home-hosted Nym Nodes](https://nym.com/docs/operators/residential-ip/home) 明确称瑞士家庭节点方案由 Oceanus 建立，并将 Init7 Fiber7 描述为可在住宅线路运行服务器、提供静态 IPv4/IPv6 且不封锁端口的案例；[Swiss Setup](https://nym.com/docs/operators/residential-ip/home/swiss) 也将其定义为 Oceanus 在瑞士建立的 home-hosted 设计。
 
-当前目录/节点状态数据显示 4 个 Oceanus Switzerland CH 节点位于 Thalwil、ASN AS13030 Init7，对应 4 个节点身份、8 个公布地址（4 IPv4 + 4 IPv6）。这与 Nym 所描述的瑞士家庭部署条件相容，因此是值得优先跟踪的 ISP 线路集群；但现有公开资料不足以确认设备实际位于住宅、每个 IP 都来自 Fiber7 家庭订阅，或公布地址就是隧道实际出口。4 个节点同属 Oceanus、同一城市和同一 ASN，地址也集中在同一前缀；当前只按一个运营者/站点集群处理，不计算为 4 户家庭。
+当前目录/节点状态数据显示 4 个 Oceanus Switzerland CH 节点位于 Thalwil、ASN AS13030 Init7，对应 4 个节点身份、8 个公布地址（4 IPv4 + 4 IPv6）。这 4 个节点身份与 Nym 官方记录的 Oceanus 瑞士 home-hosted 运营者方案相对应，因此现在有**运营者级官方家庭部署证据**，不再只是“ASN 看起来像家宽”的推断。为避免过度外推，证据只标记在这 4 个节点身份上：公开资料没有逐个披露节点的物理安装地点、每个地址是否都绑定到消费者 Fiber7 订阅，也没有证明这些公布地址就是客户端隧道最终出口。4 个节点同属 Oceanus、同一城市和同一 ASN，当前仍只按一个运营者/站点集群处理，不计算为 4 户家庭。
 
-Nym gateway performance 是滚动 24 小时性能评分，不等于独立测得的 24 小时在线率，更不能证明家宽。采集器现记录每个 IP 的首次出现时间、最近出现时间和成功目录快照出现次数；这些字段只表示反复出现在公开目录，不表示连续在线。只有获得运营者/节点层面的明确家庭部署证据，并独立验证隧道真实出口后，才可考虑升级验证等级。
+Nym gateway performance 是滚动 24 小时性能评分，不等于独立测得的 24 小时在线率，更不能证明家宽。采集器现记录每个 IP 的首次出现时间、最近出现时间和成功目录快照出现次数；这些字段只表示反复出现在公开目录，不表示连续在线。当前 shortlist 仍未自动升级住宅验证等级。下一步需获得逐节点线路/部署确认、独立客户端隧道实际出口观测，以及运营者对测试和数据使用的明确许可，之后才可人工审核升级验证等级。
 
 **Nym 官方功能探测：** 采集器还会按节点 identity key 查询 Node Status API `/v2/gateways/{identity_key}` 的 `last_probe_result`，记录最近一次成功探测时间、IPv4/IPv6 外网路由布尔值、WireGuard 注册/握手/DNS 状态，以及 API 提供的下载时长和文件大小。最新快照（2026-12-30）43/43 个地址均有新鲜探测，43/43 个均报告 IPv4 和 IPv6 WireGuard handshake、DNS 成功；42/43 个地址族各自有非零下载结果。6 小时以上标记为 stale；API 查询失败或缺少探测记录时保留明确状态，不把未知值当作通过。相同 identity 的多个 IP 共用一次查询。优先名单现在要求至少一个地址族同时满足 handshake、DNS 和非零下载结果，并把验证地址族、握手状态、下载字节数和耗时写入 shortlist，避免仅凭 `probe available` 入选。该数据是 Nym 运营方探测器通过节点执行的功能测试，不是我们独立观察到的客户端出口 IP，也不能证明住宅部署。官方说明探测通常每约两小时执行一次，失败后数据可能过期。参考 [Node Status API](https://nym.com/docs/apis/ns-api)、[Gateway Probe Details](https://nym.com/docs/operators/performance-and-testing/gateway-probe-details) 和 [Probe Freshness](https://nym.com/docs/operators/performance-and-testing)。
 
