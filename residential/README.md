@@ -17,13 +17,13 @@ OpenASN 只提供 IPv4/IPv6 网络分类，不产生 IP。最新快照结果：
 
 - **Nym 43 个 IP：** 11 `residential_isp`、30 `hosting`、2 `unknown`；与 Nym 标签相互印证 11 个、冲突 30 个、无法判断 2 个。
 - **Sentinel 29 个 IP：** 13 `residential_isp`、12 `hosting`、4 `business`；与 SentNodes Residential 标签相互印证 13 个、冲突 16 个。
-- **VPN Gate：** 当前 76 条记录全部完成 ASN 与 OpenASN 查询，71 `residential_isp`、3 `business`、1 `hosting`、1 `vpn`。它们仍是志愿者中继，不等于 78 条已验证家宽。
+- **VPN Gate：** 当前 76 条记录全部完成 ASN 与 OpenASN 查询，71 `residential_isp`、3 `business`、1 `hosting`、1 `vpn`。它们仍是志愿者中继，不等于 76 条已验证家宽。
 
 即使两个分类来源都判定为 ISP/residential，也只能说明网络分类相互印证，不能证明设备位于家庭。OpenASN 的 `residential_isp` 不等于真实家庭用户，也无法检测 residential proxy。
 
 ### 地区覆盖提示
 
-Mysterium 当前 residential proposal 计数中，US 13,866、KR 224、SG 223、JP 108、HK 93。它们只是服务提案计数，不是 IP 资源。Sentinel 当前 30 个候选仅有 JP 1 个，未发现 HK、KR、SG。Nym 当前快照也没有 HK、KR、SG 候选，日本仅 1 个。**香港、韩国、新加坡的真实家宽来源仍未解决。**
+Mysterium 当前 residential proposal 计数中，US 13,866、KR 224、SG 223、JP 108、HK 93。它们只是服务提案计数，不是 IP 资源。Sentinel 当前 29 个候选仅有 JP 1 个，未发现 HK、KR、SG。Nym 当前快照也没有 HK、KR、SG 候选，日本仅 1 个。**香港、韩国、新加坡的真实家宽来源仍未解决。**
 
 
 > **免费来源原则（2026-12-29 更新）：** VPN Gate 官方 CSV/API 是唯一上游，第三方镜像不重复计数；OpenASN 只做离线网络分类；Strait 属于邀请式熟人共享，People's Open 属于社区 Mesh，均不是可批量下载的全球家宽出口目录。未经节点所有者明确授权，不自动连接、不扫描、不把候选升级为已验证家宽。详见 [来源调查补充](SOURCE-RESEARCH.md)。
