@@ -1,6 +1,11 @@
 name: VPN Gate single-relay tunnel probe
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/one-shot-vpngate-test-trigger'
   workflow_dispatch:
     inputs:
       candidate_ip:
