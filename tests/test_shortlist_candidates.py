@@ -47,7 +47,12 @@ def test_shortlist_requires_fresh_nym_probe_and_matched_bgp():
         "asn": "AS12322",
         "asn_name": "Free",
         "nym_identity_key": "identity",
-        "nym_probe": {"status": "available", "is_stale": False, "last_updated_utc": "2026-12-29T00:00:00Z"},
+        "nym_probe": {"status": "available", "is_stale": False, "last_updated_utc": "2026-12-29T00:00:00Z", "wireguard": {
+            "can_handshake_v4": True, "can_resolve_dns_v4": True,
+            "downloaded_file_size_bytes_v4": 10485760, "download_duration_milliseconds_v4": 415,
+            "can_handshake_v6": True, "can_resolve_dns_v6": True,
+            "downloaded_file_size_bytes_v6": 10485760, "download_duration_milliseconds_v6": 378,
+        }},
         "bgp_prefix_status": "matched",
         "bgp_origin_asn_match": True,
         "openasn": {"asn": 12322, "as_org": "Free", "verdict": "residential_isp"},
@@ -61,7 +66,9 @@ def test_shortlist_requires_fresh_nym_probe_and_matched_bgp():
     result = build_shortlist(inventories)
     assert result["candidate_count"] == 1
     assert result["ipv6_count"] == 1
-    assert result["candidates"][0]["endpoint_status"].startswith("nym_gateway_probe_available")
+    assert result["candidates"][0]["endpoint_status"].startswith("nym_gateway_probe_handshake_and_download")
+    assert result["candidates"][0]["nym_probe_validated_families"] == ["v4", "v6"]
+    assert result["candidates"][0]["nym_ipv6_downloaded_bytes"] == 10485760
 
 
 def test_shortlist_rejects_stale_or_unverified_nym_probe():
@@ -69,6 +76,27 @@ def test_shortlist_rejects_stale_or_unverified_nym_probe():
         "ip": "2a01:e0a::1",
         "ip_version": 6,
         "nym_probe": {"status": "available", "is_stale": True},
+        "bgp_prefix_status": "matched",
+        "bgp_origin_asn_match": True,
+        "openasn": {"verdict": "residential_isp"},
+        "classification_crosscheck": {"status": "corroborated"},
+    }
+    inventories = {
+        "sentinel": {"candidate_count": 0, "candidates": []},
+        "nym": {"candidate_count": 1, "candidates": [nym]},
+    }
+    assert build_shortlist(inventories)["candidate_count"] == 0
+
+
+
+def test_shortlist_rejects_nym_probe_without_handshake_and_download():
+    nym = {
+        "ip": "2a01:e0a::1",
+        "ip_version": 6,
+        "nym_probe": {"status": "available", "is_stale": False, "wireguard": {
+            "can_handshake_v6": True, "can_resolve_dns_v6": True,
+            "downloaded_file_size_bytes_v6": 0,
+        }},
         "bgp_prefix_status": "matched",
         "bgp_origin_asn_match": True,
         "openasn": {"verdict": "residential_isp"},
