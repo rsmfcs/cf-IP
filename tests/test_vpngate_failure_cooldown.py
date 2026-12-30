@@ -108,3 +108,27 @@ def test_cli_successful_probe_without_failed_fallbacks_is_noop(tmp_path, monkeyp
     ])
     assert main() == 0
     assert not ledger_path.exists()
+
+
+def test_record_failed_attempts_deduplicates_same_relay_within_one_run():
+    failures = [
+        {"relay_ip": "198.51.100.10", "failure_category": "authentication_rejected"},
+        {"relay_ip": "198.51.100.10", "failure_category": "authentication_rejected"},
+    ]
+    ledger = record_failed_attempts(
+        failures, {}, "2026-12-30T08:58:10Z", "789", "1",
+    )
+    attempts = ledger["records"]["198.51.100.10"]["attempts"]
+    assert len(attempts) == 1
+    assert attempts[0]["workflow_run_id"] == "789"
+
+
+def test_record_failed_attempts_is_idempotent_for_same_run():
+    failure = [{"relay_ip": "198.51.100.10", "failure_category": "authentication_rejected"}]
+    ledger = record_failed_attempts(
+        failure, {}, "2026-12-30T08:58:10Z", "789", "1",
+    )
+    record_failed_attempts(
+        failure, ledger, "2026-12-30T08:58:10Z", "789", "1",
+    )
+    assert len(ledger["records"]["198.51.100.10"]["attempts"]) == 1
