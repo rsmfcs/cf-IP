@@ -19,8 +19,9 @@ def test_batch_probe_visits_each_eligible_inventory_ip_and_categorizes_skips(mon
     monkeypatch.setattr(batch.shutil, "which", lambda _: "/usr/bin/tool")
     monkeypatch.setattr(batch, "fetch_payload", lambda: "fresh-api")
     monkeypatch.setattr(batch, "parse_vpngate_csv", lambda _: [
-        {"IP": ip} for ip in (
-            "8.8.8.8", "1.1.1.1", "9.9.9.9", "4.2.2.2", "208.67.222.222"
+        {"IP": ip, "Score": str(score)} for ip, score in (
+            ("8.8.8.8", 100), ("1.1.1.1", 90), ("9.9.9.9", 80),
+            ("4.2.2.2", 70), ("208.67.222.222", 60), ("4.4.4.4", 55)
         )
     ])
     monkeypatch.setattr(batch, "load_verified_relay_ips", lambda: {"4.2.2.2"})
@@ -54,8 +55,8 @@ def test_batch_probe_visits_each_eligible_inventory_ip_and_categorizes_skips(mon
     monkeypatch.setattr(batch, "_probe_one_candidate", fake_probe)
     result = batch.run_batch(inventory_path)
 
-    assert visited == ["8.8.8.8", "1.1.1.1", "1.1.1.1", "9.9.9.9"]
-    assert len(result["successful_results"]) == 2
+    assert visited == ["8.8.8.8", "1.1.1.1", "1.1.1.1", "9.9.9.9", "4.4.4.4"]
+    assert len(result["successful_results"]) == 3
     assert len(result["failed_candidates"]) == 2
     assert {item["relay_ip"] for item in result["failed_candidates"]} == {"1.1.1.1"}
     assert result["skipped_candidates"] == [
@@ -65,4 +66,5 @@ def test_batch_probe_visits_each_eligible_inventory_ip_and_categorizes_skips(mon
     assert result["not_listed_candidates"] == [
         {"relay_ip": "8.26.56.26", "reason": "not_present_in_fresh_live_vpngate_api"}
     ]
+    assert result["candidate_selection"]["live_candidate_count"] == 6
     assert result["status"] == "batch_completed"
