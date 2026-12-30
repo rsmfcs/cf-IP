@@ -32,9 +32,6 @@ def persist_batch(result_path: Path, validation_path: Path, quality_path: Path, 
         except ValueError as exc:
             print(f"Tunnel verified but no comparable quality sample for {item.get('relay_ip')}: {exc}")
 
-    if failures:
-        record_failed_attempts(failures, _load(failure_path, {"records": {}}), result["attempted_at"], run_id, run_attempt)
-
     for path, data in ((validation_path, validation), (quality_path, quality)):
         path.parent.mkdir(parents=True, exist_ok=True)
         temp = path.with_suffix(path.suffix + ".tmp")
