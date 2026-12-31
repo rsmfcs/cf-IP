@@ -8,7 +8,7 @@ on:
       - ".github/workflows/watchdog.yml"
   schedule:
     # Run away from quarter-hour boundaries to reduce schedule contention.
-    - cron: "7,22,37,52 * * * *"
+    - cron: "7-59/15 * * * *"
   workflow_run:
     # Re-check freshness immediately after any primary scan finishes.
     workflows:
