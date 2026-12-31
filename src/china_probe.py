@@ -460,7 +460,6 @@ def _next_carrier_to_probe(
             return min(
                 missing_hkg,
                 key=lambda isp: (
-                    0 if isp == "CM" else 1,
                     hkg_successes[isp],
                     attempt_counts[isp],
                     int(run_counts.get(isp, 0)),
