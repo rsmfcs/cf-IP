@@ -10,8 +10,6 @@ from typing import Any
 
 INVENTORIES = (
     Path("residential/data/vpngate-candidates.json"),
-    Path("residential/data/nym-exit-candidates.json"),
-    Path("residential/data/sentinel-residential-candidates.json"),
 )
 DEFAULT_LEDGER = Path("residential/data/quality-results.json")
 
