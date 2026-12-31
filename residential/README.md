@@ -6,9 +6,9 @@
 
 | 来源 | 当前采集内容 | 最新快照（2026-12-30 UTC） | 证据边界 |
 |---|---|---:|---|
-| VPN Gate | 官方志愿者 VPN 中继目录 IP 与公开性能元数据 | 83 个候选（全部 IPv4）；OpenASN：`residential_isp` 81、`business` 2、`hosting` 2、`vpn` 1 | `residential_isp` 仅是网络分类，不是家庭数量或住宅证明；志愿者可能使用家宽、校园、企业、移动或机房网络 |
+| VPN Gate | 官方志愿者 OpenVPN 中继目录与研究元数据 | 83 个候选（全部 IPv4）；OpenVPN 批量验证改为手动研究，不再每日运行，也不再生成 `.ovpn` 试用订阅 | OpenVPN 不能直接导入 V2rayN；该来源保留为研究数据，不进入 V2rayN 订阅 |
 | Nym Exit Directory | 官方可用 Exit Gateway 的 ISP-classified 节点及公布主机 IP | 44 个候选 IP（IPv4 37、IPv6 7）；OpenASN：`residential_isp` 12、`hosting` 30、`unknown` 2；每个地址独立查询 RIPEstat network-info，记录 RIS 路由前缀及起源 ASN | Nym 的 residential 是 ASN/IP 网络分类，不证明节点实际在家庭，也不证明公布 IP 是隧道最终出口；RIPEstat 路由查询不依赖 RIPE Atlas |
-| Sentinel / SentNodes | SentNodes 第三方 Residential 标签筛选 + Sentinel 链上 `remote_addrs` | 30 个候选 IP；OpenASN：`residential_isp` 13、`hosting` 13、`business` 4 | `isResidential` 是第三方标签；`remote_addrs` 是运营者公布的连接地址，不是物理家宽证明或最终 NAT 出口验证 |
+| Sentinel / SentNodes | SentNodes 第三方 Residential 标签筛选 + Sentinel 链上 `remote_addrs`，并读取节点公开 `service_type` / `service_metadata` | 31 个候选 IP（IPv4 24、IPv6 7）；V2Ray/Xray 协议发现改为每日只读检查，等待首轮报告确认实际协议分布 | `remote_addrs` 只是节点入口；V2Ray 仍需创建链上 session 并完成节点握手，不能直接把 IP:port 当作 V2rayN 节点 |
 | Mysterium | 按国家和网络类型统计公开服务提案数 | residential 21,962 proposals | 不是独立节点数，也不是 IP 数；不导出节点地址 |
 
 ### OpenASN 交叉核验
@@ -64,6 +64,16 @@ Nym gateway performance 是滚动 24 小时性能评分，不等于独立测得�
 **Nym 官方功能探测：** 采集器还会按节点 identity key 查询 Node Status API `/v2/gateways/{identity_key}` 的 `last_probe_result`，记录最近一次成功探测时间、IPv4/IPv6 外网路由布尔值、WireGuard 注册/握手/DNS 状态，以及 API 提供的下载时长和文件大小。最新快照（2026-12-30 01:56 UTC）44/44 个地址均有新鲜探测，44/44 个均报告 IPv4 和 IPv6 WireGuard handshake、DNS 成功；IPv4 和 IPv6 各有 43/44 个地址报告非零下载结果，44/44 个地址至少有一个地址族下载成功。6 小时以上标记为 stale；API 查询失败或缺少探测记录时保留明确状态，不把未知值当作通过。相同 identity 的多个 IP 共用一次查询。优先名单现在要求至少一个地址族同时满足 handshake、DNS 和非零下载结果，并把验证地址族、握手状态、下载字节数和耗时写入 shortlist，避免仅凭 `probe available` 入选。该数据是 Nym 运营方探测器通过节点执行的功能测试，不是我们独立观察到的客户端出口 IP，也不能证明住宅部署。官方说明探测通常每约两小时执行一次，失败后数据可能过期。参考 [Node Status API](https://nym.com/docs/apis/ns-api)、[Gateway Probe Details](https://nym.com/docs/operators/performance-and-testing/gateway-probe-details) 和 [Probe Freshness](https://nym.com/docs/operators/performance-and-testing)。
 
 **BGP 路由核验：** Nym 的 `asn.route` 只保留为 `asn_route_hint`，不再作为独立 BGP 证据。采集器对每个 IPv4/IPv6 候选分别调用 RIPEstat `network-info`，基于 RIPE RIS/RISwhois 返回的前缀和起源 ASN 填充 `bgp_prefix`、`bgp_origin_asns`，并验证前缀确实包含候选 IP、地址族一致。记录 `bgp_origin_asn_match` 用于比较 Nym ASN 与 BGP 起源 ASN；多起源或缺少 ASN 时保留不确定状态。API 失败、无路由或响应异常均单独标记，不回退使用跨地址族前缀。每轮最多 6 个并发查询，单次超时 12 秒；不需要 RIPE Atlas 探针或 token。RIPEstat 数据基于 RIS 路由观测，属于路由归属证据，不是家庭宽带或隧道出口证明。参考 [RIPEstat Network Info API](https://stat.ripe.net/docs/data-api/api-endpoints/network-info)。
+
+### Sentinel V2Ray 接入路线（当前重点）
+
+参考项目 [Sentinel Node Tester](https://github.com/Sentinel-Bluebuilder/sentinel-node-tester) 并核对 Sentinel SDK/官方文档后，确认 Sentinel 的 V2Ray 节点可以通过 V2Ray 客户端建立本地 SOCKS5 代理，再由 V2rayN 使用；但这不是裸 IP 直连。
+
+正确流程是：读取节点公开协议元数据 → 确认节点服务类型为 V2Ray → 创建链上 session → 使用 SDK 生成客户端 UUID/凭据并执行节点握手 → 解析握手返回的 VMess/VLESS 配置 → 启动 V2Ray 本地 SOCKS5 代理。官方 SDK 文档明确将 V2Ray 模式定义为本地 SOCKS5 代理，并要求先创建 session、再握手和解析配置。
+
+**费用限制：** Sentinel session 可能产生 P2P 费用。当前项目坚持免费路线，因此本次改造只安排公开 API/协议元数据只读检查，不创建 session、不连接隧道、不调用钱包、不消耗代币。只有确认存在不收费且允许公开使用的方式，或用户明确授权具体费用上限后，才继续真实握手和配置生成。在此之前不发布伪造的 VMess/VLESS 订阅。
+
+工作流 `.github/workflows/sentinel-health-check.yml` 每日北京时间 13:00 运行，读取当前 shortlist 中的节点公开信息，并生成 `sentinel-v2ray-protocol-discovery` artifact，统计 V2Ray/Xray 节点及公布端点。该结果只证明节点声明/返回的协议类型，不证明客户端握手成功、实际出口 IP 或住宅身份。
 
 ### Sentinel / SentNodes
 
