@@ -1,11 +1,6 @@
 name: VPN Gate one-pass batch tunnel probe
 
 on:
-  push:
-    paths:
-      - "residential/vpngate_batch_probe.py"
-      - "residential/record_tunnel_batch.py"
-      - ".github/workflows/vpngate-tunnel-probe.yml"
   workflow_dispatch:
   schedule:
     - cron: "0 5 * * *"
