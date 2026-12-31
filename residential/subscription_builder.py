@@ -27,7 +27,7 @@ def _timestamp(value: Any) -> datetime | None:
 
 
 def eligible_trial_samples(relay_ip: str, tests: Any, now: datetime) -> list[dict[str, Any]]:
-    """A provisional gate; this does not establish residential identity."""
+    """A provisional gate; this does not establish residential identity. Daily runs rebuild from fresh live relays."""
     try:
         relay_ip = str(ipaddress.ip_address(relay_ip))
     except ValueError:
