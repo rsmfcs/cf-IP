@@ -1,6 +1,9 @@
 name: VPN Gate one-pass batch tunnel probe
 
 on:
+  push:
+    paths:
+      - 'residential/subscription_builder.py'
   workflow_dispatch:
   schedule:
     - cron: "0 5 * * *" # Daily at 13:00 Beijing time, after candidate refresh.
