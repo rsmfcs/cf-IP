@@ -8,8 +8,6 @@ from typing import Any
 
 DEFAULT_INVENTORIES = {
     "vpngate": Path("residential/data/vpngate-candidates.json"),
-    "nym": Path("residential/data/nym-exit-candidates.json"),
-    "sentinel": Path("residential/data/sentinel-residential-candidates.json"),
 }
 DEFAULT_LEDGER = Path("residential/data/validation-results.json")
 

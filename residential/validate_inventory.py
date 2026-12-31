@@ -7,8 +7,6 @@ from typing import Any
 
 DEFAULT_FILES = (
     Path("residential/data/vpngate-candidates.json"),
-    Path("residential/data/nym-exit-candidates.json"),
-    Path("residential/data/sentinel-residential-candidates.json"),
 )
 
 
