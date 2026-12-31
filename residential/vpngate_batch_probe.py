@@ -72,9 +72,8 @@ def run_batch(inventory_path: Path = Path("residential/data/vpngate-candidates.j
     eligible: list[str] = []
 
     for ip in candidates:
-        if ip in verified:
-            skipped.append({"relay_ip": ip, "reason": "already_tunnel_verified"})
-        elif ip in cooling:
+        # Recheck previously successful relays daily; only active failure cooldowns skip a candidate.
+        if ip in cooling:
             skipped.append({"relay_ip": ip, "reason": "active_failure_cooldown"})
         else:
             eligible.append(ip)
@@ -153,7 +152,7 @@ def run_batch(inventory_path: Path = Path("residential/data/vpngate-candidates.j
             "live_candidate_count": len(candidates),
             "fresh_live_api_candidate_count": len(live_by_ip),
             "eligible_attempt_count": len(eligible),
-            "verified_skipped_count": sum(item["reason"] == "already_tunnel_verified" for item in skipped),
+            "previously_verified_retested_count": sum(ip in verified for ip in eligible),
             "cooldown_skipped_count": sum(item["reason"] == "active_failure_cooldown" for item in skipped),
             "not_listed_count": len(not_listed),
         },
@@ -163,7 +162,7 @@ def run_batch(inventory_path: Path = Path("residential/data/vpngate-candidates.j
         "skipped_candidates": skipped,
         "not_listed_candidates": not_listed,
         "residential_status": "unverified",
-        "note": "One pass only. Tunnel success is not proof of a residential connection or subscription readiness.",
+        "note": "Daily one-pass sweep. Previously verified live relays are rechecked; active failure cooldowns are skipped. Tunnel success is not proof of residential identity.",
     }
 
 
