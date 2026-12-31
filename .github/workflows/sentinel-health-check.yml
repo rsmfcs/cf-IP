@@ -1,4 +1,4 @@
-name: Verify Sentinel public node health
+name: Discover Sentinel V2Ray-capable residential candidates
 
 on:
   push:
@@ -6,7 +6,12 @@ on:
       - main
     paths:
       - "residential/sentinel_health_probe.py"
+      - "residential/data/isp-candidate-shortlist.json"
+      - "residential/data/sentinel-residential-candidates.json"
+      - ".github/workflows/sentinel-health-check.yml"
   workflow_dispatch:
+  schedule:
+    - cron: "0 5 * * *" # Daily at 13:00 Beijing time, after candidate collection.
 
 permissions:
   contents: read
@@ -18,19 +23,48 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Query documented SentNodes single-node API
+      - name: Query public Sentinel node protocol metadata (read-only; no wallet or session)
         run: python -m residential.sentinel_health_probe
-      - name: Upload health verification report
+      - name: Summarize V2Ray-capable endpoints
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("residential/data/sentinel-health-checks.json").read_text())
+          endpoints = []
+          for node in report.get("results", []):
+              for endpoint in node.get("endpoint_checks", []):
+                  info = endpoint.get("node_info") or {}
+                  if info.get("service_type") in {"v2ray", "xray"}:
+                      endpoints.append({
+                          "node_address": node.get("node_address"),
+                          "candidate_ips": endpoint.get("candidate_ips", []),
+                          "advertised_address": endpoint.get("advertised_address"),
+                          "service_type": info.get("service_type"),
+                          "service_metadata": info.get("service_metadata"),
+                      })
+          report["v2ray_compatible_node_count"] = len({item["node_address"] for item in endpoints if item["service_type"] == "v2ray"})
+          report["xray_compatible_node_count"] = len({item["node_address"] for item in endpoints if item["service_type"] == "xray"})
+          report["v2ray_compatible_endpoints"] = endpoints
+          Path("residential/data/sentinel-health-checks.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n")
+          print(json.dumps({
+              "v2ray_nodes": report["v2ray_compatible_node_count"],
+              "xray_nodes": report["xray_compatible_node_count"],
+              "service_type_counts": report.get("service_type_counts", {}),
+              "endpoints": len(endpoints),
+          }, ensure_ascii=False))
+          PY
+      - name: Upload Sentinel protocol discovery report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sentinel-health-checks
+          name: sentinel-v2ray-protocol-discovery
           path: residential/data/sentinel-health-checks.json
           if-no-files-found: warn
           retention-days: 30
