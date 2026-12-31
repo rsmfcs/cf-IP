@@ -3,10 +3,12 @@ name: VPN Gate one-pass batch tunnel probe
 on:
   push:
     paths:
-      - 'residential/subscription_builder.py'
+      - "residential/vpngate_batch_probe.py"
+      - "residential/record_tunnel_batch.py"
+      - ".github/workflows/vpngate-tunnel-probe.yml"
   workflow_dispatch:
   schedule:
-    - cron: "0 5 * * *" # Daily at 13:00 Beijing time, after candidate refresh.
+    - cron: "0 5 * * *"
 
 permissions:
   contents: write
@@ -89,12 +91,3 @@ jobs:
           else
             echo "Batch result already recorded; no commit needed."
           fi
-      - name: Build separate annotated OpenVPN trial subscription
-        run: python -m residential.subscription_builder --quality-ledger residential/data/quality-results.json --output-dir /tmp/openvpn-trial-subscription
-      - name: Upload independent OpenVPN trial subscription
-        uses: actions/upload-artifact@v4
-        with:
-          name: openvpn-trial-subscription
-          path: /tmp/openvpn-trial-subscription/
-          if-no-files-found: error
-          retention-days: 30
