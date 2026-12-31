@@ -184,6 +184,25 @@ def test_hkg_candidate_continues_probing_carrier_without_hkg_evidence():
     assert _next_carrier_to_probe("2606:4700::1", rows, target_colo="HKG") == "CT"
 
 
+def test_hkg_probe_allocation_balances_fresh_candidates_across_mobile_and_unicom():
+    from src.china_probe import _next_carrier_to_probe
+
+    run_counts = {}
+    selected = []
+    for index in range(6):
+        carrier = _next_carrier_to_probe(
+            f"2606:4700:abcd::{index + 1}",
+            [],
+            [],
+            run_counts,
+            target_colo="HKG",
+        )
+        selected.append(carrier)
+        run_counts[carrier] = run_counts.get(carrier, 0) + 1
+
+    assert selected == ["CM", "CU", "CM", "CU", "CM", "CU"]
+
+
 def test_next_carrier_probe_balances_mobile_and_unicom_before_telecom_bonus():
     from src.china_probe import _next_carrier_to_probe
 
