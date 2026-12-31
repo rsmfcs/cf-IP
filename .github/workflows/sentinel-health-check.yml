@@ -52,7 +52,7 @@ jobs:
           report["v2ray_compatible_node_count"] = len({item["node_address"] for item in endpoints if item["service_type"] == "v2ray"})
           report["xray_compatible_node_count"] = len({item["node_address"] for item in endpoints if item["service_type"] == "xray"})
           report["v2ray_compatible_endpoints"] = endpoints
-          Path("residential/data/sentinel-health-checks.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n")
+          Path("residential/data/sentinel-health-checks.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
           print(json.dumps({
               "v2ray_nodes": report["v2ray_compatible_node_count"],
               "xray_nodes": report["xray_compatible_node_count"],
